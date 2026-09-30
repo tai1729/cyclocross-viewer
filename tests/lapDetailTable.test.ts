@@ -30,7 +30,7 @@ function rider(overrides: Partial<Rider> = {}): Rider {
   };
 }
 
-test("keeps each mobile lap as one horizontally scrollable table row", () => {
+test("keeps each mobile lap in one compact table row without horizontal scrolling", () => {
   const html = renderToStaticMarkup(
     createElement(LapDetailTable, {
       primaryRider: rider(),
@@ -40,12 +40,19 @@ test("keeps each mobile lap as one horizontally scrollable table row", () => {
     }),
   );
 
-  assert.match(html, /class="overflow-x-auto(?:\s|[^"])*"/);
+  assert.doesNotMatch(html, /overflow-x-auto/);
   assert.match(html, /role="columnheader"[^>]*>周回</);
-  assert.match(html, /min-w-\[32rem\] grid-cols-\[var\(--lap-table-columns\)\]/);
+  assert.match(
+    html,
+    /grid-cols-\[var\(--lap-table-mobile-columns\)\][^>]*.*sm:grid-cols-\[var\(--lap-table-columns\)\]/,
+  );
+  assert.match(html, /class="sm:hidden">ラップ<\/span>/);
+  assert.match(html, /class="hidden sm:inline">ラップタイム<\/span>/);
+  assert.doesNotMatch(html, /min-w-\[32rem\]/);
   assert.doesNotMatch(html, /grid-cols-2/);
   assert.doesNotMatch(html, /col-span-2/);
-  assert.match(html, /whitespace-nowrap text-right font-mono tabular-nums/);
+  assert.match(html, /whitespace-nowrap text-right font-mono text-xs tabular-nums/);
+  assert.match(html, /text-\[10px\] tabular-nums sm:text-sm/);
 });
 
 test("keeps the empty lap state available without forcing the mobile table width", () => {
@@ -58,5 +65,5 @@ test("keeps the empty lap state available without forcing the mobile table width
 
   assert.match(html, /有効な実測ラップがありません。/);
   assert.match(html, /col-span-full/);
-  assert.doesNotMatch(html, /grid min-w-\[32rem\] grid-cols-\[var\(--lap-table-columns\)\][^>]*>\s*<div[^>]*>有効/);
+  assert.doesNotMatch(html, /min-w-\[32rem\]/);
 });
