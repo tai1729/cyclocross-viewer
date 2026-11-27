@@ -65,7 +65,7 @@ flowchart TB
   subgraph Lib["lib/（ロジックの中心・テスト対象）"]
     DS["dataSource.ts<br/>取得・shape検証・エラー種別"]
     DT["dataTransform.ts<br/>周回の意味論・ギャップ/ペース/順位計算"]
-    URL["urlState.ts<br/>?cat=&rider=&tab=… の同期"]
+    URL["urlState.ts<br/>初回の ?category=&rider=… 読み取り・共有リンク"]
     PRES["*Presentation.ts / chart*.ts<br/>表示用整形・色・読み方ガイド"]
   end
 
@@ -88,10 +88,10 @@ flowchart TB
 ### データ取得の流れ（大会ページ）
 
 1. サーバー: `fetchMeetById(meetId)` で `meets.json` を取得し、大会がなければ 404。
-2. クライアント: `RaceViewer` が URL の `cat` からカテゴリーを決め、`useRaceData` で `data/race-{raceId}.json` を取得。
+2. クライアント: `RaceViewer` が初回 URL の `category`（なければ先頭）からカテゴリーを決め、`useRaceData` で `data/race-{raceId}.json` を取得。
 3. `dataSource.ts` が外部JSONの形を検証（不正なら `invalid-data`）。
 4. `dataTransform.ts` が「有効チェックポイント」だけを使って各種系列を計算。欠損は補完しない。
-5. 選手選択・比較範囲・タブは `urlState.ts` 経由で URL クエリに保存（共有可能）。
+5. 選手選択・比較範囲・タブは React の state で持ち、操作中は URL を書き換えない（UI-DEVICE-1）。初回だけクエリを読み取って `history.replaceState` で消す。共有は「共有」ボタンが `lib/shareLink.ts` でクエリ付きリンクを作る。トップの絞り込みは `sessionStorage`（`lib/homeFilterStorage.ts`）。
 
 ### 主要ファイルの役割早見表
 
@@ -100,7 +100,7 @@ flowchart TB
 | `lib/types.ts`                       | `MeetEntry` / `RaceResult` / `Rider` / `LapRecord` 契約 | collector と互換性必須                        |
 | `lib/dataSource.ts`                  | 取得URL・検証・`DataLoadError`                          | エラー種別4つを維持                           |
 | `lib/dataTransform.ts`               | 周回・DNF・周回遅れの意味論                             | `AGENTS.md` の AJOCC data semantics が仕様    |
-| `lib/urlState.ts`                    | URL クエリ ⇔ 状態                                       | 既存キーの互換を壊さない                      |
+| `lib/urlState.ts`                    | 共有リンクのクエリ ⇔ 状態（初回読み取り・共有時の生成） | 既存キーの互換を壊さない                      |
 | `components/RaceViewer.tsx`          | 大会ページ全体の状態管理                                | 大きい。変更は局所的に                        |
 | `app/api/feedback` + `lib/feedback/` | フィードバック受付                                      | env `FEEDBACK_BASIN_ENDPOINT`（値は扱わない） |
 | `tests/*.test.ts`                    | `tsx --test` の単体テスト                               | 挙動変更時は追加・更新                        |

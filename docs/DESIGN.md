@@ -40,7 +40,7 @@ Status: APPROVED（2026-11-27）
 
 ## Current design — Device-optimized UI: mobile tabs and desktop two-column (UI-DEVICE-1)
 
-Status: APPROVED（2026-11-27）
+Status: APPROVED（2026-11-27）。Phase 0（URL 書き換えの廃止・共有ボタン・トップ絞り込みの sessionStorage 化）を `feature/ui-device-phase0` で実装（2026-11-28）。test 257・typecheck・lint・build が通過。Preview で、グラフ種別タブの反応が約 280〜330ms → 32〜47ms になり `_rsc` 通信が 0 件になったこと、クエリ付き URL の再現とアドレスバーのクリア、カテゴリー変更時の既定選手の自動選択、共有パネル（既定オフ／オンでクエリ付き）、一覧へ戻ったときの絞り込みの保持、not-found 表示を確認。アプリ内ブラウザは clipboard-write が拒否されるため、コピー失敗時の代替表示のみ確認（実ブラウザでのコピーは実機確認で行う）。Phase 1 以降は未着手。
 
 ### 目的と背景
 
