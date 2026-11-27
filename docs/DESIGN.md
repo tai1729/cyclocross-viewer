@@ -7,6 +7,43 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
+## Current design — Collector commits only on data change (COLLECT-NOOP-1)
+
+Status: APPROVED — IMPLEMENTED (2026-11-27). collector の test（67）・typecheck、Worker の test（13）が通過。実データで `discovery-failures.json` が 947 件 → 29 件に正規化されること、公式サイトから再取得した 2 レースが「内容同一」と判定されることを確認。本番での効果（コミット削減）は次のレース週末に履歴で確認する。
+
+対象リポジトリ: `cyclocross-data-collector`（主）、viewer（本書の更新のみ）。
+
+### 背景（2026-11-14〜25 の bot コミット実測）
+
+- 168 件中、レース結果・大会一覧などの実データが変わったのは 17 件。残りは時刻だけの変更。
+- 原因 1: 直近 14 日のレースを毎時再取得し、内容が同じでも `RaceResult.updatedAt`（取得時刻）を書き換える。1 回あたり約 116 ファイル。
+- 原因 2: `site-metadata.json` を成功した毎回の実行で更新する（2026-09-22 の設計で意図した仕様）。
+- 原因 3（不具合）: `discovery-failures.json` が前回の記録に同じ失敗を重複除去なしで追記している。947 件中ユニークは 29 件で、`CXK-267-001 categories-missing` だけで 492 件。
+
+### 承認する意味の変更
+
+- `RaceResult.updatedAt` は「そのレースの内容が最後に変わった時刻」とする。再取得して内容（`updatedAt` を除く）が同じなら、既存ファイルを書き換えない。
+- `site-metadata.json` の `updatedAt` は「collector のデータが最後に変わった時刻」とする。データに変化がない実行ではコミットしない。2026-09-22 設計の「no-op の実行でも進める」は本設計で置き換える。
+- viewer の表示文言「データ更新: …」はこの意味と一致するため変更しない。collector の稼働確認は GitHub Actions の実行履歴と Cloudflare Worker のログで行う。
+- `discovery-failures.json` は同じ失敗を 1 件として保持する（記録内容全体で重複除去）。既存の重複は次回実行時に解消される。
+
+### 変更内容（collector）
+
+1. `scripts/collect.ts` `collectRace`: 解析結果と既存の `data/race-{raceId}.json` を `updatedAt` を除いて比較し、同一なら書き込まない。新規・変更時は従来どおり書き込む。
+2. `scripts/discover.ts`: `sortFailures` の前に記録全体の JSON 表現で重複を除去する。
+3. `.github/workflows/collect.yml` のコミット手順: `site-metadata.json` 以外の生成物を stage し、差分がなければコミットせず正常終了する。差分があるときだけ `site-metadata.json` を加えてコミット・push する。
+4. `README.md` の `site-metadata.json` の説明を「最後にデータが変わった日時」に更新する。
+
+変わらないもの: JSON 契約（`MeetEntry` / `RaceResult` 等）、ファイルパス、収集対象と頻度、Worker、viewer のコードと route。新しい依存は追加しない。
+
+### 受け入れ条件と検証
+
+- 同一 HTML を 2 回収集しても race JSON のバイト列が変わらない。内容が変われば `updatedAt` を含めて更新される（collector テストで確認）。
+- 重複した失敗記録を含む入力から、重複のない `discovery-failures.json` が生成される（テストで確認）。
+- workflow: 生成物に差分がない実行ではコミットが作られない。差分がある実行では `site-metadata.json` を含めて 1 コミットになる。
+- collector の `npm test`、`npm run typecheck`、Worker の `npm test` が通る。
+- デプロイ後の次のレース週末に、データ変化のない時間帯のコミットが発生しないことを履歴で確認する。
+
 ## Current design — SEO discoverability and official result links (SEO-RESULT-1)
 
 Status: APPROVED — IMPLEMENTED AND VERIFIED (2026-11-09)
