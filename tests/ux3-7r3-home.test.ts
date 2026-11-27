@@ -6,10 +6,9 @@ const meetSelectorSource = readFileSync(new URL("../components/MeetSelector.tsx"
 const riderDiscoverySource = readFileSync(new URL("../components/RiderDiscovery.tsx", import.meta.url), "utf8");
 
 test("home filter navigation preserves scroll position and season/series independence", () => {
-  assert.match(meetSelectorSource, /router\.replace\(canonicalQuery \? `\/\?\$\{canonicalQuery\}` : "\/", \{ scroll: false \}\)/);
-  assert.match(meetSelectorSource, /router\.push\(nextQuery \? `\/\?\$\{nextQuery\}` : "\/", \{ scroll: false \}\)/);
+  assert.match(meetSelectorSource, /saveHomeFilter\(\{ season: next\.season, series: next\.series \}\)/);
   assert.match(meetSelectorSource, /season: patch\.season \?\? season,\s*series: patch\.series \?\? series/);
-  assert.match(meetSelectorSource, /function changeSeason\(value: string\) \{\s*pushUrl\(\{ season: value \}\);\s*\}/);
+  assert.match(meetSelectorSource, /function changeSeason\(value: string\) \{\s*updateFilter\(\{ season: value \}\);\s*\}/);
   assert.doesNotMatch(meetSelectorSource, /function changeSeason[\s\S]*?series:\s*""/);
   assert.doesNotMatch(meetSelectorSource, /window\.scrollTo/);
 });

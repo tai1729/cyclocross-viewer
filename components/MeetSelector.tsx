@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { sortSeriesOptions } from "@/lib/seriesOrder";
 import type { MeetEntry, SiteMetadata } from "@/lib/types";
 import { formatRaceUpdatedAt } from "@/lib/raceMetadata";
@@ -21,50 +20,69 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { normalizeHomeUrlState, parseHomeUrlState } from "@/lib/urlState";
 import {
-  normalizeHomeUrlState,
-  parseHomeUrlState,
-  serializeHomeUrlState,
-  updateHomeUrlQuery,
-} from "@/lib/urlState";
+  HOME_FILTER_CHANGE_EVENT,
+  parseHomeFilter,
+  readHomeFilterRaw,
+  writeHomeFilter,
+} from "@/lib/homeFilterStorage";
 
 interface MeetSelectorProps {
   meets: MeetEntry[];
   siteMetadata: SiteMetadata | null;
 }
 
+function subscribeHomeFilter(onChange: () => void): () => void {
+  window.addEventListener(HOME_FILTER_CHANGE_EVENT, onChange);
+  return () => window.removeEventListener(HOME_FILTER_CHANGE_EVENT, onChange);
+}
+
+function sessionStorageOrNull(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function saveHomeFilter(value: { season: string; series: string }): void {
+  writeHomeFilter(sessionStorageOrNull(), value);
+  window.dispatchEvent(new Event(HOME_FILTER_CHANGE_EVENT));
+}
+
 export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
   const seasons = useMemo(
     () => [...new Set(meets.map((meet) => meet.season))].sort().reverse(),
     [meets],
   );
-  const urlState = useMemo(
-    () => parseHomeUrlState(searchParams),
-    [searchParams],
+  const storedFilterRaw = useSyncExternalStore(
+    subscribeHomeFilter,
+    () => readHomeFilterRaw(sessionStorageOrNull()),
+    () => null,
   );
-  const normalizedUrlState = useMemo(
-    () => normalizeHomeUrlState(urlState, meets),
-    [meets, urlState],
-  );
-  const season = normalizedUrlState.season;
-  const series = normalizedUrlState.series;
-  const canonicalQuery = useMemo(
-    () => serializeHomeUrlState(normalizedUrlState),
-    [normalizedUrlState],
-  );
-  const contextQuery = useMemo(
-    () => serializeHomeUrlState({ season, series, unknownParams: [] }),
-    [season, series],
-  );
+  const normalizedFilter = useMemo(() => {
+    const stored = parseHomeFilter(storedFilterRaw);
+    return normalizeHomeUrlState(
+      {
+        season: stored?.season ?? "",
+        series: stored?.series ?? "",
+        unknownParams: [],
+      },
+      meets,
+    );
+  }, [meets, storedFilterRaw]);
+  const season = normalizedFilter.season;
+  const series = normalizedFilter.series;
 
   useEffect(() => {
-    const currentQuery = searchParams.toString();
-    if (currentQuery !== canonicalQuery) {
-      void router.replace(canonicalQuery ? `/?${canonicalQuery}` : "/", { scroll: false });
+    if (!window.location.search) return;
+    const linked = parseHomeUrlState(window.location.search);
+    if (linked.season || linked.series) {
+      saveHomeFilter({ season: linked.season, series: linked.series });
     }
-  }, [canonicalQuery, router, searchParams]);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const filteredBySeason = season
     ? meets.filter((meet) => meet.season === season)
@@ -88,18 +106,21 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
     ...seriesOptions.map((value) => ({ label: value, value })),
   ];
 
-  function pushUrl(patch: { season?: string; series?: string }) {
-    const currentQuery = searchParams.toString();
-    const nextQuery = updateHomeUrlQuery(searchParams, {
-      season: patch.season ?? season,
-      series: patch.series ?? series,
-    });
-    if (nextQuery === currentQuery) return;
-    void router.push(nextQuery ? `/?${nextQuery}` : "/", { scroll: false });
+  function updateFilter(patch: { season?: string; series?: string }) {
+    const next = normalizeHomeUrlState(
+      {
+        season: patch.season ?? season,
+        series: patch.series ?? series,
+        unknownParams: [],
+      },
+      meets,
+    );
+    if (next.season === season && next.series === series) return;
+    saveHomeFilter({ season: next.season, series: next.series });
   }
 
   function changeSeason(value: string) {
-    pushUrl({ season: value });
+    updateFilter({ season: value });
   }
 
   return (
@@ -152,7 +173,7 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
               <Select
                 items={seriesItems}
                 value={series || null}
-                onValueChange={(value) => pushUrl({ series: value ?? "" })}
+                onValueChange={(value) => updateFilter({ series: value ?? "" })}
               >
                 <SelectTrigger
                   id="series-filter"
@@ -191,7 +212,7 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
             {filtered.map((meet) => (
               <Link
                 key={meet.meetId}
-                href={`/race/${encodeURIComponent(meet.meetId)}${contextQuery ? `?${contextQuery}` : ""}`}
+                href={`/race/${encodeURIComponent(meet.meetId)}`}
                 className="flex min-w-0 flex-col gap-1 px-3 py-3 text-sm transition-colors hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring sm:grid sm:grid-cols-[8rem_7rem_minmax(0,1fr)] sm:gap-2"
               >
                 <span className="flex min-w-0 items-center gap-3 sm:contents">
