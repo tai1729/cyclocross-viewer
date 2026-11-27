@@ -50,6 +50,7 @@ import {
   shouldRevealAnalysisRegion,
 } from "@/lib/resultsInteraction";
 import { RaceHeader } from "@/components/RaceHeader";
+import { ShareRaceLink } from "@/components/ShareRaceLink";
 import { RaceResultsTable } from "@/components/RaceResultsTable";
 import { AnalysisControlDeck } from "@/components/AnalysisControlDeck";
 import { RiderSelector } from "@/components/RiderSelector";
@@ -760,6 +761,9 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         race={race}
         listHref={listHref}
         meetName={meet.meetName}
+        shareAction={
+          <ShareRaceLink meetId={meet.meetId} state={normalizedUrlState} />
+        }
         categorySelector={
           <Field className="gap-1">
             <div className="flex min-w-0 items-center gap-3">

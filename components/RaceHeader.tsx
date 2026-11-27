@@ -13,6 +13,7 @@ interface RaceHeaderProps {
   meetName: string;
   categorySelector: ReactNode;
   resultsAction?: ReactNode;
+  shareAction?: ReactNode;
 }
 
 export function RaceHeader({
@@ -21,6 +22,7 @@ export function RaceHeader({
   meetName,
   categorySelector,
   resultsAction,
+  shareAction,
 }: RaceHeaderProps) {
   const finishedCount = race.riders.filter(
     (rider) => rider.status === "finished",
@@ -58,6 +60,7 @@ export function RaceHeader({
           <h1 className="min-w-0 flex-1 break-words text-sm font-semibold text-foreground sm:truncate sm:text-base">
             {race.raceName}
           </h1>
+          {shareAction ? <div className="shrink-0">{shareAction}</div> : null}
         </div>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
