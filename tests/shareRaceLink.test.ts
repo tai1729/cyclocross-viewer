@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ShareRaceLinkPanel } from "../components/ShareRaceLink";
@@ -53,4 +54,10 @@ test("share panel announces copy results in text", () => {
 test("share panel copy button is touch sized", () => {
   assert.match(renderPanel(), /リンクをコピー/);
   assert.match(renderPanel(), /min-h-11/);
+});
+
+test("share sheet has no inner dialog padding that counts as a backdrop tap", () => {
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const block = css.match(/\.share-dialog \{[^}]*\}/)?.[0] ?? "";
+  assert.match(block, /padding: 0;/);
 });

@@ -36,6 +36,7 @@ import {
   type UrlStatePatch,
 } from "@/lib/urlState";
 import { initialRaceStateFromQuery } from "@/lib/raceInitialState";
+import { setCurrentViewQuery } from "@/lib/currentViewQuery";
 import {
   getRaceNavigationOptions,
   type RaceNavigationAction,
@@ -343,6 +344,11 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       window.history.replaceState(null, "", window.location.pathname);
     }
   }, []);
+
+  useEffect(() => {
+    setCurrentViewQuery(viewKey);
+    return () => setCurrentViewQuery("");
+  }, [viewKey]);
 
   useEffect(() => {
     if (lastActionRef.current === null) return;

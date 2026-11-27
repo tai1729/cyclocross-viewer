@@ -42,8 +42,8 @@ test("feedback UI source preserves responsive placement and route contract", () 
   assert.doesNotMatch(entry, /sticky/);
   assert.doesNotMatch(layout, /pb-16/);
   assert.match(entry, /FEEDBACK_SNAPSHOT_STORAGE_KEY/);
-  assert.match(entry, /snapshotFeedbackContext\(buildFeedbackContext\(\)\)/);
-  assert.match(entry, /getFeedbackReturnPath\(window\.location\)/);
+  assert.match(entry, /snapshotFeedbackContext\(buildFeedbackContext\(\{ location \}\)\)/);
+  assert.match(entry, /getFeedbackReturnPath\(location\)/);
   assert.match(form, /fetch\("\/api\/feedback"/);
   assert.match(form, /"Idempotency-Key": idempotencyKey/);
   assert.match(form, /const websiteRef = useRef<HTMLInputElement>\(null\)/);

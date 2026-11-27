@@ -20,7 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { normalizeHomeUrlState, parseHomeUrlState } from "@/lib/urlState";
+import {
+  normalizeHomeUrlState,
+  parseHomeUrlState,
+  serializeHomeUrlState,
+} from "@/lib/urlState";
+import { setCurrentViewQuery } from "@/lib/currentViewQuery";
 import {
   HOME_FILTER_CHANGE_EVENT,
   parseHomeFilter,
@@ -83,6 +88,13 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
     }
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
+
+  useEffect(() => {
+    setCurrentViewQuery(
+      serializeHomeUrlState({ season, series, unknownParams: [] }),
+    );
+    return () => setCurrentViewQuery("");
+  }, [season, series]);
 
   const filteredBySeason = season
     ? meets.filter((meet) => meet.season === season)

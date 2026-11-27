@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { buildFeedbackContext, getFeedbackReturnPath, snapshotFeedbackContext } from "@/lib/feedback/context";
+import { getCurrentViewQuery, resolveFeedbackLocation } from "@/lib/currentViewQuery";
 
 export const FEEDBACK_SNAPSHOT_STORAGE_KEY = "ajocc-feedback-snapshot";
 
@@ -18,9 +19,10 @@ function isFeedbackPath(pathname: string | null): boolean {
 function saveFeedbackSnapshot(): void {
   if (typeof window === "undefined") return;
 
+  const location = resolveFeedbackLocation(window.location, getCurrentViewQuery());
   const snapshot: FeedbackSnapshot = {
-    context: snapshotFeedbackContext(buildFeedbackContext()),
-    returnTo: getFeedbackReturnPath(window.location),
+    context: snapshotFeedbackContext(buildFeedbackContext({ location })),
+    returnTo: getFeedbackReturnPath(location),
   };
 
   try {
