@@ -12,6 +12,10 @@
 
 # testing
 /coverage
+/test-results/
+
+# local generated assets (SNS images etc.)
+/output/
 
 # next.js
 /.next/
@@ -23,9 +27,6 @@
 # misc
 .DS_Store
 *.pem
-/.superpowers/
-/.codex-loop/
-/.codex/hooks/__pycache__/
 
 # debug
 npm-debug.log*
@@ -42,6 +43,3 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# Codex Autobuild runtime state
-.codex-loop/

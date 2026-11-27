@@ -96,7 +96,7 @@ pickerを開くときの選択行revealは、`max-h-64 overflow-y-auto`の内部
   - transition classificationとscroll intentの純粋関数
 - `tests/raceNavigation.test.ts`
   - transition分類、router scroll intent、URL round trip、category reset/history相当
-- `docs/ux2-1-implementation-report.md`
+- `docs/history/ux2-1-implementation-report.md`
 
 ## Tests added
 

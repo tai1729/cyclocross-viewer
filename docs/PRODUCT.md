@@ -470,14 +470,14 @@ AJOCCシクロクロスの公開結果は大会・カテゴリーごとの結果
 
 - `docs/superpowers/specs/2026-09-01-season-series-meet-category-filter-design.md`
 - `docs/superpowers/specs/2026-09-02-shadcn-race-board-design.md`
-- `docs/2026-09-02-product-review.md`
-- `docs/2026-09-03-first-time-user-ux-test.md`
-- `docs/2026-09-03-data-visualization-review.md`
-- `docs/2026-09-03-integrated-product-improvement-roadmap.md`
-- `docs/2026-09-03-phase-1-implementation-plan.md`
-- `docs/2026-09-03-phase-1-ux-regression-review.md`
-- `docs/2026-09-05-phase-3-1-time-difference-spike.md`
-- `docs/2026-09-05-project-handoff.md`
+- `docs/history/2026-09-02-product-review.md`
+- `docs/history/2026-09-03-first-time-user-ux-test.md`
+- `docs/history/2026-09-03-data-visualization-review.md`
+- `docs/history/2026-09-03-integrated-product-improvement-roadmap.md`
+- `docs/history/2026-09-03-phase-1-implementation-plan.md`
+- `docs/history/2026-09-03-phase-1-ux-regression-review.md`
+- `docs/history/2026-09-05-phase-3-1-time-difference-spike.md`
+- `docs/history/2026-09-05-project-handoff.md`
 
 これらは作成時点の設計・レビュー・履歴資産であり、削除しない。現在の挙動と矛盾する記述（例: Phase 1実装前の公開版評価、当時存在しなかったtest script）は、日付付きの履歴として解釈し、現在の実装と本書を優先する。
 

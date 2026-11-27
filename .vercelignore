@@ -13,7 +13,5 @@
 /tests/
 /test-results/
 /output/
-/README_AUTOBUILD_TEMPLATE.md
-/init-autobuild-state.ps1
 /*.md
 /*.tsbuildinfo

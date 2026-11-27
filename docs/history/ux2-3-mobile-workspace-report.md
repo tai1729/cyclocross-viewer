@@ -10,7 +10,7 @@ the implementation scope.
 The representative state was `MMJ-256-005 / ME1 / rider=KNS-000-4368`, with
 the default `±2` comparison and the existing Rank chart. The blind baseline is
 the measurement recorded before source inspection in
-`docs/ux-task-test-v2.md`:
+`docs/history/ux-task-test-v2.md`:
 
 | Metric | 390×844 baseline | 320×568 baseline |
 | --- | ---: | ---: |

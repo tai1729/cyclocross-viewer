@@ -18,7 +18,7 @@ Pilotは存在するが、正式datasetには含めない。Pilotはprotocol cal
 - `docs/user-testing/ux3-observation-sheet.md`
 - `docs/user-testing/ux3-results-analysis-template.md`
 - `docs/DESIGN.md`
-- `docs/2026-09-05-project-handoff.md`
+- `docs/history/2026-09-05-project-handoff.md`
 - Home / race / analysis components and styles
 
 この文書の分類は、artifactまたは既存記録の状態を表す。ユーザーが実際にそう感じたことを意味しない。

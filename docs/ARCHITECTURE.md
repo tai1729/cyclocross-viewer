@@ -117,15 +117,16 @@ flowchart LR
 - 2026-11-27 時点で、SEO-RESULT-1・LAP-RANK-1・不規則チェックポイント補正・公式カテゴリー優先の変更が **本番に出ているが未コミット**。さらに `main` は `origin/main` より 2 commit 先行（未push）。
 - このため「git の最新 = 本番」ではない。
 
-## 4. エージェント運用ファイル（Codex 由来）
+## 4. ルール・ドキュメントの置き場所
 
-| ファイル                                        | 用途                                            | Claude Code での扱い                                                        |
-| ----------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------- |
-| `AGENTS.md`                                     | プロジェクトルール + Codex Autobuild プロトコル | `CLAUDE.md` が `@AGENTS.md` で読み込む。前半の project rules はそのまま有効 |
-| `.codex/` (`config.toml`, `RECOVERY.md`, hooks) | Codex の compaction 復帰・/goal                 | Claude Code では使われない                                                  |
-| `.codex-loop/`                                  | Codex のループ状態・Playwright 捕捉             | 使われない（gitignore 済み）                                                |
-| `docs/DESIGN.md` 等 4文書                       | 変更ごとの設計→計画→監査                        | 大きな変更時は引き続きこの流れに乗せられる                                  |
-| `docs/2026-*.md` 等                             | 履歴資産                                        | 削除・移動しない                                                            |
+| ファイル | 用途 |
+| --- | --- |
+| `AGENTS.md` | プロジェクトルール。`CLAUDE.md` が `@AGENTS.md` で読み込む |
+| `docs/PRODUCT.md` / `DESIGN.md` / `IMPLEMENTATION_PLAN.md` / `SPEC_AUDIT.md` | 仕様・設計・計画・監査の正本 |
+| `docs/history/` | 過去の設計・レビュー資料（Codex時代の引き継ぎメモ、初期要件定義を含む） |
+| `docs/user-testing/`、`docs/feedback/` など | テーマ別の過去資料・証跡 |
+
+2026-11-27 に Codex 用の運用ファイル（`.codex/`、`.codex-loop/`、Autobuild テンプレート）を撤去し、Claude Code 運用に移行した。
 
 ## 5. 検証コマンド
 

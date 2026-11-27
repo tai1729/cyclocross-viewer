@@ -30,10 +30,10 @@ base:
 - [Pilot review](ux3-pilot-review.md) and the pilot record: hypotheses only.
   Pilot observations are not formal findings and must not be presented as
   Human Field Test results.
-- [UX3 pre-release adversarial review](../ux3-pre-release-adversarial-review.md):
+- [UX3 pre-release adversarial review](../history/ux3-pre-release-adversarial-review.md):
   comparison discoverability, chart interpretation, spatial friction, mobile
   behavior, and interaction predictability remain human-confirmation topics.
-- [UX2 final validation](../ux2-5-final-validation-report.md) and the UX2
+- [UX2 final validation](../history/ux2-5-final-validation-report.md) and the UX2
   Desktop/Mobile workspace reports: the current chart-first, results,
   rider-analysis, URL/history, disclosure, and mobile contracts to observe
   for regression.

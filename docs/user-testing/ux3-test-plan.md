@@ -264,7 +264,7 @@ moderatorがcontrol、位置、正解、意味を直接教えた場合は `LEADI
 4. 1人の好みと複数人の摩擦を分ける。`3/4 participants` の同一失敗は強いsignalだが、サンプルが小さいことを明記する。
 5. 完了率、中央値時間、平均Ease/Confidenceは補助指標として扱い、少人数の平均だけで結論を出さない。
 6. P0/P1は主要taskの妨害・誤解・不能として扱い、P2/P3は再現頻度と修正コストを見て扱う。
-7. `docs/ux3-backlog.md` の項目は、参加者へ知らせずに自然発生した証拠だけで更新候補とする。再現しない項目を無理に修正しない。
+7. `docs/history/ux3-backlog.md` の項目は、参加者へ知らせずに自然発生した証拠だけで更新候補とする。再現しない項目を無理に修正しない。
 8. 実データが揃うまでUX3 implementation planを作らない。結果の強さに応じて `NO CHANGE`、`UX3 INVESTIGATION`、`BLOCKING` のいずれかを記録する。
 
 ## Pilot

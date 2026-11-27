@@ -59,7 +59,7 @@ The prior technical-review failures are retained and classified as follows:
 - The first-entry pointer focus observation is retained as P2. It is not
   treated as a release blocker because keyboard selection, subsequent
   workspace actions, disclosure focus return, and the established UX2-1
-  contract remain valid. It remains in `docs/ux3-backlog.md`.
+  contract remain valid. It remains in `docs/history/ux3-backlog.md`.
 
 The recovery scope is limited to correcting evidence/documentation, rerunning
 the required validation, obtaining a fresh technical reviewer verdict, and
@@ -373,7 +373,7 @@ tests remained green.
   in this browser tool. These are carried as bounded limitations, not P0/P1
   release blockers.
 - P3: future tooltip/legend refinement and large-category result navigation
-  enhancements are not release blockers and are listed in `docs/ux3-backlog.md`.
+  enhancements are not release blockers and are listed in `docs/history/ux3-backlog.md`.
 
 ## Fixes performed
 
@@ -385,7 +385,7 @@ deployments, but the final live timing still reproduced the P2 observation.
 Those unproven changes were removed rather than committed. Keyboard selection,
 subsequent same-workspace selection, disclosure focus return, and the existing
 UX2-1 contract remain covered. The residual first-entry pointer-focus polish
-is recorded in `docs/ux3-backlog.md`.
+is recorded in `docs/history/ux3-backlog.md`.
 
 ## Automated validation
 

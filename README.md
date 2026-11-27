@@ -1,51 +1,37 @@
 # AJOCC LapTime Viewer
 
-**Status: Public Release / Production**
+AJOCCシクロクロスのレース結果・ラップタイムを、選手・順位・周回差・ペースなどから分析するWebアプリです。
 
-Production: https://ajocc-laptime-viewer.vercel.app/
+- Production: https://ajocc-laptime-viewer.vercel.app/
+- 公開日: 2026-09-12
 
-AJOCCシクロクロスのレース結果・ラップタイムを、選手・順位・周回差・
-ペースなどから分析するWebアプリです。
+## 仕組み
 
-現在Production環境で一般公開しています。
+データの収集はこのリポジトリでは行いません。別リポジトリ [cyclocross-data-collector](https://github.com/tai1729/cyclocross-data-collector) が `data.cyclocross.jp` から収集したJSONを、GitHub Raw経由で読み込んで表示します。
 
-公開日: 2026-09-12
-
-Release stage: PRODUCTION
-
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+data.cyclocross.jp → collector (GitHub Actions) → JSON (GitHub Raw) → このviewer (Vercel)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+詳しい構成は [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) を参照してください。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 開発
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm ci            # 依存関係のインストール
+npm run dev       # http://localhost:3000 で開発サーバー起動
+npm test          # テスト
+npx tsc --noEmit  # 型チェック
+npm run lint      # Lint
+npm run build     # 本番ビルド
+```
 
-## Learn More
+## ドキュメント
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| ファイル | 内容 |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 全体像・データの流れ・主要ファイル |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | 製品仕様 |
+| [docs/DESIGN.md](docs/DESIGN.md) | 機能ごとの設計記録 |
+| [docs/history/](docs/history/) | 過去の設計・レビュー資料 |
+| [AGENTS.md](AGENTS.md) | 開発ルール（AIエージェント向け） |

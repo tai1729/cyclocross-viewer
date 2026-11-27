@@ -2,7 +2,7 @@
 
 ## Audit scope and evidence
 
-監査対象は `docs/ux-redesign-spec-v2.md` のRecommended Designである。blind
+監査対象は `docs/history/ux-redesign-spec-v2.md` のRecommended Designである。blind
 first-useの実測、source inspection、2名の独立 `spec_auditor` の指摘を反映した。
 監査は実装の合否ではなく、実装者がproduct intentを推測せずに着手できるかを
 判定する。実装はまだ行っていない。
@@ -22,8 +22,8 @@ first-useの実測、source inspection、2名の独立 `spec_auditor` の指摘�
 - `components/LapDetailTable.tsx`
 - `lib/urlState.ts`
 - `hooks/useRaceData.ts`
-- `docs/ux-task-test-v2.md`
-- `docs/ux-redesign-options-v2.md`
+- `docs/history/ux-task-test-v2.md`
+- `docs/history/ux-redesign-options-v2.md`
 
 ## Inconsistencies checked
 
@@ -147,7 +147,7 @@ The two independent auditors asked for explicit decisions on chart-first meaning
 ownership, DOM/keyboard order, per-action scroll behavior, anchor target, mobile defaults,
 all/pinned limits, DNF/lapped status placement, pinned lap retention, browser navigation,
 and baseline-vs-target measurements. The resolved answers are recorded in
-`docs/ux-redesign-spec-v2.md` as follows:
+`docs/history/ux-redesign-spec-v2.md` as follows:
 
 - chart-first means controls/context remain actionable, but `ChartTabs` precedes
   `LapDetailTable` and active results collapse;
@@ -177,7 +177,7 @@ Two independent auditors reviewed the UX2-2 boundary against the current
 UX2-1 source and identified ambiguities in breakpoint behavior, results
 disclosure placement, reading order, context content, chart measurement,
 internal scrolling, and unavailable analysis. The Commander resolved them in
-`docs/ux-redesign-spec-v2.md`, `docs/DESIGN.md`, and
+`docs/history/ux-redesign-spec-v2.md`, `docs/DESIGN.md`, and
 `docs/IMPLEMENTATION_PLAN.md`:
 
 - Desktop is `>=1024px`; resize preserves URL/state/history/scroll and the
@@ -248,7 +248,7 @@ Two independent auditors reviewed the UX2-4 design and current integration.
 One returned `SPEC_CLEAR`; the other requested explicit definitions for
 counting, empty lap details, lifecycle, selection return, focus, table
 semantics, and task ownership. The Commander resolved them in
-`docs/DESIGN.md` and `docs/ux-redesign-spec-v2.md`:
+`docs/DESIGN.md` and `docs/history/ux-redesign-spec-v2.md`:
 
 - Results count is the full rendered upstream rider set
   (`race.riders.length`), including unavailable rows.

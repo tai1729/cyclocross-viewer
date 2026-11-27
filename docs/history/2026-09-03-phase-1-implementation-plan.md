@@ -1,7 +1,7 @@
 # Phase 1 実装計画
 
 - 作成日: 2026-09-03
-- 対象: `docs/2026-09-03-integrated-product-improvement-roadmap.md` の Phase 1 のみ
+- 対象: `docs/history/2026-09-03-integrated-product-improvement-roadmap.md` の Phase 1 のみ
 - 状態: 実装前レビュー用
 - この文書の作成時点ではソースコードを変更していない
 
@@ -20,10 +20,10 @@ Phase 1を、既存のNext.js App Router、ローカルstate、クライアン�
 
 ### レビュー文書
 
-- `docs/2026-09-02-product-review.md`
-- `docs/2026-09-03-data-visualization-review.md`
-- `docs/2026-09-03-first-time-user-ux-test.md`
-- `docs/2026-09-03-integrated-product-improvement-roadmap.md`
+- `docs/history/2026-09-02-product-review.md`
+- `docs/history/2026-09-03-data-visualization-review.md`
+- `docs/history/2026-09-03-first-time-user-ux-test.md`
+- `docs/history/2026-09-03-integrated-product-improvement-roadmap.md`
 
 ### 現行実装
 

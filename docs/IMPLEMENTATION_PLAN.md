@@ -1277,7 +1277,7 @@ two spec auditors -> specification resolution -> P2S4-1
 ## UX redesign audit v2 — implementation plan
 
 This plan is the bounded follow-up to the documentation-only audit in
-`docs/ux-redesign-spec-v2.md`. UX2-1 and UX2-2 are complete and UX2-3 is the
+`docs/history/ux-redesign-spec-v2.md`. UX2-1 and UX2-2 are complete and UX2-3 is the
 active implementation slice. UX2-4 and UX2-5 remain gated by their stated
 dependencies.
 
@@ -1399,7 +1399,7 @@ dependencies.
    count-bearing Results summaries, and explicit Results rider return behavior.
    Do not change URL helpers or chart/table internals.
 3. **UX2-4-C — Documentation and verification** — DONE. Own
-   `docs/ux2-4-information-hierarchy-report.md` and verification evidence;
+   `docs/history/ux2-4-information-hierarchy-report.md` and verification evidence;
    run required checks and browser matrix. Do not change product code.
 
 ### UX2-5 — Full verification, user test, review, and closeout
@@ -1433,8 +1433,8 @@ verification PASS.
    recovery, URL/history, and regression evidence. Product-code changes are
    allowed only for observed P0/P1 or small low-risk blocking defects.
 3. **UX2-5-C — Final evidence and backlog** — IN PROGRESS. Write
-   `docs/ux2-5-final-validation-report.md` and, for non-blocking future work,
-   `docs/ux3-backlog.md`; preserve historical reports. The human-authorized
+   `docs/history/ux2-5-final-validation-report.md` and, for non-blocking future work,
+   `docs/history/ux3-backlog.md`; preserve historical reports. The human-authorized
    recovery is a single bounded continuation and does not reset revision
    history.
 4. **UX2-5-D — Required validation and independent review** — READY. Run the

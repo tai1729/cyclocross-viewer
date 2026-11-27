@@ -1894,7 +1894,7 @@ external collector contract changes.
 ## Baseline
 
 Phase 1 production acceptance is recorded in
-`docs/2026-09-05-phase-1-production-acceptance.md`. Phase 2 Slice 2 is
+`docs/history/2026-09-05-phase-1-production-acceptance.md`. Phase 2 Slice 2 is
 released on remote `main` before this change.
 
 ## Slice 4 acceptance criteria
@@ -1926,10 +1926,10 @@ documentation-only and does not authorize product-code changes in this
 session. Detailed evidence, alternatives, implementation behavior, and the
 specification audit are in:
 
-- `docs/ux-task-test-v2.md`
-- `docs/ux-redesign-options-v2.md`
-- `docs/ux-redesign-spec-v2.md`
-- `docs/ux-spec-audit-v2.md`
+- `docs/history/ux-task-test-v2.md`
+- `docs/history/ux-redesign-options-v2.md`
+- `docs/history/ux-redesign-spec-v2.md`
+- `docs/history/ux-spec-audit-v2.md`
 
 ### Goal
 
@@ -1989,7 +1989,7 @@ reset.
 ### Acceptance and validation boundary
 
 The future implementation must satisfy the UX acceptance criteria in
-`docs/ux-redesign-spec-v2.md`: no forced page-top reset for same-analysis
+`docs/history/ux-redesign-spec-v2.md`: no forced page-top reset for same-analysis
 changes, chart/tab visibility in the target desktop viewport, compact active
 configuration, repeated-analysis stability, visible context, 320px/390px
 accessibility, and preservation of all existing data/error semantics. Required
@@ -2000,7 +2000,7 @@ should then repeat Tasks 1–5 before a broader rewrite is considered.
 ## UX2-1 implementation design — workspace state and scroll/focus contract
 
 The active implementation slice is limited to the URL/state and interaction
-foundation described in `docs/ux-redesign-spec-v2.md`. It does not begin the
+foundation described in `docs/history/ux-redesign-spec-v2.md`. It does not begin the
 chart-first, desktop, mobile, or disclosure redesign slices.
 
 - `RaceViewer` remains the single owner of durable race state and classifies

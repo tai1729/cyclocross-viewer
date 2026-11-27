@@ -40,8 +40,8 @@ preserved below as supplemental signals only.
 - [UX3 observation sheet](ux3-observation-sheet.md)
 - [UX3 results analysis template](ux3-results-analysis-template.md)
 - [UX3 pilot review](ux3-pilot-review.md)
-- [UX3 pre-release adversarial review](../ux3-pre-release-adversarial-review.md)
-- [UX3 backlog](../ux3-backlog.md)
+- [UX3 pre-release adversarial review](../history/ux3-pre-release-adversarial-review.md)
+- [UX3 backlog](../history/ux3-backlog.md)
 - [UX3-1D production activation report](../feedback/feedback-production-activation-report.md)
 
 The UX3-2 plan defines nine tasks, Profiles A/B/C, M0–M3/LEADING
@@ -56,8 +56,8 @@ explicitly says that the pilot is not a formal participant dataset.
 | `docs/user-testing/ux3-2-participant-record-template.md` | Blank copy-per-participant template | No | Status is `BLANK TEMPLATE — HUMAN FIELD TEST NOT YET EXECUTED`; no participant values |
 | `docs/user-testing/ux3-2-test-summary-template.md` | Blank cross-participant summary template | No | No session rows or result values |
 | `docs/user-testing/pilot-participant-01.md` | One UX3-0 Pilot record, `P_1_1`, Profile A-like | No | Explicitly `seen once`; pilot is excluded from formal count, repetition, and severity aggregation |
-| `docs/ux-task-test-v2.md` | One task-based audit session | No | No Participant ID/profile; combines first-use operation with heuristic/source inspection and is not the UX3-2 record format |
-| `docs/2026-09-03-first-time-user-ux-test.md` | One first-time-like UX review | No | No Participant ID/profile, complete intervention record, or UX3-2 task matrix |
+| `docs/history/ux-task-test-v2.md` | One task-based audit session | No | No Participant ID/profile; combines first-use operation with heuristic/source inspection and is not the UX3-2 record format |
+| `docs/history/2026-09-03-first-time-user-ux-test.md` | One first-time-like UX review | No | No Participant ID/profile, complete intervention record, or UX3-2 task matrix |
 
 No other file under `docs/` or `docs/user-testing/` matches a completed
 UX3-2 Participant Record. The existing `docs/feedback/` report still records
@@ -137,11 +137,11 @@ formal frequency, no formal S0–S4 severity, and no product-fix authority.
 
 | Signal ID | Source | Signal described in source | Why not an HF finding | Disposition |
 | --- | --- | --- | --- | --- |
-| `SIG-01` | `docs/2026-09-03-first-time-user-ux-test.md` | Category abbreviations, `±` comparison controls, and domain terms may be unclear to a first-time user | One unspecified session; no UX3-2 participant record or cross-participant repetition | NEEDS MORE EVIDENCE |
-| `SIG-02` | `docs/2026-09-03-first-time-user-ux-test.md` | Exact lap values and chart meaning may be difficult to verify | One unspecified session; interpretation and task outcome are not captured in the UX3-2 format | NEEDS MORE EVIDENCE |
-| `SIG-03` | `docs/2026-09-03-first-time-user-ux-test.md` | Arbitrary rider comparison may not be discovered | One unspecified session; no formal completion/intervention matrix | NEEDS MORE EVIDENCE |
-| `SIG-04` | `docs/ux-task-test-v2.md` | Long analysis page and state changes may increase scroll burden | One mixed audit session with source/measurement work; not a participant record | NEEDS MORE EVIDENCE |
-| `SIG-05` | `docs/ux-task-test-v2.md` | Mobile chart reachability and repeated analysis movement may be difficult | One mixed audit session; no participant profile or formal mobile task record | NEEDS MORE EVIDENCE |
+| `SIG-01` | `docs/history/2026-09-03-first-time-user-ux-test.md` | Category abbreviations, `±` comparison controls, and domain terms may be unclear to a first-time user | One unspecified session; no UX3-2 participant record or cross-participant repetition | NEEDS MORE EVIDENCE |
+| `SIG-02` | `docs/history/2026-09-03-first-time-user-ux-test.md` | Exact lap values and chart meaning may be difficult to verify | One unspecified session; interpretation and task outcome are not captured in the UX3-2 format | NEEDS MORE EVIDENCE |
+| `SIG-03` | `docs/history/2026-09-03-first-time-user-ux-test.md` | Arbitrary rider comparison may not be discovered | One unspecified session; no formal completion/intervention matrix | NEEDS MORE EVIDENCE |
+| `SIG-04` | `docs/history/ux-task-test-v2.md` | Long analysis page and state changes may increase scroll burden | One mixed audit session with source/measurement work; not a participant record | NEEDS MORE EVIDENCE |
+| `SIG-05` | `docs/history/ux-task-test-v2.md` | Mobile chart reachability and repeated analysis movement may be difficult | One mixed audit session; no participant profile or formal mobile task record | NEEDS MORE EVIDENCE |
 
 These signals may be used to design the next test or implementation review,
 but their frequency must remain `NR` and their severity must remain

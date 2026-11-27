@@ -1039,7 +1039,7 @@ AUDIT COMPLETE
 - `docs/PRODUCT.md`
 - `docs/DESIGN.md`
 - `docs/IMPLEMENTATION_PLAN.md`
-- `docs/2026-09-03-integrated-product-improvement-roadmap.md`
+- `docs/history/2026-09-03-integrated-product-improvement-roadmap.md`
 - `lib/dataTransform.ts`
 - `lib/types.ts`
 - `components/ChartTabs.tsx`
@@ -1210,7 +1210,7 @@ This section records the active UX3-1C audit. The four UX3-1B decision
 documents are authoritative: `docs/feedback/feedback-intake-spec.md`,
 `docs/feedback/feedback-ui-options.md`,
 `docs/feedback/feedback-provider-decision.md`, and
-`docs/ux3-pre-release-adversarial-review.md`. `Human Field Test` remains
+`docs/history/ux3-pre-release-adversarial-review.md`. `Human Field Test` remains
 `NOT YET EXECUTED` and is outside this implementation.
 
 Two independent `spec_auditor` agents inspected those documents and the
@@ -1330,7 +1330,7 @@ collapse, per-action scroll/focus, deep links, back/forward, DNF/lapped and
 empty states, and 320px/390px accessibility.
 
 The authoritative detailed resolution is
-`docs/ux-redesign-spec-v2.md`. Its key decisions are:
+`docs/history/ux-redesign-spec-v2.md`. Its key decisions are:
 
 - `browse` and `analyze` are derived from the existing rider URL state; no new
   URL key is added.
@@ -1557,8 +1557,8 @@ audited separately before implementation.
 
 Two independent `spec_auditor` reviews identified the following legitimate
 ambiguities. The Commander resolved them in `docs/DESIGN.md`,
-`docs/IMPLEMENTATION_PLAN.md`, `docs/ux-redesign-spec-v2.md`, and
-`docs/ux-spec-audit-v2.md`:
+`docs/IMPLEMENTATION_PLAN.md`, `docs/history/ux-redesign-spec-v2.md`, and
+`docs/history/ux-spec-audit-v2.md`:
 
 1. Browse keeps the existing full results table before analysis. Active Mobile
    moves the same single table after the chart-first workspace into a native
@@ -1600,7 +1600,7 @@ STATUS: CLEAR
 ## UX2-4 Results / Lap Detail / supporting information audit (2026-09-06)
 
 This is the active audit for the bounded UX2-4 implementation. The source of
-truth is `docs/ux-redesign-spec-v2.md` plus the completed UX2-1/2/3 reports.
+truth is `docs/history/ux-redesign-spec-v2.md` plus the completed UX2-1/2/3 reports.
 Two independent `spec_auditor` agents must inspect those documents and the
 current Results/Lap Detail integration before implementation. They must answer:
 
@@ -1674,7 +1674,7 @@ chart-calculation change is authorized.
    be fixed or the verdict is `NEEDS REVISION`; a tooling limitation is not
    relabeled as a product PASS and is recorded separately as evidence scope.
    Small, low-risk P2 findings may be fixed; larger P2/P3 findings are
-   backlog-only in `docs/ux3-backlog.md`.
+   backlog-only in `docs/history/ux3-backlog.md`.
 3. The release environment is the public alias
    `https://ajocc-laptime-viewer.vercel.app/`. A production verdict requires
    that alias to resolve to the tested final commit or an artifact-equivalent
