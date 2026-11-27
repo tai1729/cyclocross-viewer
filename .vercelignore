@@ -1,0 +1,19 @@
+# Local AI agent configuration, memory, and execution state
+/.agents/
+/.claude/
+/.codex/
+/.codex-loop/
+/.superpowers/
+/AGENTS.md
+/CLAUDE.md
+
+# Project documentation, tests, and local artifacts are not needed to build
+# or serve the production application.
+/docs/
+/tests/
+/test-results/
+/output/
+/README_AUTOBUILD_TEMPLATE.md
+/init-autobuild-state.ps1
+/*.md
+/*.tsbuildinfo

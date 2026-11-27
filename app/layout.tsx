@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { FeedbackEntry } from "@/components/feedback/FeedbackEntry";
+import { SITE_ORIGIN } from "@/lib/seoMetadata";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,8 +15,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AJOCCラップタイムビューア",
-  description: "AJOCCシクロクロス ラップタイム比較ビューア",
+  metadataBase: new URL(SITE_ORIGIN),
+  title: {
+    default: "AJOCCラップタイムビューア",
+    template: "%s | AJOCCラップタイムビューア",
+  },
+  description:
+    "AJOCC公認シクロクロスの大会・カテゴリー別リザルトを確認し、選手の順位やラップタイムをグラフで比較できます。",
+  openGraph: {
+    type: "website",
+    locale: "ja_JP",
+    siteName: "AJOCCラップタイムビューア",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -31,6 +31,103 @@
   from the selected rider's and nearby riders' valid recorded laps; it does
   not add cross-race history or incident inference.
 
+## IRREGULAR-LAP-1 current behavior — automatic checkpoint correction
+
+The viewer automatically checks race checkpoints for clear lap-time outliers.
+It uses the median of positive valid single-lap times as the typical-lap
+reference. The first checkpoint at lap 2 or later is cumulative evidence and
+is excluded. Only a duration below one quarter or above 1.75 times that
+reference is a candidate. The candidate is corrected only when its cumulative time uniquely
+matches the adjacent lap's field median, the rider's full checkpoint sequence
+supports that one-lap mapping, and the transformed sequence remains strictly
+increasing. A tiny duplicate-like record is removed from derived analysis only
+when its cumulative increment is also extreme and later checkpoints align one
+lap earlier. An ambiguous or unsupported candidate stays as recorded.
+
+This detects the current irregularity in category race `28320`: 麻生 裕也
+(`CCH-178-0055`, final position 2) has an initial aggregate checkpoint aligned
+to race lap 2; 谷田 映広 (`KNS-000-4686`, final position 3) has a tiny
+duplicate-like checkpoint removed and later records aligned one lap earlier.
+The detector is race- and rider-agnostic and applies the same criteria to
+other races without adding IDs to an exception list.
+
+Aligned checkpoints feed rank and gap charts, chart details, lap and pace
+charts, lap details, lap-time summaries, and race-story analysis. For a race
+with a confirmed correction, derived checkpoint ranks are recalculated across
+all riders by cumulative time at each aligned lap; gap comparisons use
+cumulative times only at matching aligned laps. Only the rider with the
+irregular record has its checkpoint sequence adjusted. Official final
+positions, result rows, raw collector JSON, and the collector contract remain
+unchanged. No values are transferred between riders. Missing, invalid, or
+unmatched values are not filled in.
+
+For a rider whose checkpoint sequence is corrected, lap-time and pace analysis
+uses aligned lap 3 onward. Earlier aligned cumulative checkpoints remain
+available to rank and gap analysis, but an aggregate or duplicate interval is
+not displayed as a measured single-lap time.
+
+## LAP-RANK-1 current behavior — per-lap lap-time ranking chart
+
+The analysis tabs include `ラップ順位`. At each lap, the viewer ranks valid
+measured lap times across all riders in the race. The chart plots the selected
+rider and riders in the active comparison display at their full-field ranks;
+other riders contribute to the ranking without adding chart lines. Faster lap
+time is higher in the chart; equal times share competition rank. Only valid
+measured lap times are ranked, and missing or invalid values remain blank
+without connecting across the gap. Lap 1 is included in this chart even when
+the absolute lap-time chart hides lap-1 values because of the start-section
+adjustment. Hover and selected-lap detail report full-field lap-time rank,
+distinct from checkpoint rank. The chart uses the existing `tab` URL parameter
+with value `lap-rank`.
+
+## Current result collection and freshness (2026-10-06)
+
+The collector's existing Cloudflare Worker runs hourly (`0 * * * *` UTC) and
+dispatches collection for an official race date and the next two JST calendar
+dates (D0 through D+2). It uses the deduplicated union of those date windows,
+so overlapping races do not add duplicate hourly dispatches. No additional
+Cron Trigger is required. This leaves up to 72 hourly collection slots for an
+isolated race date across the three covered dates. Workers Free allows 100,000
+requests per day and 10 ms CPU per invocation, has no duration charge, and
+does not bill Worker subrequests. This schedule is 24 invocations per day.
+Before the D+2 logic's first live Cron run, the production dashboard showed
+24 invocations, 6 ms CPU time, and no errors over the preceding 24 hours.
+GitHub standard hosted runners are free and unlimited for public repositories.
+See [Cloudflare Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+and [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+The viewer fetches the meet list when a page loads or the user retries a
+failed request. A page that was already open does not poll for a newly
+published collection; reload it to fetch the latest `meets.json` and results.
+
+## Official race-category priority (2026-10-03)
+
+The collector assigns category order by the stable official class priority:
+`ME1`, `ME2`, `ME3+4`, `WE1`, `WE2`, `MM1`, `MM2+3`, `MU17`, `MU15`, `CK3`,
+`CK2`, `CK1`. Recognized categories use this order; unrecognized category
+labels follow in their existing source-relative order. The viewer displays
+the resulting upstream `order` and selects its first category by default.
+For `MMJ-267-002`, this makes `ME1` the default. If a URL contains a rider
+from another category but omits `category`, the existing validation removes
+that rider; an explicit category continues to preserve it.
+
+## LAP-CHART-1 current behavior — inflated first-lap presentation (2026-09-24)
+
+The lap-time chart detects a race-wide start-section effect when at least
+three quality-valid riders have a measured first lap and at least two later
+measured laps. For each rider, the viewer compares lap 1 with that rider's
+median lap time from lap 2 onward. The adjustment activates only when the
+median ratio is at least `1.6` and at least `75%` of the comparable riders
+have a ratio of at least `1.5`.
+
+When activated, only the lap-time chart omits the lap-1 series values from its
+display scale. The official lap axis still includes lap 1, the chart does not
+connect lap 1 to lap 2, and a visible note explains the adjustment. The raw
+lap-1 measurement remains available in the selected-lap detail and existing
+lap summary/statistics. Races without a race-wide signal retain the existing
+chart behavior. No upstream payload, route, ranking, gap, pace, or data
+quality semantics change.
+
 ## RACE-STORY-1 current behavior — measured race narrative
 
 The selected rider's result summary includes a `レース展開` section below the
@@ -79,17 +176,34 @@ measurements satisfy the same rule. Missing, duplicated, invalid, or unmatched
 lap values are not bridged; if rank or shared-pace evidence is insufficient,
 the section states `記録が限られるため、レース展開は評価できません。`.
 
-## Phase 2 Slice 8 current behavior - data provenance and freshness
+## Current behavior — result provenance and freshness
 
 Race pages show the collector-data update time in JST, a link to the matching
 public JSON file in the `cyclocross-data-collector` GitHub repository, and a
 visible note that the displayed result is not an official organizer result.
 The timestamp is displayed as zero-padded `YYYY/MM/DD HH:mm JST` using
-Asia/Tokyo. The existing data contract already provides `updatedAt`; no
-official result URL or officialness field is available, so the viewer does not
-infer either. Malformed timestamps show `更新日時不明`, and trimmed source IDs
-are encoded as a single URL path segment. Existing race, analysis, error,
-not-found, and responsive behavior remains unchanged.
+Asia/Tokyo. The selected category also has a `公式リザルト` link to the
+collector's canonical AJOCC race page, `https://data.cyclocross.jp/race/{raceId}`.
+The viewer builds this URL only for digit-only race IDs, using the same route
+the collector fetches. The race URL is not added to the JSON contract. This
+source link does not make the viewer's transformed result an official result;
+the existing note remains visible. Malformed timestamps show `更新日時不明`,
+and collector JSON IDs are encoded as a single URL path segment. Existing race,
+analysis, error, not-found, and responsive behavior remains authoritative.
+
+## SEO-RESULT-1 current behavior — search discovery and official result links
+
+The home page title, description, and server-rendered introduction describe
+the service as a way to browse AJOCC cyclocross results and compare lap-time
+graphs. Race pages use meet-specific metadata. `sitemap.xml` lists the home
+page and current meet routes; `robots.txt` points crawlers to that sitemap.
+Search phrases are used naturally in page text rather than repeated as a
+keyword list. Search ranking and inclusion are not guaranteed.
+
+The selected race category exposes its official AJOCC result page beside the
+existing collector JSON provenance link. The active category determines the
+numeric `raceId` used in the official URL. Invalid or nonnumeric IDs produce no
+official link. No upstream JSON field or collector behavior changes.
 
 ## Phase 2 Slice 7 current behavior - URL-synchronized state
 
@@ -216,7 +330,7 @@ AJOCCシクロクロスの公開結果は大会・カテゴリーごとの結果
 ## Goals
 
 - 大会とカテゴリーを選べば、順位、順位%、選手、周回データ由来の結果、完走/DNF状態を確認できる。
-- リザルト行または選手検索から注目選手を選び、順位、トップ差、ペース差、ラップタイムの周回推移を比較できる。
+- リザルト行または選手検索から注目選手を選び、順位、トップ差、ペース差、ラップタイムと、レース全員を基準にしたラップ順位の周回推移を比較できる。
 - 同じ `lapNumber` の記録だけを比較し、欠損値を補完せず、計測されていない変化を示さない。
 - DNFの内部連番を公式順位のように表示せず、周回遅れの完走者と区別する。
 - デスクトップと狭いモバイル画面の双方で、主要情報と操作へ到達できる。
@@ -257,7 +371,7 @@ AJOCCシクロクロスの公開結果は大会・カテゴリーごとの結果
 2. 選手の状態に応じて、順位/トップ差/昇格圏、DNFの到達周回/最終通過/離脱時点の差、または分析不可理由を確認する。
 3. 最終順位の前後 `±0`〜`±5` を比較範囲として選ぶ。
 4. グラフ表示可能な選手が8名以下のカテゴリーでは「全員」も選べる。9名以上では全員比較を無効化する。
-5. 順位、ギャップ、ペース、ラップの4タブを切り替えて周回推移を確認する。
+5. 順位、ギャップ、ペース、ラップタイム、ラップ順位の5タブを切り替えて周回推移を確認する。
 
 ### 4. 失敗から復旧する
 
@@ -324,7 +438,8 @@ AJOCCシクロクロスの公開結果は大会・カテゴリーごとの結果
 - 注目選手選択後にSummaryと比較範囲を表示する。
 - 既定比較は最終順位の前後2位以内で、任意の複数選手を直接追加する機能はない。
 - chart初期タブは順位である。
-- 順位は `stepAfter`、ギャップ/ペース/ラップは `linear`、すべて `connectNulls={false}` である。
+- 順位とラップ順位は `stepAfter`、ギャップ/ペース/ラップタイムは `linear`、すべて `connectNulls={false}` である。
+- ラップ順位は各周回の有効な実測単周タイムをレース全員で順位付けし、選択中と比較中の選手をその全体順位で表示する。同タイムは競技順位（`1, 1, 3`）で扱う。欠損・無効値は表示せず、周回をまたいだ推定をしない。
 - 比較系列の色は最終順位順に8色を循環する。8名超の全員比較はUIで禁止する。
 
 ### Phase 2 Slice 5 current behavior — accessible chart detail

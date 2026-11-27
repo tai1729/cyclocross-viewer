@@ -9,10 +9,11 @@ test("provides a typed guide for every chart tab", () => {
   assert.deepEqual(Object.keys(CHART_READING_GUIDES).sort(), [
     "gap",
     "lap",
+    "lap-rank",
     "pace",
     "rank",
   ]);
-  for (const tab of ["rank", "gap", "pace", "lap"] as const) {
+  for (const tab of ["rank", "gap", "pace", "lap", "lap-rank"] as const) {
     assert.equal(getChartReadingGuide(tab), CHART_READING_GUIDES[tab]);
     assert.ok(getChartReadingGuide(tab).text.length > 0);
   }
@@ -53,4 +54,15 @@ test("explains lap-time direction and keeps the selected rider emphasized", () =
   assert.match(guide.text, /ラップタイムは小さいほど速い/);
   assert.match(guide.text, /下にあるほど速い/);
   assert.match(guide.text, /注目選手の線は強調/);
+});
+
+test("explains lap-time rank ties and sparse measured laps", () => {
+  const guide = getChartReadingGuide("lap-rank");
+
+  assert.equal(guide.label, "ラップ順位");
+  assert.match(guide.text, /有効な実測ラップタイム/);
+  assert.match(guide.text, /レース全員/);
+  assert.match(guide.text, /全体順位/);
+  assert.match(guide.text, /同タイムは同順位/);
+  assert.match(guide.text, /欠損した周回の順位は表示しません/);
 });

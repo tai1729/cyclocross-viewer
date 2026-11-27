@@ -7,6 +7,314 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
+## Current design — SEO discoverability and official result links (SEO-RESULT-1)
+
+Status: APPROVED — IMPLEMENTED AND VERIFIED (2026-11-09)
+
+### Goal
+
+Help search engines and visitors understand that the viewer contains AJOCC
+cyclocross results and lap-time graphs, and make the selected category's
+official AJOCC result page easy to reach.
+
+### Approved semantics
+
+- The root metadata uses a descriptive Japanese title and description. Home
+  HTML includes a server-rendered `h1` and one explanatory sentence that
+  naturally mention AJOCC cyclocross results and lap-time graphs. Interactive
+  filters, rider search, and meet listing remain client-driven.
+- Home retains one `h1`; the meet-list section heading becomes a subordinate
+  heading. Existing listing labels and controls keep their meaning.
+- `/race/[meetId]` generates a title and description from validated meet
+  metadata. Query-string category and rider analysis state do not create
+  separate indexed pages or alter the canonical meet URL.
+- `sitemap.xml` lists `/` and one `/race/{meetId}` route for each current meet.
+  `robots.txt` allows crawling and names the sitemap. The sitemap does not
+  list query-state variants, APIs, feedback, or not-found routes.
+- For a selected category, build the official source URL as
+  `https://data.cyclocross.jp/race/{raceId}`. This is the same route the
+  collector uses to fetch the official category page. The viewer accepts the
+  link only when `raceId` contains ASCII digits; it does not trust arbitrary
+  external URLs from JSON or add a field to the JSON contract.
+- Show `公式リザルト` beside the existing collector JSON link in the
+  non-sticky provenance row. Keep the two destinations clearly distinct. The
+  official link is visible at mobile widths, has a touch-sized target and
+  keyboard focus, and opens a new tab with safe external-link attributes.
+- The official source link does not claim that viewer-side analysis is an
+  official result. Keep the existing explanatory note and all race semantics.
+- No collector, upstream contract, route, query key, chart, or analysis
+  behavior changes. No new dependency is required.
+
+### Acceptance and verification
+
+- The initial home HTML contains the descriptive `h1` and introduction before
+  client-fetched meet data is available.
+- The root and meet-specific metadata use accurate Japanese titles and
+  descriptions. Meet metadata reflects the meet name/date without adding
+  category-query variants.
+- The sitemap contains the production home URL and each current meet route;
+  the robots response points to it.
+- A numeric selected-category `raceId` resolves to the collector's exact
+  official source route. The link changes with category selection; malformed
+  IDs omit it.
+- The separate GitHub JSON link remains distinct. At 320px and 390px the
+  official link is visible, keyboard accessible, and does not cause horizontal
+  overflow.
+- Focused metadata, sitemap, and source-link regressions pass, along with the
+  required full test, typecheck, lint, production build, and independent
+  review.
+
+## Current design — Per-lap lap-time ranking chart (LAP-RANK-1)
+
+### Goal
+
+Add a chart that shows each displayed rider's rank by measured lap time at each
+lap against the full race field, so lap-level speed can be compared with race
+position and time.
+
+### Approved semantics
+
+- Add a `ラップ順位` chart tab using the existing `tab` URL parameter. The
+  accepted value is `lap-rank`; existing values and the default `rank` remain
+  unchanged.
+- At each lap, rank every rider in the race that has a valid measured lap time
+  for that lap. The fastest time is rank 1. Equal measured times share
+  competition rank (`1, 1, 3`). The chart plots the selected rider and current
+  comparison riders at their ranks within that full race field.
+- Use the existing valid-timed-lap rule after race analysis normalization:
+  `lapTimeSec > 0`, a finite value, and either lap 1 or a valid preceding
+  checkpoint. Duplicate, invalid, missing, aggregate, and post-finish values
+  are not ranked or inferred. A DNF contributes only its valid measured laps.
+- Include a measured lap 1 in the relative rank chart. The existing
+  first-lap display adjustment applies only to the absolute lap-time chart.
+- Draw rank as a reversed, integer vertical axis with `stepAfter` lines and
+  `connectNulls={false}`. Smaller rank values appear higher. Do not connect a
+  rider across a missing lap.
+- The tooltip and selected-lap detail show each displayed rider's lap-time
+  rank within the full race field; they do not substitute checkpoint rank.
+- The series key and chart reading guide continue to identify the selected
+  rider and current comparison riders. The other race riders contribute to
+  ranking but are not added as chart lines.
+- No source JSON, collector contract, official result, status, new dependency,
+  route, or query key changes. The existing `tab` value is extended by one
+  accepted value.
+
+### Acceptance and verification
+
+- The fifth tab renders the per-lap lap-time rank chart and can be restored by
+  `?tab=lap-rank`; invalid tab values still use the current safe default.
+- Each lap is ranked independently from valid timed laps of all race riders.
+  Displayed riders receive their full-field positions. Ties share competition
+  rank and following ranks skip the tied positions.
+- Missing or invalid timed laps have no point in the chart or rank in the
+  detail; the chart does not bridge the gap. Lap 1 remains eligible even when
+  the absolute lap-time chart omits it from its display scale.
+- The selected-lap detail and tooltip show this chart's rank, not checkpoint
+  rank. Existing chart tabs, URL history, DNF/lapped meaning, and responsive
+  layout remain valid.
+- Focused regressions and `npm test`, `npx tsc --noEmit`, `npm run lint`,
+  `npm run build`, `git diff --check`, and desktop/mobile viewport smoke checks
+  pass.
+
+## Current design — automatic irregular checkpoint correction (2026-10-11)
+
+### Goal
+
+Automatically detect clear checkpoint outliers so rank, gap, and lap-time
+analysis compare the same physical race laps, including in races that have not
+been listed in advance. Keep every correction in the viewer's derived analysis
+and leave source data and official results untouched.
+
+### Approved semantics
+
+- The detector uses the median of positive valid single-lap times
+  (`getValidTimedLaps`) as a robust typical-lap reference. A first checkpoint
+  recorded after lap 1 is cumulative evidence, not a measured lap time, and is
+  excluded from this reference. It considers a value a clear duration outlier
+  only below one quarter or above 1.75 times that median; an extreme duration
+  alone is not enough to change a checkpoint.
+- An outlier is corrected only when its cumulative time uniquely matches the
+  median cumulative-time profile of an adjacent race lap, the complete rider
+  sequence supports the same one-lap offset, and the transformed sequence is
+  strictly increasing. Match tolerance reflects field spread but is capped at
+  half a typical lap; the same checkpoint must not also match its raw lap. If
+  field evidence is too small, the match is ambiguous, or the sequence is
+  inconsistent, the viewer preserves the original record.
+- A tiny duplicate checkpoint is removed from derived analysis only when its
+  cumulative increment is also an outlier, it maps to the same physical lap as
+  its neighboring checkpoint, and subsequent checkpoints consistently align
+  one lap earlier. A long initial aggregate checkpoint can align one lap later;
+  it remains available for rank/gap at that checkpoint but is not treated as a
+  single-lap time.
+- These rules detect the current case in race `28320`: 麻生 裕也
+  (`CCH-178-0055`, final position 2) aligns one lap later; 谷田 映広
+  (`KNS-000-4686`, final position 3) has a tiny duplicate-like checkpoint
+  removed and subsequent checkpoints align one lap earlier. They apply to any
+  race with the same clear, uniquely verifiable pattern; no race or rider ID
+  must be added to a hard-coded exception list.
+- For a race where a correction is applied, checkpoint rank is recalculated
+  across all riders by cumulative time at each aligned lap. The gap chart
+  compares existing cumulative times only at matching aligned laps. Only the
+  rider with the detected irregular record has its checkpoint sequence
+  adjusted; other riders' source records are not changed.
+- Lap-time calculations require a positive measured single-lap duration and
+  an aligned preceding checkpoint. Aggregate, removed, missing, duplicate,
+  invalid, or unmatched values remain unavailable and are not inferred.
+- The aligned data feeds rank and gap charts and details, lap and pace charts
+  and details, lap-detail rows, lap-time summaries, maximum lap-loss
+  comparisons, and race-story analysis. Race-story pace uses the same aligned
+  checkpoint and timed-lap numbers.
+- The viewer does not move a time from one rider to another or rewrite source
+  records. Official final positions and result rows are calculated from the
+  raw race checkpoints and remain unchanged; races without a confirmed
+  automatic correction keep their existing analysis.
+- A visible race-level explanation names every automatically corrected rider
+  and states that rank/gap use aligned laps and corrected riders' timed analysis
+  starts at lap 3.
+
+### Data flow and compatibility
+
+```text
+RaceResult.raceId + Rider.riderId
+  -> automatic outlier detection / conservative lap-number mapping
+  -> aligned per-lap checkpoints -> derived ranks and gaps
+  -> charts / details / lap-time summaries / race-story analysis
+RaceResult raw laps -> official results and source data (unchanged)
+```
+
+This is viewer-side presentation and analysis logic only. The collector,
+`RaceResult`/`Rider`/`LapRecord` contracts, routes, URL state, official final
+positions, result status, and source JSON remain unchanged. No dependency is
+added.
+
+### Acceptance and verification
+
+- In race `28320`, only the two riders with confirmed outlier sequences have
+  their derived checkpoints aligned; every other rider's lap numbers and times
+  retain their source values. The same detector applies to other races without
+  registering riders or race IDs.
+- Recomputed per-lap ranks use all valid aligned checkpoints in the corrected
+  race; gaps use cumulative times at matching aligned laps. For every rider
+  whose sequence is corrected, lap-time and pace analysis starts at aligned lap 3. Their earlier cumulative checkpoints remain available for rank and gap.
+- All chart details, lap details, summaries, and race-story facts use the same
+  aligned checkpoints. Official final positions and raw source values remain
+  unchanged.
+- A regression for another race can be handled without registering a new
+  race/rider exception. No time is transferred between riders.
+- The analysis surface visibly explains the exclusion when either affected
+  rider is included.
+- Focused regressions and the full viewer test, typecheck, lint, build, and
+  diff checks pass before release; production-browser smoke runs against the
+  new deployment.
+
+## Current design — Official race-category priority (2026-10-03)
+
+### Goal
+
+Make the viewer's category selector and omitted-category default follow the
+stable official AJOCC class priority instead of whichever category the
+official meet URL redirects to.
+
+### Approved semantics
+
+- Recognized classes use this order: `ME1`, `ME2`, `ME3+4`, `WE1`, `WE2`,
+  `MM1`, `MM2+3`, `MU17`, `MU15`, `CK3`, `CK2`, `CK1`.
+- The collector assigns zero-based `MeetCategory.order` after collecting the
+  redirect-selected category and linked categories. Recognized classes use
+  the priority above; unrecognized labels follow them in their existing
+  source-relative order.
+- The viewer continues to sort and default by upstream `order`; no viewer
+  route, URL key, or data shape changes.
+- For `MMJ-267-002`, `ME1` becomes the first category and therefore the
+  default. The supplied rider `MMJ-234-3001` belongs to `MM2+3`; when this
+  query omits `category`, the existing validation clears that rider in the
+  default `ME1` race. An explicit `category=28131` continues to select
+  `MM2+3`.
+
+### Data flow and compatibility
+
+```text
+official meet/category pages -> collector category priority -> meets.json
+                                                         -> viewer selector/default
+```
+
+The `MeetEntry` JSON shape and race-data ownership remain unchanged. Existing
+category and rider validation remains authoritative. A category URL explicitly
+present in a link continues to select that category.
+
+### Acceptance and verification
+
+- The collector orders the target meet as
+  `ME1 → ME2 → ME3+4 → WE1 → WE2 → MM1 → MM2+3 → MU17 → MU15 → CK3 → CK2 → CK1`.
+- Unknown labels retain their source-relative order after recognized labels.
+- The generated `meets.json` for the current season starts the target meet at
+  `ME1`; the viewer's first-category behavior then selects `ME1`.
+- All 12 target category race IDs have corresponding collected race JSON so
+  each displayed category can load its results.
+- Collector tests/typecheck, viewer tests/typecheck/lint/build, and diff checks
+  pass. The collector data is published and verified on the production viewer;
+  no viewer-code deployment is needed because it reads collector JSON at
+  runtime.
+
+Completed locally: the collector test suite (63 tests) and typecheck passed;
+the viewer test suite (211 tests), typecheck, lint, production build, and diff
+check passed. Current-season discovery wrote `MMJ-267-002` with `ME1` first.
+Collection created the three missing target race JSON files. It also exposed
+21 missing files across two other current-season meets just refreshed by
+discovery; follow-up collection created those files. All three refreshed
+meets now have race JSON for each category, and the final inventory has no
+failures. One unrelated `CXK-267-001` category-discovery failure was recorded
+as non-blocking. Collector commit `bba1669` is on `origin/main`; the production
+viewer shows `ME1` as the default and the approved full category order. An
+explicit `category=28131` URL still loads 荒木 肇 in `MM2+3`.
+
+## Current design — Inflated first-lap lap-chart presentation (2026-09-24)
+
+### Goal
+
+Keep a long start section in the source measurements while preventing a
+race-wide inflated first lap from compressing the useful lap-2-and-later
+variation into a visually flat line.
+
+### Approved semantics
+
+- The viewer uses only `dataQuality: "ok"` riders with a valid measured lap 1
+  and at least two valid measured laps from lap 2 onward.
+- For each eligible rider, it calculates `lap 1 / median(lap 2+)`.
+- The adjustment activates when there are at least three eligible riders, the
+  median ratio is at least `1.6`, and at least `75%` of eligible riders have a
+  ratio of at least `1.5`.
+- When active, `LapTimeChart` omits only the lap-1 series values. The official
+  race lap axis remains unchanged, so lap 1 remains selectable in the detail
+  panel and is not connected to lap 2 by a line.
+- The raw measurement is never rewritten or removed from `RaceResult`, lap
+  detail, or lap summary/statistics. The chart includes a visible explanation
+  that lap 1 is excluded from the comparison display because of the start
+  section.
+
+### Data flow and compatibility
+
+```text
+RaceResult -> getLapTimeChartPresentation -> ChartTabs -> LapTimeChart
+           \-> existing raw lap detail/statistics remain unchanged
+```
+
+This is viewer-side presentation logic only. `MeetEntry`, `RaceResult`,
+`Rider`, `LapRecord`, routes, URL state, ranking/gap/pace charts, error
+semantics, and the upstream collector contract remain unchanged. Normal races,
+small samples, isolated first-lap outliers, missing laps, and quality-error
+riders keep the existing display behavior.
+
+### Acceptance and verification
+
+- A race-wide start-section pattern is detected by pure transform tests.
+- Normal races, isolated outliers, and insufficient samples do not trigger it.
+- The chart keeps the official lap axis, omits only first-lap series values,
+  and visibly explains the adjustment.
+- Existing raw first-lap detail remains selectable and measurable.
+- `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, and
+  `git diff --check` pass locally.
+
 ## Current design — Hourly external collection trigger (2026-09-22)
 
 ### Goal
@@ -16,11 +324,23 @@ an independent Cloudflare Worker. Keep the last successful collector run time
 visible on the home page, including after a successful run that finds no new
 race data.
 
+### Current collection window (approved 2026-10-06)
+
+For each date in the official `race_days.json` calendar, the hourly Worker
+dispatches collection on that JST calendar date and the next two JST calendar
+dates (D0 through D+2, three dates inclusive). It derives today from the
+scheduled event in `Asia/Tokyo`, forms a deduplicated union of the date windows,
+and dispatches at most once per hourly slot. This allows results posted up to
+two calendar days after a race to be collected without adding another Cron
+Trigger or changing the collector workflow. A viewer page that is already open
+does not poll the new dataset; loading the page again fetches current data.
+
 ### Approved architecture and data flow
 
 The collector keeps `race_days.json` as the date source. The Cloudflare Worker
-runs every hour and, on an official race day or the following calendar day,
-dispatches the collector workflow for every JST hour from 00:00 through 23:00.
+runs every hour and, on an official race day or either of the next two
+calendar days, dispatches the collector workflow for every JST hour from
+00:00 through 23:00.
 Non-covered dates are skipped by the Worker. The collector workflow retains
 manual `workflow_dispatch`, removes its GitHub `schedule`, and uses a bounded
 GitHub Actions queue so a run that takes longer than an hour does not replace
@@ -37,7 +357,7 @@ existing `RaceResult.updatedAt`.
 
 ```text
 monthly calendar update -> race_days.json
-Cloudflare Worker hourly -> race-day/next-day check -> workflow_dispatch
+Cloudflare Worker hourly -> race-day/D+1/D+2 check -> workflow_dispatch
 GitHub Actions queue -> discover/collect -> site-metadata.json
 site-metadata.json + meets.json -> viewer useMeetData -> home freshness label
 ```
@@ -52,8 +372,9 @@ introduced. The detailed design is recorded in
 
 ### Acceptance and verification
 
-- Cloudflare invokes the Worker hourly, and each official race day has 24
-  collection dispatches on that day and 24 on the following calendar day.
+- Cloudflare invokes the Worker hourly. A single official race date has up to
+  24 collection dispatches on each of D0, D+1, and D+2 (72 hourly slots total);
+  overlapping date windows are deduplicated.
 - A covered hourly dispatch remains pending in the GitHub Actions queue when a
   previous collection is still running, up to the configured queue limit.
 - Every successful collector run, including a no-op run, advances
@@ -61,6 +382,14 @@ introduced. The detailed design is recorded in
 - Home freshness is visible in JST and is non-blocking when metadata is absent
   or invalid.
 - Collector and viewer tests, type checks, lint, build, and diff checks pass.
+
+Deployed 2026-10-06: collector commit `42194ece` is active at 100% in
+Cloudflare Production (Worker version `43ac6f03`). The deployed Cron is still
+`0 * * * *` UTC. Cloudflare reports 24 invocations, 6 ms CPU time, and zero
+errors in the last 24 hours. Local verification passed: Worker tests (13),
+collector tests (63) and typecheck, viewer tests (211), typecheck, lint,
+production build, and diff checks. The first post-deploy D+2 dispatch had not
+occurred yet when deployment was checked.
 
 ## Current design — Derived rank percentage (2026-09-23)
 
@@ -232,10 +561,10 @@ index and the race page only the selected category JSON.
    existing `riders` rows, empty `laps` per rider, and no inferred lap axis.
    The viewer therefore shows the existing results and analysis-unavailable
    state. It is not treated as a network or parser failure. A fetched page with
-    no accepted result rows is retained as an explicit `unavailable` inventory
-    category (the source has no usable result rows), not as a fabricated
-    result-only race; only missing/invalid normalized files or integrity
-    violations block the strict release validator.
+   no accepted result rows is retained as an explicit `unavailable` inventory
+   category (the source has no usable result rows), not as a fabricated
+   result-only race; only missing/invalid normalized files or integrity
+   violations block the strict release validator.
 4. **Unsupported source statuses:** the existing contract remains
    `finished | dnf`. Numeric ranks and literal `DNF` continue to be parsed;
    DNS, DSQ, OTL, and unknown status rows are not mapped to either status and
@@ -244,11 +573,11 @@ index and the race page only the selected category JSON.
    DNF.
 5. **Lap-axis compatibility:** the parser's existing official metadata axis is
    authoritative when present. Historical pages may fall back to the ordered
-    lap-table header axis, but never to a selected rider's completed laps. If
-    metadata is shorter than the numbered timing header, the numbered header
-    is retained so measured checkpoints are not truncated. If neither exists,
-    `raceLapNumbers` is omitted and no synthetic axis is generated; result rows
-    remain available when valid.
+   lap-table header axis, but never to a selected rider's completed laps. If
+   metadata is shorter than the numbered timing header, the numbered header
+   is retained so measured checkpoints are not truncated. If neither exists,
+   `raceLapNumbers` is omitted and no synthetic axis is generated; result rows
+   remain available when valid.
 6. **Missing rider links:** when the source has no stable `/racer/` link, the
    collector assigns a deterministic race-scoped ID using the race ID and
    source row ordinal. The display name is never used as the primary key.
@@ -261,14 +590,14 @@ index and the race page only the selected category JSON.
    a historical release. The viewer fetches `rider-index.json` first and uses
    the existing bounded scan only when the additive index is missing or fails
    validation; it does not merge stale index and live-scan results.
- 8. **Failures and release gate:** collection and validation retain structured
-    required failures in `inventory.json`; source-listed events that redirect
-    back to the list without race detail are retained in the additive
-    `discovery-failures.json` diagnostic as non-blocking source limitations.
-    Successful files remain on disk for resumable local reruns, and a DATA-1
-    release push is blocked until the requested three-season inventory has zero
-    unresolved required failures. Legitimate result-only and source-unavailable
-    categories are not parser failures.
+8. **Failures and release gate:** collection and validation retain structured
+   required failures in `inventory.json`; source-listed events that redirect
+   back to the list without race detail are retained in the additive
+   `discovery-failures.json` diagnostic as non-blocking source limitations.
+   Successful files remain on disk for resumable local reruns, and a DATA-1
+   release push is blocked until the requested three-season inventory has zero
+   unresolved required failures. Legitimate result-only and source-unavailable
+   categories are not parser failures.
 9. **Cross-repository release order:** the collector implementation and
    generated data are committed and pushed first. The raw GitHub URLs are then
    verified for `meets.json`, `inventory.json`, `rider-index.json`, and
@@ -329,7 +658,7 @@ cause such as a crash, mechanical problem, or illness.
    riders have valid timed laps.
 5. For each cohort rider with at least two common valid timed laps, calculate
    `(peer late lap - selected late lap) - (peer early lap - selected early
-   lap)`. The median of those rider-level changes is the relative-pace trend;
+lap)`. The median of those rider-level changes is the relative-pace trend;
    a positive value favors the selected rider late, a negative value favors
    the peer late. Its neutral tolerance is the larger of three seconds and
    two percent of the selected rider's mean valid lap time. Values outside
@@ -1136,16 +1465,16 @@ Every explicit transition creates one `push` entry and preserves unrelated
 known state, unknown query parameters, and valid return context unless the
 table says otherwise:
 
-| Action | Writes | Clears/resets |
-| --- | --- | --- |
-| Home season | `season` | `series` |
-| Home series | `series` | nothing else |
-| Race category | `category` | `rider`, `fixed`, `tab`, `lap`; `compare` becomes default `2` |
-| Race primary rider | `rider` | the selected rider is removed from `fixed` in the same entry |
-| Comparison mode | `compare` | `fixed` is removed when mode is not `pinned` |
-| Fixed add/remove | repeated `fixed` | only the changed fixed ID |
-| Chart tab | `tab` | nothing; a valid pinned `lap` is preserved |
-| Deliberate lap select/previous/next | `lap` | nothing; clear removes `lap` |
+| Action                              | Writes           | Clears/resets                                                 |
+| ----------------------------------- | ---------------- | ------------------------------------------------------------- |
+| Home season                         | `season`         | `series`                                                      |
+| Home series                         | `series`         | nothing else                                                  |
+| Race category                       | `category`       | `rider`, `fixed`, `tab`, `lap`; `compare` becomes default `2` |
+| Race primary rider                  | `rider`          | the selected rider is removed from `fixed` in the same entry  |
+| Comparison mode                     | `compare`        | `fixed` is removed when mode is not `pinned`                  |
+| Fixed add/remove                    | repeated `fixed` | only the changed fixed ID                                     |
+| Chart tab                           | `tab`            | nothing; a valid pinned `lap` is preserved                    |
+| Deliberate lap select/previous/next | `lap`            | nothing; clear removes `lap`                                  |
 
 The `pinned` mode with zero valid fixed IDs remains `compare=pinned` and keeps
 the existing no-comparison UI. Automatic fixed-ID removal caused by primary
@@ -1792,6 +2121,7 @@ The two independent auditors' questions are resolved as follows before code:
   `ChartTabs`; at or above `1024px`, `ChartTabs` precedes `LapDetailTable`,
   followed by the control rail. CSS grid only changes Desktop placement of the
   rail and does not rely on CSS order to define the Mobile reading order.
+
 ## UX2-3 implementation design — Mobile analysis workspace (resolved 2026-09-06)
 
 UX2-1 and UX2-2 remain the state, URL/history, scroll, focus, and Desktop
@@ -2478,7 +2808,7 @@ only as their intended hunks, together with new UX3-7R2 code/tests/report/
 evidence. `docs/feedback/feedback-production-activation-report.md`,
 `test-results/`, and unrelated UX3-2 input records remain unstaged unless a
 new diff proves they are required by this task. No existing user change is
- discarded or reverted.
+discarded or reverted.
 
 ## UX3-7R3 mandatory owner remediation (active change)
 
@@ -2593,24 +2923,24 @@ the repository did not previously contain a copy. The following matrix is the
 active traceability contract; grouped implementation is allowed, but every row
 still requires its own observable check and final report row.
 
-| ID | Observable acceptance | Owning area | Evidence/check |
-|---|---|---|---|
-| D-01 | Home rider search input and submit control share one aligned desktop row and equal height at 1440x900/1280x720. | RiderDiscovery | desktop-1440-search-alignment.png + source test |
-| D-02 | Analysis rider selector and ▲/▼ controls share one aligned horizontal group with 44px-class arrow targets. | RiderSelector | desktop-1440-rider-controls.png + source test |
-| D-03 | The `注目選手 ... vs ...` chart heading text is absent; accessible chart/card labels remain. | ChartTabs | source test + desktop chart evidence |
-| D-04 | Selected-lap ranking detail and results table have no internal max-height/vertical scroll or clipping; all rows use page flow. | ChartDetailPanel/RaceResultsTable | desktop-1440-lap-detail.png + DOM/source check |
-| D-05 | Selected-lap disclosure has a clickable header, changing chevron, synchronized aria-expanded, keyboard toggle, and clear open/closed styling. | Disclosure/ChartDetailPanel | desktop-1440-lap-detail.png + accessibility test |
-| D-06 | Lap-detail trigger and content form one continuous bordered disclosure with no double border. | Disclosure/LapDetailDisclosure | desktop-1440-lap-detail.png + accessibility test |
-| D-07 | Results trigger and content use the exact D-06 disclosure pattern. | Disclosure/RaceViewer | desktop-1440-results-disclosure.png + accessibility test |
-| D-08 | Obsolete result-skip UI, handler, and anchor are absent without leaving a gap or breaking navigation. | RaceResultsTable/RaceViewer | source test + functional flow |
-| D-09 | Desktop comparison rider picker opens and collapses from an obvious header, keeps selected riders, and reduces chart return distance. | AnalysisControlDeck | desktop-1440-comparison-collapsed.png and -expanded.png |
-| D-10 | Fixed comparison riders have stronger selected background/border and explicit check/selected label, distinct from hover/focus. | ComparisonRiderPicker | source test + expanded evidence |
-| M-01 | Season/series changes preserve nonzero scroll position, keep URL state/history, and work at 390x844 and 320x568. | MeetSelector | mobile-390-filter-scroll-before-after.png + measured browser test |
-| M-02 | Mobile comparison disclosure has clear chevron, visual state, aria-expanded, keyboard/tap target of at least 44px. | Disclosure/MobileComparisonDisclosure | mobile-390-comparison-closed.png and -open.png |
-| B-01 | Season-only, series-only, combined intersection, clear, reload, back, and forward all preserve intended independent query state. | MeetSelector/urlState | regression test + Production flow |
-| B-02 | Official sequence for race 27834 is 1..11; selected rider data contains the final valid lap after parser fix; no race-ID branch. | collector/parser + viewer transform | bug-b02-lap-count.png + official URL |
-| B-03 | Official sequence for race 27770 is 1..11 (the table's measured columns begin at 2); selected rider data contains the final valid lap after parser fix; no race-ID branch. | collector/parser + viewer transform | bug-b03-lap-count.png + official URL |
-| B-04 | Race 27160 / KNS-256-011 gap series contains P2's source-backed nonzero measured values `+0.9, +16, +20.6, +24.1, +27.5, +23.9, +4.9` at matching laps and renders the series inspectably; the generalized exact finite-gap `0` retention contract remains separately covered. | dataTransform/GapChart | bug-b04-gap-chart.png + regression test |
+| ID   | Observable acceptance                                                                                                                                                                                                                                                          | Owning area                           | Evidence/check                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ----------------------------------------------------------------- |
+| D-01 | Home rider search input and submit control share one aligned desktop row and equal height at 1440x900/1280x720.                                                                                                                                                                | RiderDiscovery                        | desktop-1440-search-alignment.png + source test                   |
+| D-02 | Analysis rider selector and ▲/▼ controls share one aligned horizontal group with 44px-class arrow targets.                                                                                                                                                                     | RiderSelector                         | desktop-1440-rider-controls.png + source test                     |
+| D-03 | The `注目選手 ... vs ...` chart heading text is absent; accessible chart/card labels remain.                                                                                                                                                                                   | ChartTabs                             | source test + desktop chart evidence                              |
+| D-04 | Selected-lap ranking detail and results table have no internal max-height/vertical scroll or clipping; all rows use page flow.                                                                                                                                                 | ChartDetailPanel/RaceResultsTable     | desktop-1440-lap-detail.png + DOM/source check                    |
+| D-05 | Selected-lap disclosure has a clickable header, changing chevron, synchronized aria-expanded, keyboard toggle, and clear open/closed styling.                                                                                                                                  | Disclosure/ChartDetailPanel           | desktop-1440-lap-detail.png + accessibility test                  |
+| D-06 | Lap-detail trigger and content form one continuous bordered disclosure with no double border.                                                                                                                                                                                  | Disclosure/LapDetailDisclosure        | desktop-1440-lap-detail.png + accessibility test                  |
+| D-07 | Results trigger and content use the exact D-06 disclosure pattern.                                                                                                                                                                                                             | Disclosure/RaceViewer                 | desktop-1440-results-disclosure.png + accessibility test          |
+| D-08 | Obsolete result-skip UI, handler, and anchor are absent without leaving a gap or breaking navigation.                                                                                                                                                                          | RaceResultsTable/RaceViewer           | source test + functional flow                                     |
+| D-09 | Desktop comparison rider picker opens and collapses from an obvious header, keeps selected riders, and reduces chart return distance.                                                                                                                                          | AnalysisControlDeck                   | desktop-1440-comparison-collapsed.png and -expanded.png           |
+| D-10 | Fixed comparison riders have stronger selected background/border and explicit check/selected label, distinct from hover/focus.                                                                                                                                                 | ComparisonRiderPicker                 | source test + expanded evidence                                   |
+| M-01 | Season/series changes preserve nonzero scroll position, keep URL state/history, and work at 390x844 and 320x568.                                                                                                                                                               | MeetSelector                          | mobile-390-filter-scroll-before-after.png + measured browser test |
+| M-02 | Mobile comparison disclosure has clear chevron, visual state, aria-expanded, keyboard/tap target of at least 44px.                                                                                                                                                             | Disclosure/MobileComparisonDisclosure | mobile-390-comparison-closed.png and -open.png                    |
+| B-01 | Season-only, series-only, combined intersection, clear, reload, back, and forward all preserve intended independent query state.                                                                                                                                               | MeetSelector/urlState                 | regression test + Production flow                                 |
+| B-02 | Official sequence for race 27834 is 1..11; selected rider data contains the final valid lap after parser fix; no race-ID branch.                                                                                                                                               | collector/parser + viewer transform   | bug-b02-lap-count.png + official URL                              |
+| B-03 | Official sequence for race 27770 is 1..11 (the table's measured columns begin at 2); selected rider data contains the final valid lap after parser fix; no race-ID branch.                                                                                                     | collector/parser + viewer transform   | bug-b03-lap-count.png + official URL                              |
+| B-04 | Race 27160 / KNS-256-011 gap series contains P2's source-backed nonzero measured values `+0.9, +16, +20.6, +24.1, +27.5, +23.9, +4.9` at matching laps and renders the series inspectably; the generalized exact finite-gap `0` retention contract remains separately covered. | dataTransform/GapChart                | bug-b04-gap-chart.png + regression test                           |
 
 For `raceLapNumbers`, a valid value is a non-empty array of finite,
 safe, positive integers in strictly increasing source order. Non-contiguous

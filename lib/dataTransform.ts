@@ -86,6 +86,579 @@ export function getValidTimedLaps(rider: Rider): LapRecord[] {
   );
 }
 
+const MIN_REFERENCE_RIDERS = 3;
+const MIN_REPAIR_SEQUENCE_CHECKPOINTS = 2;
+const LOW_LAP_TIME_OUTLIER_RATIO = 0.25;
+const HIGH_LAP_TIME_OUTLIER_RATIO = 1.75;
+const REQUIRED_ALIGNMENT_IMPROVEMENT_RATIO = 0.5;
+
+interface CumulativeTimeReference {
+  medianSec: number;
+  toleranceSec: number;
+}
+
+interface AlignmentEvidence {
+  rawMedianDeviationSec: number;
+  alignedMedianDeviationSec: number;
+}
+
+type RiderCheckpointCorrection =
+  | { kind: "initial-aggregate" }
+  | { kind: "duplicate-checkpoint"; droppedCheckpoint: LapRecord };
+
+export interface RaceAnalysis {
+  /** Analysis-only copy; the source RaceResult and its riders are not mutated. */
+  race: RaceResult;
+  correctedRiderIds: readonly string[];
+}
+
+const raceAnalysisCache = new WeakMap<RaceResult, RaceAnalysis>();
+
+/**
+ * Detect only clear lap-number anomalies that can be aligned to the race's
+ * cumulative-time profile. Ambiguous outliers remain exactly as recorded.
+ */
+export function createRaceAnalysis(race: RaceResult): RaceAnalysis {
+  const cachedAnalysis = raceAnalysisCache.get(race);
+  if (cachedAnalysis) return cachedAnalysis;
+
+  const typicalLapTimeSec = getTypicalLapTime(race.riders);
+  if (typicalLapTimeSec === null) {
+    return cacheRaceAnalysis(race, { race, correctedRiderIds: [] });
+  }
+
+  const corrections = new Map<string, RiderCheckpointCorrection>();
+  for (const rider of race.riders) {
+    if (rider.dataQuality !== "ok") continue;
+    const initialAggregate = detectInitialAggregateOffset(
+      race,
+      rider,
+      typicalLapTimeSec,
+    );
+    const duplicateCheckpoint = detectDuplicateCheckpointOffset(
+      race,
+      rider,
+      typicalLapTimeSec,
+    );
+
+    // Multiple independent anomalies in one rider need a separate, stronger
+    // sequence solution. Do not guess by stacking corrections.
+    if (initialAggregate && duplicateCheckpoint) continue;
+    const correction = initialAggregate ?? duplicateCheckpoint;
+    if (correction) corrections.set(rider.riderId, correction);
+  }
+
+  if (corrections.size === 0) {
+    return cacheRaceAnalysis(race, { race, correctedRiderIds: [] });
+  }
+
+  const normalizedRiders = race.riders.map((rider) => {
+    const correction = corrections.get(rider.riderId);
+    return correction
+      ? applyRiderCheckpointCorrection(rider, correction)
+      : { ...rider, laps: rider.laps.map((lap) => ({ ...lap })) };
+  });
+  const rankedRiders = recalculateCheckpointRanks(normalizedRiders);
+  const raceLapNumbers = [
+    ...new Set(
+      rankedRiders.flatMap((rider) =>
+        getValidCheckpoints(rider).map((lap) => lap.lapNumber),
+      ),
+    ),
+  ].sort((left, right) => left - right);
+
+  const analysis = {
+    race: { ...race, riders: rankedRiders, raceLapNumbers },
+    correctedRiderIds: [...corrections.keys()],
+  };
+  return cacheRaceAnalysis(race, analysis);
+}
+
+function cacheRaceAnalysis(
+  sourceRace: RaceResult,
+  analysis: RaceAnalysis,
+): RaceAnalysis {
+  raceAnalysisCache.set(sourceRace, analysis);
+  // The normalized analysis copy is passed through several pure chart and
+  // summary helpers. Reuse the same result instead of running detection again.
+  raceAnalysisCache.set(analysis.race, analysis);
+  return analysis;
+}
+
+function getTypicalLapTime(riders: readonly Rider[]): number | null {
+  const times = riders
+    .filter((rider) => rider.dataQuality === "ok")
+    .flatMap((rider) => getValidTimedLaps(rider).map((lap) => lap.lapTimeSec));
+  if (times.length < MIN_REFERENCE_RIDERS) return null;
+  const median = getMedian(times);
+  return Number.isFinite(median) && median > 0 ? median : null;
+}
+
+function getCumulativeTimeReference(
+  race: RaceResult,
+  riderId: string,
+  lapNumber: number,
+  typicalLapTimeSec: number,
+): CumulativeTimeReference | null {
+  const values = race.riders
+    .filter((rider) => rider.riderId !== riderId && rider.dataQuality === "ok")
+    .flatMap((rider) =>
+      getValidCheckpoints(rider)
+        .filter((lap) => lap.lapNumber === lapNumber)
+        .map((lap) => lap.cumulativeTimeSec),
+    );
+  if (values.length < MIN_REFERENCE_RIDERS) return null;
+
+  const medianSec = getMedian(values);
+  if (!Number.isFinite(medianSec) || medianSec <= 0) return null;
+  const medianAbsoluteDeviation = getMedian(
+    values.map((value) => Math.abs(value - medianSec)),
+  );
+  return {
+    medianSec,
+    toleranceSec: Math.max(
+      typicalLapTimeSec * 0.25,
+      Math.min(medianAbsoluteDeviation * 3, typicalLapTimeSec * 0.5),
+    ),
+  };
+}
+
+function getAlignmentEvidence(
+  race: RaceResult,
+  riderId: string,
+  checkpoints: readonly LapRecord[],
+  startIndex: number,
+  lapNumberOffset: number,
+  typicalLapTimeSec: number,
+): AlignmentEvidence | null {
+  const rawDeviations: number[] = [];
+  const alignedDeviations: number[] = [];
+
+  for (let index = startIndex; index < checkpoints.length; index++) {
+    const checkpoint = checkpoints[index];
+    if (!checkpoint) return null;
+    const rawReference = getCumulativeTimeReference(
+      race,
+      riderId,
+      checkpoint.lapNumber,
+      typicalLapTimeSec,
+    );
+    const alignedReference = getCumulativeTimeReference(
+      race,
+      riderId,
+      checkpoint.lapNumber + lapNumberOffset,
+      typicalLapTimeSec,
+    );
+    if (!alignedReference) return null;
+
+    const alignedDeviation = Math.abs(
+      checkpoint.cumulativeTimeSec - alignedReference.medianSec,
+    );
+    if (alignedDeviation > alignedReference.toleranceSec) return null;
+    if (rawReference) {
+      rawDeviations.push(
+        Math.abs(checkpoint.cumulativeTimeSec - rawReference.medianSec),
+      );
+    }
+    alignedDeviations.push(alignedDeviation);
+  }
+
+  if (
+    rawDeviations.length < MIN_REPAIR_SEQUENCE_CHECKPOINTS + 1 ||
+    alignedDeviations.length < MIN_REPAIR_SEQUENCE_CHECKPOINTS + 1
+  ) {
+    return null;
+  }
+  return {
+    rawMedianDeviationSec: getMedian(rawDeviations),
+    alignedMedianDeviationSec: getMedian(alignedDeviations),
+  };
+}
+
+function areConsecutiveCheckpoints(checkpoints: readonly LapRecord[]): boolean {
+  return checkpoints.every((checkpoint, index) => {
+    if (index === 0) return true;
+    const previous = checkpoints[index - 1];
+    return (
+      previous !== undefined && checkpoint.lapNumber === previous.lapNumber + 1
+    );
+  });
+}
+
+function hasStrictlyIncreasingCumulativeTimes(
+  checkpoints: readonly LapRecord[],
+): boolean {
+  return checkpoints.every((checkpoint, index) => {
+    if (checkpoint.cumulativeTimeSec <= 0) return false;
+    if (index === 0) return true;
+    const previous = checkpoints[index - 1];
+    return (
+      previous !== undefined &&
+      checkpoint.cumulativeTimeSec > previous.cumulativeTimeSec
+    );
+  });
+}
+
+function detectInitialAggregateOffset(
+  race: RaceResult,
+  rider: Rider,
+  typicalLapTimeSec: number,
+): RiderCheckpointCorrection | null {
+  const checkpoints = getValidCheckpoints(rider);
+  const first = checkpoints[0];
+  if (
+    checkpoints.length < MIN_REPAIR_SEQUENCE_CHECKPOINTS + 1 ||
+    !first ||
+    first.lapNumber !== 1 ||
+    !Number.isFinite(first.lapTimeSec) ||
+    first.lapTimeSec <= typicalLapTimeSec * HIGH_LAP_TIME_OUTLIER_RATIO ||
+    Math.abs(first.lapTimeSec - first.cumulativeTimeSec) >
+      Math.max(3, typicalLapTimeSec * 0.05) ||
+    !areConsecutiveCheckpoints(checkpoints) ||
+    !hasStrictlyIncreasingCumulativeTimes(checkpoints)
+  ) {
+    return null;
+  }
+
+  const currentReference = getCumulativeTimeReference(
+    race,
+    rider.riderId,
+    first.lapNumber,
+    typicalLapTimeSec,
+  );
+  const nextReference = getCumulativeTimeReference(
+    race,
+    rider.riderId,
+    first.lapNumber + 1,
+    typicalLapTimeSec,
+  );
+  if (!currentReference || !nextReference) return null;
+
+  const currentDeviation = Math.abs(
+    first.cumulativeTimeSec - currentReference.medianSec,
+  );
+  const nextDeviation = Math.abs(
+    first.cumulativeTimeSec - nextReference.medianSec,
+  );
+  if (
+    nextDeviation > nextReference.toleranceSec ||
+    currentDeviation - nextDeviation <
+      typicalLapTimeSec * REQUIRED_ALIGNMENT_IMPROVEMENT_RATIO ||
+    currentDeviation <= currentReference.toleranceSec
+  ) {
+    return null;
+  }
+
+  const evidence = getAlignmentEvidence(
+    race,
+    rider.riderId,
+    checkpoints,
+    0,
+    1,
+    typicalLapTimeSec,
+  );
+  if (
+    !evidence ||
+    evidence.rawMedianDeviationSec - evidence.alignedMedianDeviationSec <
+      typicalLapTimeSec * REQUIRED_ALIGNMENT_IMPROVEMENT_RATIO
+  ) {
+    return null;
+  }
+
+  return { kind: "initial-aggregate" };
+}
+
+function detectDuplicateCheckpointOffset(
+  race: RaceResult,
+  rider: Rider,
+  typicalLapTimeSec: number,
+): RiderCheckpointCorrection | null {
+  const checkpoints = getValidCheckpoints(rider);
+  if (
+    checkpoints.length < MIN_REPAIR_SEQUENCE_CHECKPOINTS + 2 ||
+    !areConsecutiveCheckpoints(checkpoints) ||
+    !hasStrictlyIncreasingCumulativeTimes(checkpoints)
+  ) {
+    return null;
+  }
+
+  const candidates: LapRecord[] = [];
+  for (
+    let index = 1;
+    index < checkpoints.length - MIN_REPAIR_SEQUENCE_CHECKPOINTS;
+    index++
+  ) {
+    const previous = checkpoints[index - 1];
+    const current = checkpoints[index];
+    if (!previous || !current) continue;
+
+    const cumulativeIncrement =
+      current.cumulativeTimeSec - previous.cumulativeTimeSec;
+    if (
+      !Number.isFinite(current.lapTimeSec) ||
+      current.lapTimeSec <= 0 ||
+      current.lapTimeSec >= typicalLapTimeSec * LOW_LAP_TIME_OUTLIER_RATIO ||
+      cumulativeIncrement <= 0 ||
+      cumulativeIncrement >= typicalLapTimeSec * LOW_LAP_TIME_OUTLIER_RATIO ||
+      Math.abs(current.lapTimeSec - cumulativeIncrement) >
+        Math.max(2, typicalLapTimeSec * 0.05)
+    ) {
+      continue;
+    }
+
+    const previousReference = getCumulativeTimeReference(
+      race,
+      rider.riderId,
+      previous.lapNumber,
+      typicalLapTimeSec,
+    );
+    const currentReference = getCumulativeTimeReference(
+      race,
+      rider.riderId,
+      current.lapNumber,
+      typicalLapTimeSec,
+    );
+    if (!previousReference || !currentReference) continue;
+
+    const previousDeviation = Math.abs(
+      previous.cumulativeTimeSec - previousReference.medianSec,
+    );
+    const duplicateDeviation = Math.abs(
+      current.cumulativeTimeSec - previousReference.medianSec,
+    );
+    const rawDeviation = Math.abs(
+      current.cumulativeTimeSec - currentReference.medianSec,
+    );
+    if (
+      previousDeviation > previousReference.toleranceSec ||
+      duplicateDeviation > previousReference.toleranceSec ||
+      rawDeviation <= currentReference.toleranceSec ||
+      rawDeviation - duplicateDeviation <
+        typicalLapTimeSec * REQUIRED_ALIGNMENT_IMPROVEMENT_RATIO
+    ) {
+      continue;
+    }
+
+    const evidence = getAlignmentEvidence(
+      race,
+      rider.riderId,
+      checkpoints,
+      index + 1,
+      -1,
+      typicalLapTimeSec,
+    );
+    if (
+      evidence &&
+      evidence.rawMedianDeviationSec - evidence.alignedMedianDeviationSec >=
+        typicalLapTimeSec * REQUIRED_ALIGNMENT_IMPROVEMENT_RATIO
+    ) {
+      candidates.push(current);
+    }
+  }
+
+  return candidates.length === 1
+    ? { kind: "duplicate-checkpoint", droppedCheckpoint: candidates[0]! }
+    : null;
+}
+
+function applyRiderCheckpointCorrection(
+  rider: Rider,
+  correction: RiderCheckpointCorrection,
+): Rider {
+  const checkpoints = getValidCheckpoints(rider);
+  const droppedIndex =
+    correction.kind === "duplicate-checkpoint"
+      ? checkpoints.indexOf(correction.droppedCheckpoint)
+      : -1;
+  const transformedBySourceLap = new Map<LapRecord, LapRecord | null>();
+
+  checkpoints.forEach((checkpoint, index) => {
+    if (index === droppedIndex) {
+      transformedBySourceLap.set(checkpoint, null);
+      return;
+    }
+    const lapNumberOffset =
+      correction.kind === "initial-aggregate"
+        ? 1
+        : index > droppedIndex
+          ? -1
+          : 0;
+    let transformed: LapRecord = {
+      ...checkpoint,
+      lapNumber: checkpoint.lapNumber + lapNumberOffset,
+    };
+
+    if (
+      correction.kind === "duplicate-checkpoint" &&
+      index === droppedIndex + 1
+    ) {
+      const previousValidCheckpoint = checkpoints[droppedIndex - 1];
+      if (
+        previousValidCheckpoint &&
+        transformed.lapNumber === previousValidCheckpoint.lapNumber + 1
+      ) {
+        const recomputedLapTime =
+          transformed.cumulativeTimeSec -
+          previousValidCheckpoint.cumulativeTimeSec;
+        transformed = {
+          ...transformed,
+          lapTimeSec:
+            Number.isFinite(recomputedLapTime) && recomputedLapTime > 0
+              ? recomputedLapTime
+              : 0,
+        };
+      }
+    }
+
+    // The first two corrected laps are not used for lap-time analysis; their
+    // cumulative checkpoints remain available for rank and gap analysis.
+    if (transformed.lapNumber < 3) {
+      transformed = { ...transformed, lapTimeSec: 0 };
+    }
+    transformedBySourceLap.set(checkpoint, transformed);
+  });
+
+  return {
+    ...rider,
+    laps: rider.laps.flatMap((lap) => {
+      if (!transformedBySourceLap.has(lap)) return [{ ...lap }];
+      const transformed = transformedBySourceLap.get(lap);
+      return transformed ? [transformed] : [];
+    }),
+  };
+}
+
+function recalculateCheckpointRanks(riders: readonly Rider[]): Rider[] {
+  const checkpointsByLap = new Map<
+    number,
+    { riderId: string; finalPosition: number; lap: LapRecord }[]
+  >();
+
+  for (const rider of riders) {
+    if (rider.dataQuality !== "ok") continue;
+    for (const lap of getValidCheckpoints(rider)) {
+      const entries = checkpointsByLap.get(lap.lapNumber) ?? [];
+      entries.push({
+        riderId: rider.riderId,
+        finalPosition: rider.finalPosition,
+        lap,
+      });
+      checkpointsByLap.set(lap.lapNumber, entries);
+    }
+  }
+
+  const rankByCheckpoint = new Map<LapRecord, number>();
+  for (const entries of checkpointsByLap.values()) {
+    entries.sort(
+      (left, right) =>
+        left.lap.cumulativeTimeSec - right.lap.cumulativeTimeSec ||
+        left.finalPosition - right.finalPosition ||
+        left.riderId.localeCompare(right.riderId),
+    );
+    let previousCumulativeTime: number | null = null;
+    let previousRank = 0;
+    entries.forEach((entry, index) => {
+      if (entry.lap.cumulativeTimeSec !== previousCumulativeTime) {
+        previousRank = index + 1;
+        previousCumulativeTime = entry.lap.cumulativeTimeSec;
+      }
+      rankByCheckpoint.set(entry.lap, previousRank);
+    });
+  }
+
+  return riders.map((rider) => ({
+    ...rider,
+    laps: rider.laps.map((lap) => {
+      const rankAtLap = rankByCheckpoint.get(lap);
+      return rankAtLap === undefined ? lap : { ...lap, rankAtLap };
+    }),
+  }));
+}
+
+/** Timed values from an analysis-normalized rider; raw data requires a race. */
+export function getLapTimeAnalysisLaps(rider: Rider): LapRecord[] {
+  return getValidTimedLaps(rider);
+}
+
+export interface LapTimeRankPoint extends Record<string, number | undefined> {
+  lapNumber: number;
+}
+
+interface LapTimeRankCandidate {
+  riderId: string;
+  lapTimeSec: number;
+  order: number;
+}
+
+function rankLapTimeCandidates(
+  candidates: readonly LapTimeRankCandidate[],
+): Map<string, number> {
+  const ordered = [...candidates].sort(
+    (left, right) =>
+      left.lapTimeSec - right.lapTimeSec || left.order - right.order,
+  );
+  const ranks = new Map<string, number>();
+  let previousTime: number | undefined;
+  let currentRank = 0;
+
+  ordered.forEach((candidate, index) => {
+    if (index === 0 || candidate.lapTimeSec !== previousTime) {
+      currentRank = index + 1;
+      previousTime = candidate.lapTimeSec;
+    }
+    ranks.set(candidate.riderId, currentRank);
+  });
+
+  return ranks;
+}
+
+/** Rank valid measured lap times for one lap within the supplied race field. */
+export function getLapTimeRanksAtLap(
+  riders: readonly Rider[],
+  lapNumber: number,
+): Map<string, number> {
+  const candidates = riders.flatMap((rider, order) => {
+    const lap = getLapTimeAnalysisLaps(rider).find(
+      (candidate) => candidate.lapNumber === lapNumber,
+    );
+    return lap
+      ? [{ riderId: rider.riderId, lapTimeSec: lap.lapTimeSec, order }]
+      : [];
+  });
+
+  return rankLapTimeCandidates(candidates);
+}
+
+/** Sparse per-lap chart data; unavailable values stay absent from each point. */
+export function buildLapTimeRankSeries(
+  riders: readonly Rider[],
+  lapNumbers: readonly number[],
+  rankingPopulation: readonly Rider[],
+): LapTimeRankPoint[] {
+  const lapMaps = new Map(
+    rankingPopulation.map((rider) => [
+      rider.riderId,
+      new Map(getLapTimeAnalysisLaps(rider).map((lap) => [lap.lapNumber, lap])),
+    ]),
+  );
+
+  return lapNumbers.map((lapNumber) => {
+    const candidates = rankingPopulation.flatMap((rider, order) => {
+      const lap = lapMaps.get(rider.riderId)?.get(lapNumber);
+      return lap
+        ? [{ riderId: rider.riderId, lapTimeSec: lap.lapTimeSec, order }]
+        : [];
+    });
+    const ranks = rankLapTimeCandidates(candidates);
+    const point: LapTimeRankPoint = { lapNumber };
+    for (const rider of riders) {
+      const rank = ranks.get(rider.riderId);
+      if (rank !== undefined) point[rider.riderId] = rank;
+    }
+    return point;
+  });
+}
+
 export interface MeasuredLapRow {
   lapNumber: number;
   lapTimeSec: number;
@@ -99,7 +672,7 @@ export interface LapStatistics {
 }
 
 export function getMeasuredLapRows(rider: Rider): MeasuredLapRow[] {
-  return getValidTimedLaps(rider).map(
+  return getLapTimeAnalysisLaps(rider).map(
     ({ lapNumber, lapTimeSec, cumulativeTimeSec, rankAtLap }) => ({
       lapNumber,
       lapTimeSec,
@@ -126,9 +699,58 @@ export function getLapStatistics(rider: Rider): LapStatistics {
     return fastest;
   });
   const averageLapTimeSec =
-    laps.reduce((total, current) => total + current.lapTimeSec, 0) / laps.length;
+    laps.reduce((total, current) => total + current.lapTimeSec, 0) /
+    laps.length;
 
   return { fastestLap, averageLapTimeSec };
+}
+
+export interface LapTimeChartPresentation {
+  excludeFirstLap: boolean;
+}
+
+const MIN_FIRST_LAP_COMPARISON_RIDERS = 3;
+const FIRST_LAP_MEDIAN_RATIO_THRESHOLD = 1.6;
+const FIRST_LAP_SUPPORT_RATIO_THRESHOLD = 1.5;
+const FIRST_LAP_SUPPORT_FRACTION = 0.75;
+
+/**
+ * Detect a race-wide start-loop effect for the lap-time chart only.
+ * Raw measurements and lap-detail values remain unchanged.
+ */
+export function getLapTimeChartPresentation(
+  race: RaceResult,
+): LapTimeChartPresentation {
+  const firstLapRatios = race.riders.flatMap((rider) => {
+    if (rider.dataQuality !== "ok") return [];
+
+    const timedLaps = getValidTimedLaps(rider);
+    const firstLap = timedLaps.find((lap) => lap.lapNumber === 1);
+    const laterLapTimes = timedLaps
+      .filter((lap) => lap.lapNumber >= 2)
+      .map((lap) => lap.lapTimeSec);
+    if (!firstLap || laterLapTimes.length < 2) return [];
+
+    const typicalLaterLap = getMedian(laterLapTimes);
+    return typicalLaterLap > 0 ? [firstLap.lapTimeSec / typicalLaterLap] : [];
+  });
+
+  if (firstLapRatios.length < MIN_FIRST_LAP_COMPARISON_RIDERS) {
+    return { excludeFirstLap: false };
+  }
+
+  const supportedRiders = firstLapRatios.filter(
+    (ratio) => ratio >= FIRST_LAP_SUPPORT_RATIO_THRESHOLD,
+  ).length;
+  const requiredSupport = Math.ceil(
+    firstLapRatios.length * FIRST_LAP_SUPPORT_FRACTION,
+  );
+
+  return {
+    excludeFirstLap:
+      getMedian(firstLapRatios) >= FIRST_LAP_MEDIAN_RATIO_THRESHOLD &&
+      supportedRiders >= requiredSupport,
+  };
 }
 
 export type RaceStoryPaceTrend = "improved" | "maintained" | "declined";
@@ -156,8 +778,12 @@ const RACE_STORY_UNAVAILABLE =
  * Build a conservative race-level story from observed ranks and same-lap
  * timing. It is intentionally not an incident or cause detector.
  */
-export function getRaceStory(race: RaceResult, riderId: string): RaceStory | null {
-  const selectedRider = getRiderById(race, riderId);
+export function getRaceStory(
+  race: RaceResult,
+  riderId: string,
+): RaceStory | null {
+  const analysisRace = createRaceAnalysis(race).race;
+  const selectedRider = getRiderById(analysisRace, riderId);
   if (!selectedRider) return null;
 
   const selectedCheckpoints = getValidCheckpoints(selectedRider);
@@ -166,7 +792,7 @@ export function getRaceStory(race: RaceResult, riderId: string): RaceStory | nul
   const firstCheckpoint = selectedCheckpoints.at(0);
   const lastCheckpoint = selectedCheckpoints.at(-1);
   const phaseNarratives = getRaceStoryPhaseNarratives(
-    race,
+    analysisRace,
     selectedRider,
     selectedCheckpoints,
   );
@@ -189,11 +815,12 @@ export function getRaceStory(race: RaceResult, riderId: string): RaceStory | nul
     return unavailable();
   }
 
-  const selectedTimedLaps = getValidTimedLaps(selectedRider);
+  const selectedTimedLaps = getLapTimeAnalysisLaps(selectedRider);
   if (selectedTimedLaps.length === 0) return unavailable();
 
   const lastRankMovement = getLastObservedRankMovement(selectedCheckpoints);
-  const competitiveEndLap = lastRankMovement?.lapNumber ?? lastCheckpoint.lapNumber;
+  const competitiveEndLap =
+    lastRankMovement?.lapNumber ?? lastCheckpoint.lapNumber;
   const finalLeadStartLap = getFinalLeadStartLap(selectedCheckpoints);
   if (finalLeadStartLap !== null && finalLeadStartLap <= competitiveEndLap) {
     return {
@@ -214,7 +841,7 @@ export function getRaceStory(race: RaceResult, riderId: string): RaceStory | nul
     selectedTimedLaps.reduce((total, lap) => total + lap.lapTimeSec, 0) /
     selectedTimedLaps.length;
   const cohort = getRaceStoryCohort(
-    race,
+    analysisRace,
     selectedRider,
     firstCheckpoint.lapNumber,
     competitiveEndLap,
@@ -222,8 +849,12 @@ export function getRaceStory(race: RaceResult, riderId: string): RaceStory | nul
   const changes = cohort.flatMap((peer) => {
     const sharedTimedLaps = getSharedTimedLaps(
       selectedTimedLaps,
-      getValidTimedLaps(peer),
-      new Set(selectedCheckpoints.filter((lap) => lap.lapNumber <= competitiveEndLap).map((lap) => lap.lapNumber)),
+      getLapTimeAnalysisLaps(peer),
+      new Set(
+        selectedCheckpoints
+          .filter((lap) => lap.lapNumber <= competitiveEndLap)
+          .map((lap) => lap.lapNumber),
+      ),
     );
     if (sharedTimedLaps.length < 2) return [];
 
@@ -232,7 +863,8 @@ export function getRaceStory(race: RaceResult, riderId: string): RaceStory | nul
     if (!late) return [];
     if (!hasCompetitiveTimeGap(early, late, meanSelectedLap)) return [];
     return [
-      (late.peer.lapTimeSec - late.selected.lapTimeSec) -
+      late.peer.lapTimeSec -
+        late.selected.lapTimeSec -
         (early.peer.lapTimeSec - early.selected.lapTimeSec),
     ];
   });
@@ -267,8 +899,18 @@ function getRaceStoryPhaseNarratives(
   if (checkpoints.length <= 5) return null;
   const splitIndex = Math.ceil(checkpoints.length / 2);
   return [
-    getRaceStoryPhaseNarrative("前半", race, selectedRider, checkpoints.slice(0, splitIndex)),
-    getRaceStoryPhaseNarrative("後半", race, selectedRider, checkpoints.slice(splitIndex)),
+    getRaceStoryPhaseNarrative(
+      "前半",
+      race,
+      selectedRider,
+      checkpoints.slice(0, splitIndex),
+    ),
+    getRaceStoryPhaseNarrative(
+      "後半",
+      race,
+      selectedRider,
+      checkpoints.slice(splitIndex),
+    ),
   ];
 }
 
@@ -280,11 +922,12 @@ function getRaceStoryPhaseNarrative(
 ): string {
   const first = checkpoints.at(0);
   const last = checkpoints.at(-1);
-  if (!first || !last || first === last) return `${label}: 記録が限られるため評価できません。`;
+  if (!first || !last || first === last)
+    return `${label}: 記録が限られるため評価できません。`;
 
   const lapNumbers = new Set(checkpoints.map((lap) => lap.lapNumber));
-  const selectedTimedLaps = getValidTimedLaps(selectedRider).filter((lap) =>
-    lapNumbers.has(lap.lapNumber),
+  const selectedTimedLaps = getLapTimeAnalysisLaps(selectedRider).filter(
+    (lap) => lapNumbers.has(lap.lapNumber),
   );
   if (selectedTimedLaps.length < 2) {
     return `${label}: ${first.rankAtLap}位→${last.rankAtLap}位、ペースは評価できません。`;
@@ -293,15 +936,26 @@ function getRaceStoryPhaseNarrative(
   const meanSelectedLap =
     selectedTimedLaps.reduce((total, lap) => total + lap.lapTimeSec, 0) /
     selectedTimedLaps.length;
-  const cohort = getRaceStoryCohort(race, selectedRider, first.lapNumber, last.lapNumber);
+  const cohort = getRaceStoryCohort(
+    race,
+    selectedRider,
+    first.lapNumber,
+    last.lapNumber,
+  );
   const changes = cohort.flatMap((peer) => {
-    const shared = getSharedTimedLaps(selectedTimedLaps, getValidTimedLaps(peer), lapNumbers);
+    const shared = getSharedTimedLaps(
+      selectedTimedLaps,
+      getLapTimeAnalysisLaps(peer),
+      lapNumbers,
+    );
     if (shared.length < 2) return [];
     const early = shared[0];
     const late = shared.at(-1);
-    if (!late || !hasCompetitiveTimeGap(early, late, meanSelectedLap)) return [];
+    if (!late || !hasCompetitiveTimeGap(early, late, meanSelectedLap))
+      return [];
     return [
-      (late.peer.lapTimeSec - late.selected.lapTimeSec) -
+      late.peer.lapTimeSec -
+        late.selected.lapTimeSec -
         (early.peer.lapTimeSec - early.selected.lapTimeSec),
     ];
   });
@@ -338,7 +992,9 @@ function getLastObservedRankMovement(
   return null;
 }
 
-function getFinalLeadStartLap(checkpoints: readonly LapRecord[]): number | null {
+function getFinalLeadStartLap(
+  checkpoints: readonly LapRecord[],
+): number | null {
   const lastCheckpoint = checkpoints.at(-1);
   if (!lastCheckpoint || lastCheckpoint.rankAtLap !== 1) return null;
 
@@ -372,13 +1028,16 @@ function getHighestObservedRank(
     if (
       best === null ||
       checkpoint.rankAtLap < best.rankAtLap ||
-      (checkpoint.rankAtLap === best.rankAtLap && checkpoint.lapNumber < best.lapNumber)
+      (checkpoint.rankAtLap === best.rankAtLap &&
+        checkpoint.lapNumber < best.lapNumber)
     ) {
       return checkpoint;
     }
     return best;
   }, null);
-  return highest ? { lapNumber: highest.lapNumber, rank: highest.rankAtLap } : null;
+  return highest
+    ? { lapNumber: highest.lapNumber, rank: highest.rankAtLap }
+    : null;
 }
 
 function getMaximumObservedRankChange(
@@ -389,7 +1048,8 @@ function getMaximumObservedRankChange(
   for (let index = 1; index < checkpoints.length; index++) {
     const previous = checkpoints[index - 1];
     const current = checkpoints[index];
-    if (!previous || !current || current.lapNumber !== previous.lapNumber + 1) continue;
+    if (!previous || !current || current.lapNumber !== previous.lapNumber + 1)
+      continue;
 
     const change = previous.rankAtLap - current.rankAtLap;
     const positions = Math.abs(change);
@@ -413,9 +1073,13 @@ function getRaceStoryCohort(
   competitiveEndLap: number,
 ): Rider[] {
   const selectedCheckpoints = getValidCheckpoints(selectedRider).filter(
-    (lap) => lap.lapNumber >= competitiveStartLap && lap.lapNumber <= competitiveEndLap,
+    (lap) =>
+      lap.lapNumber >= competitiveStartLap &&
+      lap.lapNumber <= competitiveEndLap,
   );
-  const selectedMap = new Map(selectedCheckpoints.map((lap) => [lap.lapNumber, lap]));
+  const selectedMap = new Map(
+    selectedCheckpoints.map((lap) => [lap.lapNumber, lap]),
+  );
   const graphablePeers = race.riders.filter(
     (rider) =>
       rider.riderId !== selectedRider.riderId &&
@@ -426,7 +1090,9 @@ function getRaceStoryCohort(
     hasRankReversal(
       selectedMap,
       getValidCheckpoints(peer).filter(
-        (lap) => lap.lapNumber >= competitiveStartLap && lap.lapNumber <= competitiveEndLap,
+        (lap) =>
+          lap.lapNumber >= competitiveStartLap &&
+          lap.lapNumber <= competitiveEndLap,
       ),
     ),
   );
@@ -440,7 +1106,9 @@ function getRaceStoryCohort(
       isWithinFiveRanks(
         selectedMap,
         getValidCheckpoints(peer).filter(
-          (lap) => lap.lapNumber >= competitiveStartLap && lap.lapNumber <= competitiveEndLap,
+          (lap) =>
+            lap.lapNumber >= competitiveStartLap &&
+            lap.lapNumber <= competitiveEndLap,
         ),
       )
     ) {
@@ -472,7 +1140,10 @@ function isWithinFiveRanks(
 ): boolean {
   return peerCheckpoints.some((peer) => {
     const selected = selectedMap.get(peer.lapNumber);
-    return selected !== undefined && Math.abs(peer.rankAtLap - selected.rankAtLap) <= 5;
+    return (
+      selected !== undefined &&
+      Math.abs(peer.rankAtLap - selected.rankAtLap) <= 5
+    );
   });
 }
 
@@ -485,7 +1156,9 @@ function getSharedTimedLaps(
   return selectedLaps.flatMap((selected) => {
     if (!allowedLapNumbers.has(selected.lapNumber)) return [];
     const peer = peerMap.get(selected.lapNumber);
-    return peer && allowedLapNumbers.has(peer.lapNumber) ? [{ selected, peer }] : [];
+    return peer && allowedLapNumbers.has(peer.lapNumber)
+      ? [{ selected, peer }]
+      : [];
   });
 }
 
@@ -494,10 +1167,14 @@ function hasCompetitiveTimeGap(
   late: { selected: LapRecord; peer: LapRecord },
   meanSelectedLap: number,
 ): boolean {
+  const earlySelectedTime = early.selected.cumulativeTimeSec;
+  const earlyPeerTime = early.peer.cumulativeTimeSec;
+  const lateSelectedTime = late.selected.cumulativeTimeSec;
+  const latePeerTime = late.peer.cumulativeTimeSec;
+
   return (
-    Math.abs(early.peer.cumulativeTimeSec - early.selected.cumulativeTimeSec) <=
-      meanSelectedLap ||
-    Math.abs(late.peer.cumulativeTimeSec - late.selected.cumulativeTimeSec) <= meanSelectedLap
+    Math.abs(earlyPeerTime - earlySelectedTime) <= meanSelectedLap ||
+    Math.abs(latePeerTime - lateSelectedTime) <= meanSelectedLap
   );
 }
 
@@ -552,12 +1229,11 @@ export function buildLapDeltaRows(
   primaryRider: Rider,
   fixedRiders: Rider[],
 ): LapDeltaRow[] {
-  const primaryLaps = getValidTimedLaps(primaryRider);
   const fixedLapMaps = fixedRiders.map(
     (rider) => [rider.riderId, buildLapMap(rider, true)] as const,
   );
 
-  return primaryLaps.map((primaryLap) => {
+  return getLapTimeAnalysisLaps(primaryRider).map((primaryLap) => {
     const deltas: Record<string, number | undefined> = {};
     for (const [riderId, fixedLapMap] of fixedLapMaps) {
       const fixedLap = fixedLapMap.get(primaryLap.lapNumber);
@@ -579,10 +1255,14 @@ export function getMaximumLapLoss(
   primaryRider: Rider,
   fixedRiders: Rider[],
 ): MaximumLapLoss | null {
-  const primaryLaps = getValidTimedLaps(primaryRider);
+  const primaryLaps = getLapTimeAnalysisLaps(primaryRider);
   let maximumLoss: (MaximumLapLoss & { fixedRiderOrder: number }) | null = null;
 
-  for (let fixedRiderOrder = 0; fixedRiderOrder < fixedRiders.length; fixedRiderOrder++) {
+  for (
+    let fixedRiderOrder = 0;
+    fixedRiderOrder < fixedRiders.length;
+    fixedRiderOrder++
+  ) {
     const fixedRider = fixedRiders[fixedRiderOrder];
     const fixedLapMap = buildLapMap(fixedRider, true);
     for (const primaryLap of primaryLaps) {
@@ -622,11 +1302,14 @@ export function buildLapMap(
   rider: Rider,
   timedOnly = false,
 ): Map<number, LapRecord> {
-  const laps = timedOnly ? getValidTimedLaps(rider) : getValidCheckpoints(rider);
+  const laps = timedOnly
+    ? getLapTimeAnalysisLaps(rider)
+    : getValidCheckpoints(rider);
   return new Map(laps.map((lap) => [lap.lapNumber, lap]));
 }
 
-export type ChartDetailMetricKind = "rank" | "gap" | "pace" | "lap";
+export type ChartDetailMetricKind =
+  "rank" | "gap" | "pace" | "lap" | "lap-rank";
 
 export interface ChartDetailResult {
   riderId: string;
@@ -640,20 +1323,37 @@ export function buildChartDetail(
   riders: Rider[],
   lapNumber: number,
   metricKind: ChartDetailMetricKind,
+  race?: RaceResult,
 ): ChartDetailResult[] {
+  const analysisRace = race ? createRaceAnalysis(race).race : undefined;
+  const resolveAnalysisRider = (rider: Rider) =>
+    analysisRace ? (getRiderById(analysisRace, rider.riderId) ?? rider) : rider;
+  const selectedRider = resolveAnalysisRider(primaryRider);
+  const analysisRiders = riders.map(resolveAnalysisRider);
   const isDifference = metricKind === "gap" || metricKind === "pace";
+  const lapTimeRanks =
+    metricKind === "lap-rank"
+      ? getLapTimeRanksAtLap(analysisRace?.riders ?? analysisRiders, lapNumber)
+      : undefined;
   const displayRiders = isDifference
     ? [
-        primaryRider,
-        ...riders.filter((rider) => rider.riderId !== primaryRider.riderId),
+        selectedRider,
+        ...analysisRiders.filter(
+          (rider) => rider.riderId !== selectedRider.riderId,
+        ),
       ]
-    : riders;
+    : analysisRiders;
   const primaryMap = isDifference
-    ? buildLapMap(primaryRider, metricKind === "pace")
+    ? buildLapMap(selectedRider, metricKind === "pace")
     : undefined;
 
   return displayRiders.map((rider) => {
-    const riderMap = buildLapMap(rider, metricKind === "lap" || metricKind === "pace");
+    const riderMap = buildLapMap(
+      rider,
+      metricKind === "lap" ||
+        metricKind === "pace" ||
+        metricKind === "lap-rank",
+    );
     const riderLap = riderMap.get(lapNumber);
 
     if (metricKind === "rank") {
@@ -672,8 +1372,17 @@ export function buildChartDetail(
       };
     }
 
+    if (metricKind === "lap-rank") {
+      const rank = lapTimeRanks?.get(rider.riderId) ?? null;
+      return {
+        riderId: rider.riderId,
+        value: rank,
+        rankAtLap: null,
+      };
+    }
+
     const primaryLap = primaryMap?.get(lapNumber);
-    if (rider.riderId === primaryRider.riderId) {
+    if (rider.riderId === selectedRider.riderId) {
       return {
         riderId: rider.riderId,
         value: primaryLap ? 0 : null,
@@ -691,7 +1400,7 @@ export function buildChartDetail(
     return {
       riderId: rider.riderId,
       value,
-      rankAtLap: value === null ? null : riderLap?.rankAtLap ?? null,
+      rankAtLap: value === null ? null : (riderLap?.rankAtLap ?? null),
     };
   });
 }
@@ -723,7 +1432,9 @@ export function getGapAtRiderFinish(
   );
   if (!referenceLapAtSamePoint) return null;
 
-  return riderLastLap.cumulativeTimeSec - referenceLapAtSamePoint.cumulativeTimeSec;
+  return (
+    riderLastLap.cumulativeTimeSec - referenceLapAtSamePoint.cumulativeTimeSec
+  );
 }
 
 /**
@@ -844,14 +1555,15 @@ export function getRiderSummary(
   race: RaceResult,
   riderId: string,
 ): RiderSummary | null {
-  const rider = getRiderById(race, riderId);
+  const analysisRace = createRaceAnalysis(race).race;
+  const rider = getRiderById(analysisRace, riderId);
   if (!rider) return null;
-  const result = getRiderResult(race, riderId);
+  const result = getRiderResult(analysisRace, riderId);
   if (!result) return null;
 
   const promotionRider =
-    race.promotionZoneRank !== undefined
-      ? getRiderByPosition(race, race.promotionZoneRank)
+    analysisRace.promotionZoneRank !== undefined
+      ? getRiderByPosition(analysisRace, analysisRace.promotionZoneRank)
       : undefined;
 
   const promotionGapSec = promotionRider
@@ -864,27 +1576,28 @@ export function getRiderSummary(
     result,
     officialPositionLabel:
       rider.status === "annotated-rank"
-        ? rider.officialPositionLabel ?? null
+        ? (rider.officialPositionLabel ?? null)
         : null,
-    totalRiders: race.riders.length,
-    rankPercent: getRiderRankPercent(race, rider),
-    promotionZoneRank: race.promotionZoneRank ?? null,
+    totalRiders: analysisRace.riders.length,
+    rankPercent: getRiderRankPercent(analysisRace, rider),
+    promotionZoneRank: analysisRace.promotionZoneRank ?? null,
     promotionGapSec,
     isInPromotionZone:
       hasOfficialPosition &&
-      race.promotionZoneRank !== undefined &&
-      rider.finalPosition <= race.promotionZoneRank,
+      analysisRace.promotionZoneRank !== undefined &&
+      rider.finalPosition <= analysisRace.promotionZoneRank,
   };
 }
 
 /** レース内の有効チェックポイントにある周回番号を和集合で返す。 */
 export function getRaceLapNumbers(race: RaceResult): number[] {
-  if (isValidRaceLapNumbers(race.raceLapNumbers)) {
-    return [...race.raceLapNumbers];
+  const analysisRace = createRaceAnalysis(race).race;
+  if (isValidRaceLapNumbers(analysisRace.raceLapNumbers)) {
+    return [...analysisRace.raceLapNumbers];
   }
 
   const lapNumbers = new Set<number>();
-  for (const rider of race.riders) {
+  for (const rider of analysisRace.riders) {
     for (const lap of getValidCheckpoints(rider)) {
       lapNumbers.add(lap.lapNumber);
     }
@@ -908,14 +1621,18 @@ export function buildGapSeries(
   targetRiderIds: string[],
   lapNumbers: readonly number[],
 ): GapSeriesPoint[] {
-  const baseRider = getRiderById(race, baseRiderId);
+  const analysisRace = createRaceAnalysis(race).race;
+  const baseRider = getRiderById(analysisRace, baseRiderId);
   if (!baseRider) return [];
 
   const baseMap = buildLapMap(baseRider);
   const targetMaps = new Map(
     targetRiderIds.map((riderId) => {
-      const rider = getRiderById(race, riderId);
-      return [riderId, rider ? buildLapMap(rider) : new Map<number, LapRecord>()];
+      const rider = getRiderById(analysisRace, riderId);
+      return [
+        riderId,
+        rider ? buildLapMap(rider) : new Map<number, LapRecord>(),
+      ];
     }),
   );
   const points: GapSeriesPoint[] = [];
@@ -953,19 +1670,23 @@ export function buildPaceDeltaSeries(
   baseRiderId: string,
   targetRiderIds: string[],
 ): GapSeriesPoint[] {
-  const baseRider = getRiderById(race, baseRiderId);
+  const analysisRace = createRaceAnalysis(race).race;
+  const baseRider = getRiderById(analysisRace, baseRiderId);
   if (!baseRider) return [];
 
   const baseMap = buildLapMap(baseRider, true);
   const targetMaps = new Map(
     targetRiderIds.map((riderId) => {
-      const rider = getRiderById(race, riderId);
-      return [riderId, rider ? buildLapMap(rider, true) : new Map<number, LapRecord>()];
+      const rider = getRiderById(analysisRace, riderId);
+      return [
+        riderId,
+        rider ? buildLapMap(rider, true) : new Map<number, LapRecord>(),
+      ];
     }),
   );
   const points: GapSeriesPoint[] = [];
 
-  for (const lapNumber of getRaceLapNumbers(race)) {
+  for (const lapNumber of getRaceLapNumbers(analysisRace)) {
     const point: GapSeriesPoint = { lapNumber };
     const baseLap = baseMap.get(lapNumber);
     if (!baseLap) {

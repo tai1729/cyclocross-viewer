@@ -52,3 +52,51 @@ test("RaceHeader counts only literal dnf rows as DNF", () => {
   assert.match(html, /3名（完走1 \/ DNF 1）/);
   assert.doesNotMatch(html, /3名（完走1 \/ DNF 2）/);
 });
+
+test("RaceHeader shows a safe, mobile-visible official result link for the active race", () => {
+  const race: RaceResult = {
+    raceId: "28344",
+    raceName: "Meet / ME1",
+    category: "ME1",
+    updatedAt: "2026-10-04T07:00:00Z",
+    riders: [],
+  };
+
+  const html = renderToStaticMarkup(
+    createElement(RaceHeader, {
+      race,
+      listHref: "/",
+      meetName: "Meet",
+      categorySelector: createElement("span", null, "Category selector"),
+    }),
+  );
+
+  assert.match(html, /href="https:\/\/data\.cyclocross\.jp\/race\/28344"/);
+  assert.match(html, /target="_blank"/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.match(html, /ME1の公式AJOCCリザルトを新しいタブで開く/);
+  assert.match(html, /公式リザルト <span aria-hidden="true">↗<\/span>/);
+  assert.match(html, /min-h-11/);
+  assert.doesNotMatch(html, /公式リザルト[^<]*hidden/);
+});
+
+test("RaceHeader omits the official result link when the race ID is not numeric", () => {
+  const race: RaceResult = {
+    raceId: "race-1",
+    raceName: "Race",
+    category: "ME1",
+    updatedAt: "2026-10-04T07:00:00Z",
+    riders: [],
+  };
+
+  const html = renderToStaticMarkup(
+    createElement(RaceHeader, {
+      race,
+      listHref: "/",
+      meetName: "Meet",
+      categorySelector: createElement("span", null, "Category selector"),
+    }),
+  );
+
+  assert.doesNotMatch(html, /data\.cyclocross\.jp\/race/);
+});

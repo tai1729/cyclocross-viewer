@@ -1,5 +1,189 @@
 # Specification Audit
 
+## SEO-RESULT-1 search discovery and official result links — resolved
+
+Current Change: make the viewer's AJOCC cyclocross result and lap-graph purpose
+clear to search engines, and link the active category to its official AJOCC
+result page.
+
+1. The approved search phrase themes are `AJOCC シクロクロス 大会結果`,
+   `AJOCC ラップ グラフ`, and `シクロクロス 結果 グラフ`. Use them naturally
+   in the title, description, server-rendered home heading, and explanatory
+   text; do not emit a keyword list or promise a search rank.
+2. Home's descriptive heading and intro are present in server-rendered HTML
+   while the existing meet list, filters, and rider search remain client-side.
+   Meet routes have data-derived metadata. The sitemap lists only the home and
+   current meet routes, and robots.txt advertises the sitemap.
+3. The collector's existing fetch implementation requests
+   `https://data.cyclocross.jp/race/{raceId}` for each category. The viewer may
+   use that exact established route for a selected category; it does not infer
+   from an arbitrary source URL or change the collector JSON contract.
+4. `raceId` is treated as untrusted. Only ASCII digit IDs produce the
+   official-result link. The link is labeled `公式リザルト`, distinct from the
+   GitHub collector JSON link, visible on narrow screens, keyboard accessible,
+   and safely opened in a new tab.
+5. The existing note continues to state that viewer output is not the official
+   result. Race, category, rider, chart, data-quality, DNF/lapped, and URL-state
+   semantics remain unchanged.
+6. Acceptance requires helper and rendering regressions, initial HTML
+   inspection, sitemap/robots inspection, 320px/390px layout inspection, full
+   repository checks, and independent reviewer PASS.
+
+Audit status: RESOLVED — user-approved design implemented and verified
+(2026-11-09).
+
+## IRREGULAR-LAP-1 automatic irregular checkpoint correction — resolved
+
+Current Change: automatically detect clear outlier checkpoint patterns and
+align only corrections supported by the race's cumulative-time evidence.
+
+1. The user chose automatic detection and correction because manually judging
+   outliers is limited. No race/rider allowlist is the source of truth; the
+   detector applies to every race.
+2. Use the median of positive valid single-lap times (`getValidTimedLaps`) as a
+   robust typical-lap reference. A first checkpoint at lap 2 or later is
+   cumulative evidence, not a single-lap measurement, and is excluded. A
+   duration below one quarter or above 1.75 times this median is only a
+   candidate, not by itself grounds for a change.
+3. Correct a candidate only if its cumulative time matches the median profile
+   of an adjacent lap uniquely, the full affected rider sequence supports the
+   same one-lap mapping, and the resulting sequence is strictly increasing.
+   Match tolerance reflects field spread but is capped at half a typical lap;
+   the checkpoint must not also match its raw lap.
+   A tiny checkpoint is removed only when its cumulative increment is also
+   extreme, it duplicates the preceding physical lap, and subsequent
+   checkpoints consistently align one lap earlier. If peer evidence is
+   insufficient or the mapping is ambiguous, preserve the original records.
+4. For a race with a confirmed correction, derive checkpoint rank across all
+   riders by cumulative time at the same aligned lap, and calculate gap only
+   between matching aligned laps. Adjust only the affected rider's derived
+   checkpoint sequence. Keep official final positions and result rows intact;
+   never transfer time between riders.
+5. In the observed race `28320`, the `643.8` second initial aggregate on
+   `CCH-178-0055` aligns with the next lap; the `5.2` second checkpoint on
+   `KNS-000-4686` duplicates the prior physical lap, so it is removed and
+   subsequent checkpoints align one lap earlier. The aggregate remains usable
+   as a cumulative checkpoint but is not used as a single-lap time. For both
+   corrected riders, timed lap and pace analysis starts at aligned lap 3; their
+   earlier cumulative checkpoints remain available to rank and gap analysis.
+6. The aligned checkpoints feed rank/gap/lap/pace charts and details,
+   lap-detail rows, lap-time summaries, and race-story analysis. Source JSON,
+   `RaceResult`/`Rider`/`LapRecord` contracts, collector behavior, and routes
+   remain unchanged. No correction fills a missing or invalid measurement.
+7. Acceptance requires regressions for both outlier patterns, ordinary and
+   ambiguous data, non-target riders, another race, charts/details/story and
+   summary behavior, unchanged source data and official positions, all required
+   checks, independent review, and production-route verification.
+
+Audit status: RESOLVED — automatic behavior approved; implementation and
+Production verification complete (2026-10-11)
+
+## RESULT-AVAILABILITY-1 result collection through two days after a race — resolved
+
+Current Change: extend the existing hourly collector trigger to cover results
+published on either of the two JST calendar dates after the official race.
+
+1. For every date in `race_days.json`, collection is eligible on D0, D+1, and
+   D+2 inclusive, using the Worker scheduled time converted to `Asia/Tokyo`.
+   D+3 is not covered by that race date.
+2. The Worker keeps the existing `0 * * * *` UTC Cron and hourly GitHub
+   `workflow_dispatch` behavior. It forms a sorted, deduplicated union of date
+   windows, so overlapping race dates do not create duplicate dispatches for
+   the same hourly slot.
+3. The collector workflow, public JSON contracts, and viewer product code do
+   not change. The viewer fetches data on page load/retry; an already-open page
+   must be reloaded to see later collector output.
+4. The cadence remains within the checked public/free usage limits: 24 Worker
+   scheduled invocations per day, at most 72 hourly collection slots for an
+   isolated race date over D0-D+2, and standard GitHub-hosted runner usage is
+   free for this public repository. Cloudflare documents 100,000 requests per
+   day and 10 ms CPU per invocation for Workers Free and says Worker
+   subrequests are not billed; GitHub documents standard hosted runners as
+   free and unlimited for public repos.
+   Sources: [Cloudflare pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+   and [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
+
+Audit status: CLEAR — deployed and production configuration verified
+
+Implementation evidence: collector commit `42194ece` is active at 100% in
+Cloudflare Production as Worker version `43ac6f03`. The deployed Cron trigger
+is `0 * * * *` UTC. Cloudflare reports 24 invocations, 6 ms CPU time, and zero
+errors in the last 24 hours. Worker tests (13), collector tests (63) and
+typecheck, viewer tests (211), typecheck, lint, build, and diff checks passed.
+The first post-deploy D+2 dispatch had not yet occurred when checked.
+
+## CATEGORY-ORDER-1 official race-category priority — resolved audit
+
+Current Change: align the category selector and default category with the
+official AJOCC class priority while keeping the existing viewer data contract.
+
+1. The recognized order is `ME1`, `ME2`, `ME3+4`, `WE1`, `WE2`, `MM1`,
+   `MM2+3`, `MU17`, `MU15`, `CK3`, `CK2`, `CK1`, as observed in the official
+   category navigation for the target meet.
+2. The collector must not assign priority zero merely because a category was
+   selected by the official meet redirect. It orders recognized labels by the
+   stable list; unknown labels follow in their existing source-relative order.
+3. The viewer continues to use `MeetCategory.order` for selector order,
+   first-category default, and URL normalization. The JSON shape and route
+   query contract do not change.
+4. For `MMJ-267-002`, `ME1` is the selected default. Rider
+   `MMJ-234-3001` is in `MM2+3`; because the supplied URL has no explicit
+   category, the existing stale-rider validation clears the rider selection.
+   A URL with `category=28131` continues to target `MM2+3`.
+5. Discovery tests cover the redirect-selected `MM2+3` input, the complete
+   official class sequence, stable unknown-label order, and contiguous output
+   order values.
+
+Implementation evidence: the collector's generated `MMJ-267-002` metadata
+now begins with `28139` / `ME1`, followed by the remaining 11 classes in the
+approved official sequence. All 12 target category IDs have corresponding
+race JSON; targeted collection added missing races `28144`, `28145`, and
+`28146`. The collector test suite (63 tests), typecheck, and diff check
+passed. The viewer's 211 tests, typecheck, lint, production build, and diff
+check passed. The first target collection exposed 21 race files missing from
+two other refreshed current-season meets; a follow-up collected those too.
+All refreshed current-season category race files are present and the final
+inventory reports zero failures. Collector commit `bba1669` is on
+`origin/main`. The production viewer was verified to default to `ME1`, show
+the complete official order, and preserve the rider when `category=28131` is
+explicitly selected. The viewer reads collector JSON at runtime, so no new
+Vercel code deployment was required. A non-blocking `categories-missing`
+record for unrelated meet `CXK-267-001` was emitted during season discovery.
+
+Audit status: CLEAR — PRODUCTION VERIFIED
+
+## LAP-CHART-1 inflated first-lap lap-chart presentation — resolved audit
+
+Current Change: preserve raw start-section measurements while preventing a
+race-wide inflated lap 1 from flattening the useful lap-time chart variation.
+
+1. The signal is race-wide and conservative: at least three quality-valid
+   riders must have a measured lap 1 and at least two later measured laps.
+   Each rider contributes `lap1 / median(lap2+)`.
+2. The adjustment requires both a median ratio of at least `1.6` and support
+   from at least `75%` of eligible riders at a ratio of at least `1.5`. A
+   single rider's slow start, a small sample, or normal variation cannot
+   trigger it.
+3. The adjustment is limited to `LapTimeChart` presentation. The official
+   race lap axis, URL/selection state, chart detail panel, raw `RaceResult`,
+   lap summary/statistics, and all other chart metrics remain unchanged.
+4. Lap-1 series values are omitted rather than rescaled or fabricated. With
+   `connectNulls={false}`, the chart does not draw an artificial lap-1-to-lap-2
+   segment. A visible note identifies the start-section adjustment and directs
+   the user to the detail panel for the raw value.
+5. The target race `CCS-256-003` has 24 eligible riders, a median first-lap
+   time of about `674.8` seconds, a median later-lap baseline of about `340.1`
+   seconds, and a median ratio of about `1.98`; all 24 riders meet the `1.5`
+   support threshold.
+
+Implementation evidence: focused transform and chart tests cover the positive
+signal, normal race, isolated outlier, insufficient sample, preserved axis,
+visible explanation, and unchanged raw detail. Full local verification passed:
+209 tests, typecheck, lint, production build, diff check, and the target-race
+browser smoke.
+
+Audit status: CLEAR — LOCAL VERIFICATION PASS
+
 ## Hourly external collector trigger — resolved
 
 Current Change: move collection triggering from GitHub Actions `schedule` to a
@@ -60,11 +244,11 @@ authoritative before implementation:
    first and last shared valid timed laps with the selected rider. Compute the
    peer's change in relative pace as `(peerLate - selectedLate) - (peerEarly
    - selectedEarly)`, then take the median across peers. A change above the
-   larger of three seconds and two percent of the selected rider's mean timed
-   lap is relative improvement for the selected rider; the symmetric negative
-   case is relative decline; otherwise it is maintenance. This gives a
-   short-race-safe, rider-balanced result and does not convert varying course
-   conditions into a cause claim.
+     larger of three seconds and two percent of the selected rider's mean timed
+     lap is relative improvement for the selected rider; the symmetric negative
+     case is relative decline; otherwise it is maintenance. This gives a
+     short-race-safe, rider-balanced result and does not convert varying course
+     conditions into a cause claim.
 2. A rank-reversal peer has two or more shared valid checkpoints whose strict
    ahead/behind relation changes sign in chronological order. The checkpoints
    do not have to be adjacent; equal ranks cannot create a reversal. When
@@ -176,7 +360,7 @@ crowded-mode scope, tooltip size, exact Japanese copy, sign reference, POS
 coverage, and browser pass conditions. The Commander resolves them as follows:
 
 1. Crowded means the existing code condition `isAllMode ||
-   comparisonRiders.length > 8`. The series key lists unique displayed
+comparisonRiders.length > 8`. The series key lists unique displayed
    `comparisonRiders` exactly once in supplied order, including the primary,
    with the existing role labels `注目選手`, `固定比較`, and `参考選手`.
 2. Context colors use a separate eight-color categorical palette and are
@@ -1745,3 +1929,50 @@ results-table alignment contract. Required repository checks remain `npm test`,
 `npx tsc --noEmit`, `npm run lint`, `npm run build`, and `git diff --check`.
 
 STATUS: CLEAR — LOCAL VERIFICATION PASS
+
+## LAP-RANK-1 specification audit — per-lap lap-time ranking chart
+
+The user approved adding a chart tab that displays each selected/comparison
+rider's per-lap lap-time rank. On 2026-11-08 the user clarified that the rank
+population is all riders in the race, not just the displayed comparison group.
+
+### Resolved semantics
+
+1. The ranking population is every rider in the race with a valid measured
+   lap time at that lap. The chart lines and selected-lap rows remain limited
+   to the selected rider and the active comparison riders; their displayed
+   ranks are positions within the full race field.
+2. A candidate value must pass `getLapTimeAnalysisLaps` after race analysis
+   normalization. Each lap is ranked independently; no previous or following
+   lap is used to fill a missing point.
+3. Faster finite positive seconds receive the smaller rank. Equal raw seconds
+   share competition rank, so the following rank skips the tied positions.
+   Display rounding does not affect ties or ordering.
+4. DNF and lapped riders contribute only valid measured laps present in their
+   data. Missing, invalid, duplicated, aggregate, and post-finish values do not
+   receive a rank. There is no new status interpretation.
+5. Lap 1 is included in this relative ranking chart. The existing start-section
+   adjustment only omits lap 1 from the absolute lap-time chart's scale.
+6. The plot, tooltip, and selected-lap detail all use the lap-time rank. The
+   detail must not append or substitute the rider's checkpoint rank.
+7. The existing `tab` query key gains the known value `lap-rank`. Unknown
+   values remain safely canonicalized to the existing default, and no new
+   query key or upstream contract is added.
+
+### Verification boundary
+
+Focused tests cover data ordering, tie ranking, missing data, normalized
+analysis, selected-lap detail, chart rendering, guide/tab count, and URL
+round-trip. Required repository checks and responsive smoke evidence are
+recorded in `docs/IMPLEMENTATION_PLAN.md`.
+
+STATUS: CLEAR — FULL-RACE RANKING IMPLEMENTATION, REVIEW, AND PRODUCTION DEPLOYMENT VERIFIED (2026-11-08)
+
+The initial implementation mistakenly ranked only the displayed comparison
+group. The user's clarification superseded that cohort interpretation; the
+implementation now ranks the full race field while keeping displayed lines and
+detail rows scoped to the selected/comparison riders. The required local checks
+and independent review passed. Production was deployed on 2026-11-08; Vercel
+reports READY and the public route visibly showed full-field ranks 1, 4, and 5
+for the selected rider and two comparison riders on lap 1. Details are in
+`docs/IMPLEMENTATION_PLAN.md`.

@@ -4,7 +4,7 @@ export const MAX_FIXED_RIDERS = 4;
 export const MAX_ALL_RIDERS = 8;
 
 export type ComparisonMode = 0 | 1 | 2 | 3 | 4 | 5 | "pinned" | "all";
-export type ChartTab = "rank" | "gap" | "pace" | "lap";
+export type ChartTab = "rank" | "gap" | "pace" | "lap" | "lap-rank";
 export type QueryPair = readonly [key: string, value: string];
 
 export interface HomeUrlState {
@@ -41,12 +41,15 @@ export interface HomeUrlSnapshot {
   meets?: readonly Pick<MeetEntry, "season" | "series">[];
   seasons?: readonly string[];
   series?: readonly string[];
-  seriesBySeason?: ReadonlyMap<string, readonly string[]> | Record<string, readonly string[]>;
+  seriesBySeason?:
+    ReadonlyMap<string, readonly string[]> | Record<string, readonly string[]>;
 }
 
 export interface RaceUrlSnapshot {
   categories: readonly (Pick<MeetCategory, "raceId" | "order"> | string)[];
-  riders: readonly Pick<Rider, "riderId" | "dataQuality" | "laps">[] | readonly string[];
+  riders:
+    | readonly Pick<Rider, "riderId" | "dataQuality" | "laps">[]
+    | readonly string[];
   graphableRiderIds?: readonly string[];
   graphableRiders?: readonly Pick<Rider, "riderId">[];
   lapNumbers: readonly number[];
@@ -67,11 +70,15 @@ function emptyUnknownParams(): QueryPair[] {
   return [];
 }
 
-function defaultHomeState(unknownParams: readonly QueryPair[] = emptyUnknownParams()): HomeUrlState {
+function defaultHomeState(
+  unknownParams: readonly QueryPair[] = emptyUnknownParams(),
+): HomeUrlState {
   return { season: "", series: "", unknownParams };
 }
 
-function defaultRaceState(unknownParams: readonly QueryPair[] = emptyUnknownParams()): RaceUrlState {
+function defaultRaceState(
+  unknownParams: readonly QueryPair[] = emptyUnknownParams(),
+): RaceUrlState {
   return {
     ...defaultHomeState(unknownParams),
     category: "",
@@ -119,17 +126,27 @@ function pairsFromInput(input: UrlSearchParamsInput): QueryPair[] {
   if (input === null || input === undefined) return [];
 
   try {
-    if (typeof input === "object" && "entries" in input && typeof input.entries === "function") {
+    if (
+      typeof input === "object" &&
+      "entries" in input &&
+      typeof input.entries === "function"
+    ) {
       return [...input.entries()]
         .map(([key, value]) => {
           const safeKey = asSafeString(key);
           const safeValue = asSafeString(value);
-          return safeKey === null || safeValue === null ? null : ([safeKey, safeValue] as const);
+          return safeKey === null || safeValue === null
+            ? null
+            : ([safeKey, safeValue] as const);
         })
         .filter((pair): pair is QueryPair => pair !== null);
     }
 
-    if (typeof input === "object" && "getAll" in input && typeof input.getAll === "function") {
+    if (
+      typeof input === "object" &&
+      "getAll" in input &&
+      typeof input.getAll === "function"
+    ) {
       const pairs: QueryPair[] = [];
       for (const key of KNOWN_KEYS) {
         const values = input.getAll(key);
@@ -142,11 +159,13 @@ function pairsFromInput(input: UrlSearchParamsInput): QueryPair[] {
     }
 
     if (typeof input === "object" && Symbol.iterator in input) {
-      return [...input as Iterable<readonly [unknown, unknown]>]
+      return [...(input as Iterable<readonly [unknown, unknown]>)]
         .map(([key, value]) => {
           const safeKey = asSafeString(key);
           const safeValue = asSafeString(value);
-          return safeKey === null || safeValue === null ? null : ([safeKey, safeValue] as const);
+          return safeKey === null || safeValue === null
+            ? null
+            : ([safeKey, safeValue] as const);
         })
         .filter((pair): pair is QueryPair => pair !== null);
     }
@@ -174,7 +193,9 @@ function pairsFromInput(input: UrlSearchParamsInput): QueryPair[] {
 }
 
 function valuesFor(pairs: readonly QueryPair[], key: string): string[] {
-  return pairs.filter(([candidate]) => candidate === key).map(([, value]) => value);
+  return pairs
+    .filter(([candidate]) => candidate === key)
+    .map(([, value]) => value);
 }
 
 function firstValue(pairs: readonly QueryPair[], key: string): string {
@@ -188,7 +209,11 @@ function parseCompare(value: string): ComparisonMode {
 }
 
 function parseTab(value: string): ChartTab {
-  return value === "rank" || value === "gap" || value === "pace" || value === "lap"
+  return value === "rank" ||
+    value === "gap" ||
+    value === "pace" ||
+    value === "lap" ||
+    value === "lap-rank"
     ? value
     : "rank";
 }
@@ -241,7 +266,11 @@ function uniqueNonEmpty(values: readonly string[]): string[] {
 
 function isValidCheckpoint(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return false;
-  const lap = value as { lapNumber?: unknown; cumulativeTimeSec?: unknown; rankAtLap?: unknown };
+  const lap = value as {
+    lapNumber?: unknown;
+    cumulativeTimeSec?: unknown;
+    rankAtLap?: unknown;
+  };
   return (
     Number.isInteger(lap.lapNumber) &&
     (lap.lapNumber as number) > 0 &&
@@ -252,11 +281,15 @@ function isValidCheckpoint(value: unknown): boolean {
 
 type HomeMeetSnapshot = readonly Pick<MeetEntry, "season" | "series">[];
 
-function isHomeMeetSnapshot(snapshot: HomeMeetSnapshot | HomeUrlSnapshot): snapshot is HomeMeetSnapshot {
+function isHomeMeetSnapshot(
+  snapshot: HomeMeetSnapshot | HomeUrlSnapshot,
+): snapshot is HomeMeetSnapshot {
   return Array.isArray(snapshot);
 }
 
-function snapshotMeets(snapshot: HomeMeetSnapshot | HomeUrlSnapshot): HomeMeetSnapshot {
+function snapshotMeets(
+  snapshot: HomeMeetSnapshot | HomeUrlSnapshot,
+): HomeMeetSnapshot {
   if (isHomeMeetSnapshot(snapshot)) return snapshot;
   return snapshot.meets ?? [];
 }
@@ -267,8 +300,10 @@ export function normalizeHomeUrlState(
 ): HomeUrlState {
   const meets = snapshotMeets(snapshot);
   const seasons = new Set(
-    (isHomeMeetSnapshot(snapshot) ? meets.map((meet) => meet.season) : snapshot.seasons ?? meets.map((meet) => meet.season))
-      .filter((value) => value !== ""),
+    (isHomeMeetSnapshot(snapshot)
+      ? meets.map((meet) => meet.season)
+      : (snapshot.seasons ?? meets.map((meet) => meet.season))
+    ).filter((value) => value !== ""),
   );
   const season = seasons.has(state.season) ? state.season : "";
 
@@ -276,7 +311,9 @@ export function normalizeHomeUrlState(
   if (!isHomeMeetSnapshot(snapshot) && snapshot.seriesBySeason) {
     if (season) {
       const bySeason = snapshot.seriesBySeason;
-      seriesValues = isSeriesBySeasonMap(bySeason) ? bySeason.get(season) ?? [] : bySeason[season] ?? [];
+      seriesValues = isSeriesBySeasonMap(bySeason)
+        ? (bySeason.get(season) ?? [])
+        : (bySeason[season] ?? []);
     } else {
       const values = bySeasonValues(snapshot.seriesBySeason);
       seriesValues = values;
@@ -291,43 +328,69 @@ export function normalizeHomeUrlState(
 
   return {
     season,
-    series: seriesValues.includes(state.series) && state.series !== "" ? state.series : "",
+    series:
+      seriesValues.includes(state.series) && state.series !== ""
+        ? state.series
+        : "",
     unknownParams: state.unknownParams,
   };
 }
 
 function bySeasonValues(
-  seriesBySeason: ReadonlyMap<string, readonly string[]> | Record<string, readonly string[]>,
+  seriesBySeason:
+    ReadonlyMap<string, readonly string[]> | Record<string, readonly string[]>,
 ): string[] {
-  if (isSeriesBySeasonMap(seriesBySeason)) return [...seriesBySeason.values()].flat();
+  if (isSeriesBySeasonMap(seriesBySeason))
+    return [...seriesBySeason.values()].flat();
   return Object.values(seriesBySeason).flat();
 }
 
 function isSeriesBySeasonMap(
-  value: ReadonlyMap<string, readonly string[]> | Record<string, readonly string[]>,
+  value:
+    ReadonlyMap<string, readonly string[]> | Record<string, readonly string[]>,
 ): value is ReadonlyMap<string, readonly string[]> {
-  return typeof value === "object" && value !== null && typeof value.get === "function";
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof value.get === "function"
+  );
 }
 
-function categoryId(category: Pick<MeetCategory, "raceId" | "order"> | string): string {
+function categoryId(
+  category: Pick<MeetCategory, "raceId" | "order"> | string,
+): string {
   return typeof category === "string" ? category : category.raceId;
 }
 
-function categoryOrder(category: Pick<MeetCategory, "raceId" | "order"> | string, index: number): [number, number] {
-  return typeof category === "string" ? [index, index] : [category.order, index];
+function categoryOrder(
+  category: Pick<MeetCategory, "raceId" | "order"> | string,
+  index: number,
+): [number, number] {
+  return typeof category === "string"
+    ? [index, index]
+    : [category.order, index];
 }
 
 function riderIds(riders: RaceUrlSnapshot["riders"]): string[] {
-  return riders.map((rider) => (typeof rider === "string" ? rider : rider.riderId));
+  return riders.map((rider) =>
+    typeof rider === "string" ? rider : rider.riderId,
+  );
 }
 
 function graphableIds(snapshot: RaceUrlSnapshot): Set<string> {
   if (snapshot.graphableRiderIds) return new Set(snapshot.graphableRiderIds);
-  if (snapshot.graphableRiders) return new Set(snapshot.graphableRiders.map((rider) => rider.riderId));
+  if (snapshot.graphableRiders)
+    return new Set(snapshot.graphableRiders.map((rider) => rider.riderId));
   return new Set(
     snapshot.riders
-      .filter((rider): rider is Pick<Rider, "riderId" | "dataQuality" | "laps"> => typeof rider !== "string")
-      .filter((rider) => rider.dataQuality === "ok" && rider.laps.some(isValidCheckpoint))
+      .filter(
+        (rider): rider is Pick<Rider, "riderId" | "dataQuality" | "laps"> =>
+          typeof rider !== "string",
+      )
+      .filter(
+        (rider) =>
+          rider.dataQuality === "ok" && rider.laps.some(isValidCheckpoint),
+      )
       .map((rider) => rider.riderId),
   );
 }
@@ -337,25 +400,43 @@ export function normalizeRaceUrlState(
   snapshot: RaceUrlSnapshot,
 ): NormalizedRaceUrlState {
   const orderedCategories = snapshot.categories
-    .map((category, index) => ({ category, index, id: categoryId(category), order: categoryOrder(category, index) }))
+    .map((category, index) => ({
+      category,
+      index,
+      id: categoryId(category),
+      order: categoryOrder(category, index),
+    }))
     .filter(({ id }) => id !== "")
     .sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]);
   const firstCategory = orderedCategories[0]?.id ?? null;
-  const selectedCategoryId = orderedCategories.some(({ id }) => id === state.category)
+  const selectedCategoryId = orderedCategories.some(
+    ({ id }) => id === state.category,
+  )
     ? state.category
     : firstCategory;
-  const category = selectedCategoryId === firstCategory ? "" : selectedCategoryId ?? "";
+  const category =
+    selectedCategoryId === firstCategory ? "" : (selectedCategoryId ?? "");
 
   const availableRiderIds = new Set(riderIds(snapshot.riders));
   const rider = availableRiderIds.has(state.rider) ? state.rider : "";
   const graphable = new Set(
-    [...graphableIds(snapshot)].filter((riderId) => availableRiderIds.has(riderId)),
+    [...graphableIds(snapshot)].filter((riderId) =>
+      availableRiderIds.has(riderId),
+    ),
   );
-  const fixed = state.compare === "pinned"
-    ? uniqueNonEmpty(state.fixed).filter((id) => graphable.has(id) && id !== rider).slice(0, MAX_FIXED_RIDERS)
-    : [];
-  const compare = state.compare === "all" && graphable.size > MAX_ALL_RIDERS ? 2 : state.compare;
-  const lapAxis = new Set(snapshot.lapNumbers.filter((lap) => Number.isSafeInteger(lap) && lap > 0));
+  const fixed =
+    state.compare === "pinned"
+      ? uniqueNonEmpty(state.fixed)
+          .filter((id) => graphable.has(id) && id !== rider)
+          .slice(0, MAX_FIXED_RIDERS)
+      : [];
+  const compare =
+    state.compare === "all" && graphable.size > MAX_ALL_RIDERS
+      ? 2
+      : state.compare;
+  const lapAxis = new Set(
+    snapshot.lapNumbers.filter((lap) => Number.isSafeInteger(lap) && lap > 0),
+  );
 
   return {
     season: state.season,
@@ -371,20 +452,30 @@ export function normalizeRaceUrlState(
   };
 }
 
-function appendKnown(params: URLSearchParams, state: Partial<RaceUrlState>, includeRace: boolean): void {
+function appendKnown(
+  params: URLSearchParams,
+  state: Partial<RaceUrlState>,
+  includeRace: boolean,
+): void {
   if (state.season) params.append("season", state.season);
   if (state.series) params.append("series", state.series);
   if (includeRace && state.category) params.append("category", state.category);
   if (includeRace && state.rider) params.append("rider", state.rider);
-  if (includeRace && state.compare !== undefined && state.compare !== 2) params.append("compare", String(state.compare));
+  if (includeRace && state.compare !== undefined && state.compare !== 2)
+    params.append("compare", String(state.compare));
   if (includeRace && state.compare === "pinned") {
     for (const id of state.fixed ?? []) if (id) params.append("fixed", id);
   }
-  if (includeRace && state.tab && state.tab !== "rank") params.append("tab", state.tab);
-  if (includeRace && state.lap !== undefined && state.lap !== null) params.append("lap", String(state.lap));
+  if (includeRace && state.tab && state.tab !== "rank")
+    params.append("tab", state.tab);
+  if (includeRace && state.lap !== undefined && state.lap !== null)
+    params.append("lap", String(state.lap));
 }
 
-function appendUnknown(params: URLSearchParams, unknownParams: readonly QueryPair[] | undefined): void {
+function appendUnknown(
+  params: URLSearchParams,
+  unknownParams: readonly QueryPair[] | undefined,
+): void {
   for (const [key, value] of unknownParams ?? []) {
     if (!KNOWN_KEYS.has(key)) params.append(key, value);
   }
@@ -397,7 +488,9 @@ export function serializeHomeUrlState(state: HomeUrlState): string {
   return params.toString();
 }
 
-export function serializeRaceUrlState(state: RaceUrlState | NormalizedRaceUrlState): string {
+export function serializeRaceUrlState(
+  state: RaceUrlState | NormalizedRaceUrlState,
+): string {
   const params = new URLSearchParams();
   appendKnown(params, state, true);
   appendUnknown(params, state.unknownParams);
@@ -425,7 +518,16 @@ export function updateRaceCategoryQuery(
 ): string {
   const pairs = pairsFromInput(input);
   const params = new URLSearchParams();
-  for (const key of ["season", "series", "category", "rider", "compare", "fixed", "tab", "lap"]) {
+  for (const key of [
+    "season",
+    "series",
+    "category",
+    "rider",
+    "compare",
+    "fixed",
+    "tab",
+    "lap",
+  ]) {
     if (key === "category") {
       if (category) params.append(key, category);
       continue;
@@ -436,7 +538,10 @@ export function updateRaceCategoryQuery(
   return params.toString();
 }
 
-export function updateUrlQuery(input: UrlSearchParamsInput, patch: UrlStatePatch): string {
+export function updateUrlQuery(
+  input: UrlSearchParamsInput,
+  patch: UrlStatePatch,
+): string {
   const current = parseRaceUrlState(input);
   return serializeRaceUrlState({
     ...current,
@@ -447,7 +552,9 @@ export function updateUrlQuery(input: UrlSearchParamsInput, patch: UrlStatePatch
 
 export function updateHomeUrlQuery(
   input: UrlSearchParamsInput,
-  patch: Partial<Omit<HomeUrlState, "unknownParams">> & { unknownParams?: readonly QueryPair[] },
+  patch: Partial<Omit<HomeUrlState, "unknownParams">> & {
+    unknownParams?: readonly QueryPair[];
+  },
 ): string {
   const current = parseHomeUrlState(input);
   return serializeHomeUrlState({
@@ -457,7 +564,10 @@ export function updateHomeUrlQuery(
   });
 }
 
-export function updateRaceUrlQuery(input: UrlSearchParamsInput, patch: UrlStatePatch): string {
+export function updateRaceUrlQuery(
+  input: UrlSearchParamsInput,
+  patch: UrlStatePatch,
+): string {
   return updateUrlQuery(input, patch);
 }
 

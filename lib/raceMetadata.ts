@@ -1,4 +1,13 @@
 const UNKNOWN_UPDATED_AT = "更新日時不明";
+const OFFICIAL_RACE_RESULT_BASE_URL = "https://data.cyclocross.jp/race";
+
+export function getOfficialRaceResultUrl(raceId: unknown): string | null {
+  if (typeof raceId !== "string" || !/^\d+$/.test(raceId)) {
+    return null;
+  }
+
+  return `${OFFICIAL_RACE_RESULT_BASE_URL}/${raceId}`;
+}
 
 export function formatRaceUpdatedAt(updatedAt: unknown): string {
   if (typeof updatedAt !== "string") {

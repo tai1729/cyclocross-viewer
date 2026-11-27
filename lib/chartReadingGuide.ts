@@ -5,7 +5,9 @@ export interface ChartReadingGuide {
   readonly text: string;
 }
 
-export const CHART_READING_GUIDES: Readonly<Record<ChartTab, ChartReadingGuide>> = {
+export const CHART_READING_GUIDES: Readonly<
+  Record<ChartTab, ChartReadingGuide>
+> = {
   rank: {
     label: "順位",
     text: "各周回終了時点の実測順位を階段状で示します。線の途中の順位を推定していません。数字が小さいほど上位（1位が最良）で、グラフでは上にあるほど良い状態です。",
@@ -21,6 +23,10 @@ export const CHART_READING_GUIDES: Readonly<Record<ChartTab, ChartReadingGuide>>
   lap: {
     label: "ラップタイム",
     text: "ラップタイムは小さいほど速い値で、グラフでは下にあるほど速い状態です。注目選手の線は強調して表示します。",
+  },
+  "lap-rank": {
+    label: "ラップ順位",
+    text: "各周回で有効な実測ラップタイムがあるレース全員を速い順に順位付けし、表示中の選手の全体順位を示します。同タイムは同順位となり、次の順位は飛びます。順位が小さいほど上位で、欠損した周回の順位は表示しません。",
   },
 };
 

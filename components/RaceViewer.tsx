@@ -2,18 +2,22 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useRaceData } from "@/hooks/useRaceData";
 import {
-  DATA_BASE_URL,
-  describeDataLoadError,
-} from "@/lib/dataSource";
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { useRaceData } from "@/hooks/useRaceData";
+import { DATA_BASE_URL, describeDataLoadError } from "@/lib/dataSource";
 import {
   MAX_ALL_COMPARISON_RIDERS,
   MAX_PINNED_FIXED_RIDERS,
   useComparisonRiders,
 } from "@/hooks/useComparisonRiders";
 import {
+  createRaceAnalysis,
   getRaceLapNumbers,
   getRaceStory,
   getRiderById,
@@ -60,11 +64,21 @@ import { LapSummaryCard } from "@/components/LapSummaryCard";
 import { LapDetailDisclosure } from "@/components/LapDetailDisclosure";
 import { ChartTabs } from "@/components/ChartTabs";
 import { Disclosure } from "@/components/Disclosure";
-import { getResultsDisclosureLabel } from "@/lib/supportingPresentation";
+import {
+  getRaceAnalysisAdjustmentMessage,
+  getResultsDisclosureLabel,
+} from "@/lib/supportingPresentation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface RaceViewerProps {
   meet: MeetEntry;
@@ -72,15 +86,22 @@ interface RaceViewerProps {
 
 const ANALYSIS_REGION_ID = "race-analysis";
 
-function isCurrentVisibleFocusTarget(element: Element | null): element is HTMLElement {
+function isCurrentVisibleFocusTarget(
+  element: Element | null,
+): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected) return false;
   if (
-    element.matches(":disabled, [aria-disabled=\"true\"]") ||
+    element.matches(':disabled, [aria-disabled="true"]') ||
     element.closest("fieldset:disabled") ||
-    element.closest("[hidden], [aria-hidden=\"true\"]")
-  ) return false;
+    element.closest('[hidden], [aria-hidden="true"]')
+  )
+    return false;
   const style = window.getComputedStyle(element);
-  if (style.display === "none" || style.visibility === "hidden" || element.getClientRects().length === 0) {
+  if (
+    style.display === "none" ||
+    style.visibility === "hidden" ||
+    element.getClientRects().length === 0
+  ) {
     return false;
   }
 
@@ -91,7 +112,8 @@ function isCurrentVisibleFocusTarget(element: Element | null): element is HTMLEl
     return element.getAttribute("aria-pressed") === "true";
   }
 
-  if (element.matches("[data-race-category-trigger], #category-select")) return true;
+  if (element.matches("[data-race-category-trigger], #category-select"))
+    return true;
 
   return Boolean(
     element.closest(`#${ANALYSIS_REGION_ID}`) &&
@@ -155,10 +177,15 @@ interface RaceViewState {
   pinnedLapNumber: number | null;
 }
 
-function resolveCategoryId(categories: MeetEntry["categories"], requestedId: string): string {
-  return categories.find((category) => category.raceId === requestedId)?.raceId
-    ?? categories[0]?.raceId
-    ?? "";
+function resolveCategoryId(
+  categories: MeetEntry["categories"],
+  requestedId: string,
+): string {
+  return (
+    categories.find((category) => category.raceId === requestedId)?.raceId ??
+    categories[0]?.raceId ??
+    ""
+  );
 }
 
 function viewStateFromUrl(
@@ -194,7 +221,10 @@ export function getRaceListHref(
   meet: MeetEntry,
 ): string {
   const returnContext = getReturnContext(urlState, meet);
-  const returnContextQuery = serializeHomeUrlState({ ...returnContext, unknownParams: [] });
+  const returnContextQuery = serializeHomeUrlState({
+    ...returnContext,
+    unknownParams: [],
+  });
   return returnContextQuery ? `/?${returnContextQuery}` : "/";
 }
 
@@ -210,8 +240,13 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     [meet.categories],
   );
   const resolvedCategoryId = resolveCategoryId(categories, urlState.category);
-  const selectedCategory = categories.find((category) => category.raceId === resolvedCategoryId) ?? categories[0];
-  const urlViewState = useMemo(() => viewStateFromUrl(urlState, resolvedCategoryId), [resolvedCategoryId, urlState]);
+  const selectedCategory =
+    categories.find((category) => category.raceId === resolvedCategoryId) ??
+    categories[0];
+  const urlViewState = useMemo(
+    () => viewStateFromUrl(urlState, resolvedCategoryId),
+    [resolvedCategoryId, urlState],
+  );
   const [hoverState, setHoverState] = useState<{
     queryString: string;
     raceId: string;
@@ -239,46 +274,69 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   const wasAnalyzingRef = useRef(urlViewState.selfRiderId !== null);
 
   const { race, isLoading, error, retry } = useRaceData(
-    selectedCategory ? `${DATA_BASE_URL}/data/race-${selectedCategory.raceId}.json` : undefined,
+    selectedCategory
+      ? `${DATA_BASE_URL}/data/race-${selectedCategory.raceId}.json`
+      : undefined,
   );
+  const raceAnalysis = useMemo(
+    () => (race ? createRaceAnalysis(race) : null),
+    [race],
+  );
+  const analysisRace = raceAnalysis?.race ?? race;
 
   const validRiders = useMemo(
-    () => race?.riders.filter((rider) => rider.dataQuality === "ok") ?? [],
-    [race],
+    () =>
+      analysisRace?.riders.filter((rider) => rider.dataQuality === "ok") ?? [],
+    [analysisRace],
   );
   const graphableRiders = useMemo(
     () => validRiders.filter((rider) => getValidCheckpoints(rider).length > 0),
     [validRiders],
   );
   const normalizedUrlState = useMemo(() => {
-    if (!race || isLoading || error) return null;
+    if (!race || !analysisRace || isLoading || error) return null;
     return normalizeRaceUrlState(urlState, {
       categories,
       riders: race.riders,
       graphableRiderIds: graphableRiders.map((rider) => rider.riderId),
-      lapNumbers: getRaceLapNumbers(race),
+      lapNumbers: getRaceLapNumbers(analysisRace),
     });
-  }, [categories, error, graphableRiders, isLoading, race, urlState]);
-  const loadedViewState = normalizedUrlState && race
-    ? {
-        ...viewStateFromUrl(
-          normalizedUrlState,
-          normalizedUrlState.selectedCategoryId ?? resolvedCategoryId,
-        ),
-        activeLapNumber: normalizedUrlState.lap ?? getRaceLapNumbers(race)[0] ?? null,
-        pinnedLapNumber: normalizedUrlState.lap,
-      }
-    : null;
+  }, [
+    analysisRace,
+    categories,
+    error,
+    graphableRiders,
+    isLoading,
+    race,
+    urlState,
+  ]);
+  const loadedViewState =
+    normalizedUrlState && race && analysisRace
+      ? {
+          ...viewStateFromUrl(
+            normalizedUrlState,
+            normalizedUrlState.selectedCategoryId ?? resolvedCategoryId,
+          ),
+          activeLapNumber:
+            normalizedUrlState.lap ??
+            getRaceLapNumbers(analysisRace)[0] ??
+            null,
+          pinnedLapNumber: normalizedUrlState.lap,
+        }
+      : null;
   const durableViewState = loadedViewState ?? urlViewState;
   const hoveredLapNumber =
-    hoverState?.queryString === queryString && hoverState.raceId === race?.raceId
+    hoverState?.queryString === queryString &&
+    hoverState.raceId === race?.raceId
       ? hoverState.lapNumber
       : null;
   const currentViewState = {
     ...durableViewState,
     activeLapNumber:
       durableViewState.pinnedLapNumber ??
-      (race && hoveredLapNumber !== null && getRaceLapNumbers(race).includes(hoveredLapNumber)
+      (analysisRace &&
+      hoveredLapNumber !== null &&
+      getRaceLapNumbers(analysisRace).includes(hoveredLapNumber)
         ? hoveredLapNumber
         : durableViewState.activeLapNumber),
   };
@@ -286,12 +344,16 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   useEffect(() => {
     if (!selectedCategory || (race && !isLoading && !error)) return;
 
-    const canonicalCategory = selectedCategory.raceId === categories[0]?.raceId
-      ? ""
-      : selectedCategory.raceId;
+    const canonicalCategory =
+      selectedCategory.raceId === categories[0]?.raceId
+        ? ""
+        : selectedCategory.raceId;
     if (urlState.category === canonicalCategory) return;
 
-    const canonicalQuery = updateRaceCategoryQuery(searchParams, canonicalCategory);
+    const canonicalQuery = updateRaceCategoryQuery(
+      searchParams,
+      canonicalCategory,
+    );
     if (canonicalQuery !== queryString) {
       isCanonicalizationRef.current = true;
       pendingCanonicalQueryRef.current = canonicalQuery;
@@ -300,7 +362,18 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         { scroll: false },
       );
     }
-  }, [categories, error, isLoading, pathname, queryString, race, router, searchParams, selectedCategory, urlState.category]);
+  }, [
+    categories,
+    error,
+    isLoading,
+    pathname,
+    queryString,
+    race,
+    router,
+    searchParams,
+    selectedCategory,
+    urlState.category,
+  ]);
 
   useEffect(() => {
     if (!normalizedUrlState || !race) return;
@@ -338,20 +411,37 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     });
     if (canonicalQuery !== queryString) return;
 
-    const defaultRider = getFirstGraphableRider(race.riders);
+    const defaultRider = getFirstGraphableRider(
+      analysisRace?.riders ?? race.riders,
+    );
     if (!defaultRider) return;
 
-    const nextQuery = updateRaceUrlQuery(searchParams, { rider: defaultRider.riderId });
-    if (nextQuery === queryString || defaultRiderSourceQueryRef.current === queryString) return;
+    const nextQuery = updateRaceUrlQuery(searchParams, {
+      rider: defaultRider.riderId,
+    });
+    if (
+      nextQuery === queryString ||
+      defaultRiderSourceQueryRef.current === queryString
+    )
+      return;
 
     defaultRiderSourceQueryRef.current = queryString;
     isCanonicalizationRef.current = true;
     pendingCanonicalQueryRef.current = nextQuery;
-    void router.replace(
-      nextQuery ? `${pathname}?${nextQuery}` : pathname,
-      { scroll: false },
-    );
-  }, [meet, normalizedUrlState, pathname, queryString, race, router, searchParams, urlState]);
+    void router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
+      scroll: false,
+    });
+  }, [
+    analysisRace,
+    meet,
+    normalizedUrlState,
+    pathname,
+    queryString,
+    race,
+    router,
+    searchParams,
+    urlState,
+  ]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -366,7 +456,8 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     const queryChanged = previousNavigation.queryString !== queryString;
     const isProgrammaticNavigation = isProgrammaticNavigationRef.current;
     const isCanonicalization = isCanonicalizationRef.current;
-    const isCanonicalizationResult = pendingCanonicalQueryRef.current === queryString;
+    const isCanonicalizationResult =
+      pendingCanonicalQueryRef.current === queryString;
     const resultsSelectionDecision = getResultsSelectionNavigationDecision({
       pendingRiderId: resultsSelectionNavigationRef.current,
       currentUrlRiderId: urlState.rider || null,
@@ -376,18 +467,27 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     if (resultsSelectionDecision.shouldClearPending) {
       resultsSelectionNavigationRef.current = null;
     }
-    const hasPendingResultsSelection = resultsSelectionDecision.canConsumePending;
-    if (isProgrammaticNavigation || isCanonicalization || isCanonicalizationResult) {
+    const hasPendingResultsSelection =
+      resultsSelectionDecision.canConsumePending;
+    if (
+      isProgrammaticNavigation ||
+      isCanonicalization ||
+      isCanonicalizationResult
+    ) {
       isProgrammaticNavigationRef.current = false;
       isCanonicalizationRef.current = false;
       if (isCanonicalizationResult) pendingCanonicalQueryRef.current = null;
       isPopstateRef.current = false;
       if (!hasPendingResultsSelection) {
-        previousNavigationRef.current = { categoryId: resolvedCategoryId, queryString };
+        previousNavigationRef.current = {
+          categoryId: resolvedCategoryId,
+          queryString,
+        };
         return;
       }
     }
-    if (!hasPendingResultsSelection && !isPopstateRef.current && !queryChanged) return;
+    if (!hasPendingResultsSelection && !isPopstateRef.current && !queryChanged)
+      return;
     if (!race || isLoading || error || !normalizedUrlState) return;
 
     const context = getReturnContext(urlState, meet);
@@ -398,7 +498,10 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     });
     if (canonicalQuery !== queryString) {
       isPopstateRef.current = false;
-      previousNavigationRef.current = { categoryId: resolvedCategoryId, queryString };
+      previousNavigationRef.current = {
+        categoryId: resolvedCategoryId,
+        queryString,
+      };
       return;
     }
 
@@ -414,15 +517,29 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         focusCurrentAnalysisControl();
         resultsSelectionNavigationRef.current = null;
       } else if (previousNavigation.categoryId !== resolvedCategoryId) {
-        document.querySelector<HTMLElement>("[data-race-category-trigger]")?.focus({ preventScroll: true });
+        document
+          .querySelector<HTMLElement>("[data-race-category-trigger]")
+          ?.focus({ preventScroll: true });
       } else if (!isCurrentVisibleFocusTarget(document.activeElement)) {
         focusCurrentAnalysisControl();
       }
       isPopstateRef.current = false;
-      previousNavigationRef.current = { categoryId: resolvedCategoryId, queryString };
+      previousNavigationRef.current = {
+        categoryId: resolvedCategoryId,
+        queryString,
+      };
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [error, isLoading, meet, normalizedUrlState, queryString, race, resolvedCategoryId, urlState]);
+  }, [
+    error,
+    isLoading,
+    meet,
+    normalizedUrlState,
+    queryString,
+    race,
+    resolvedCategoryId,
+    urlState,
+  ]);
 
   const selfRiderId = currentViewState.selfRiderId;
   const pinnedRiderIds = currentViewState.pinnedRiderIds;
@@ -436,13 +553,15 @@ export function RaceViewer({ meet }: RaceViewerProps) {
 
   useEffect(() => {
     const isAnalyzing = selfRiderId !== null;
-    if (getSupportingDisclosureLifecycleDecision({
-      isLoading,
-      hasError: Boolean(error),
-      hasRace: race !== null,
-      isAnalyzing,
-      wasAnalyzing: wasAnalyzingRef.current,
-    }) === "reset") {
+    if (
+      getSupportingDisclosureLifecycleDecision({
+        isLoading,
+        hasError: Boolean(error),
+        hasRace: race !== null,
+        isAnalyzing,
+        wasAnalyzing: wasAnalyzingRef.current,
+      }) === "reset"
+    ) {
       setDesktopResultsOpen(false);
       setMobileResultsOpen(false);
       setLapDetailOpen(false);
@@ -450,7 +569,10 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     wasAnalyzingRef.current = isAnalyzing;
   }, [error, isLoading, race, selfRiderId]);
 
-  function pushRaceUrl(patch: UrlStatePatch, action: RaceNavigationAction): boolean {
+  function pushRaceUrl(
+    patch: UrlStatePatch,
+    action: RaceNavigationAction,
+  ): boolean {
     const context = getReturnContext(urlState, meet);
     const currentQuery = searchParams.toString();
     const nextQuery = updateRaceUrlQuery(searchParams, {
@@ -469,7 +591,9 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   }
 
   function selectPrimaryRider(riderId: string) {
-    const nextPinnedRiderIds = pinnedRiderIds.filter((pinnedId) => pinnedId !== riderId);
+    const nextPinnedRiderIds = pinnedRiderIds.filter(
+      (pinnedId) => pinnedId !== riderId,
+    );
     pushRaceUrl({ rider: riderId, fixed: nextPinnedRiderIds }, "rider");
   }
 
@@ -505,32 +629,40 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       riderId === selfRiderId ||
       pinnedRiderIds.includes(riderId) ||
       pinnedRiderIds.length >= MAX_PINNED_FIXED_RIDERS
-    ) return;
+    )
+      return;
     const nextPinnedRiderIds = [...pinnedRiderIds, riderId];
     pushRaceUrl({ fixed: nextPinnedRiderIds }, "comparison");
   }
 
   function removePinnedRider(riderId: string) {
-    const nextPinnedRiderIds = pinnedRiderIds.filter((pinnedId) => pinnedId !== riderId);
+    const nextPinnedRiderIds = pinnedRiderIds.filter(
+      (pinnedId) => pinnedId !== riderId,
+    );
     pushRaceUrl({ fixed: nextPinnedRiderIds }, "comparison");
   }
 
   function changeCategory(value: string) {
     const nextCategoryId = resolveCategoryId(categories, value);
     if (!nextCategoryId) return;
-    const didNavigate = pushRaceUrl({
-      category: nextCategoryId === categories[0]?.raceId ? "" : nextCategoryId,
-      rider: "",
-      compare: 2,
-      fixed: [],
-      tab: "rank",
-      lap: null,
-    }, "category");
+    const didNavigate = pushRaceUrl(
+      {
+        category:
+          nextCategoryId === categories[0]?.raceId ? "" : nextCategoryId,
+        rider: "",
+        compare: 2,
+        fixed: [],
+        tab: "rank",
+        lap: null,
+      },
+      "category",
+    );
     if (didNavigate) defaultRiderProvenanceRef.current = "category-reset";
   }
 
   function changeComparisonMode(mode: ComparisonMode) {
-    if (mode === "all" && graphableRiders.length > MAX_ALL_COMPARISON_RIDERS) return;
+    if (mode === "all" && graphableRiders.length > MAX_ALL_COMPARISON_RIDERS)
+      return;
     const nextPinnedRiderIds = mode === "pinned" ? pinnedRiderIds : [];
     pushRaceUrl({ compare: mode, fixed: nextPinnedRiderIds }, "comparison");
   }
@@ -540,8 +672,12 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   }
 
   function hoverLap(lapNumber: number) {
-    if (currentViewState.pinnedLapNumber === null && race && getRaceLapNumbers(race).includes(lapNumber)) {
-      setHoverState({ queryString, raceId: race.raceId, lapNumber });
+    if (
+      currentViewState.pinnedLapNumber === null &&
+      analysisRace &&
+      getRaceLapNumbers(analysisRace).includes(lapNumber)
+    ) {
+      setHoverState({ queryString, raceId: analysisRace.raceId, lapNumber });
     }
   }
 
@@ -556,10 +692,22 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   const listHref = getRaceListHref(urlState, meet);
 
   if (!selectedCategory) {
-    return <Alert variant="destructive"><AlertTitle>カテゴリーがありません</AlertTitle><AlertDescription>この大会にはカテゴリー情報がありません。</AlertDescription></Alert>;
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>カテゴリーがありません</AlertTitle>
+        <AlertDescription>
+          この大会にはカテゴリー情報がありません。
+        </AlertDescription>
+      </Alert>
+    );
   }
 
-  if (isLoading && !error) return <div className="p-4 text-center text-muted-foreground" role="status">リザルトを読み込み中…</div>;
+  if (isLoading && !error)
+    return (
+      <div className="p-4 text-center text-muted-foreground" role="status">
+        リザルトを読み込み中…
+      </div>
+    );
   if (error || !race) {
     return (
       <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6">
@@ -599,22 +747,36 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     );
   }
 
-  const selfRider = selfRiderId ? getRiderById(race, selfRiderId) : undefined;
+  const normalizedRace = analysisRace ?? race;
+  const selfRider = selfRiderId
+    ? getRiderById(normalizedRace, selfRiderId)
+    : undefined;
   const hasValidData = selfRider?.dataQuality === "ok";
   const hasLapData = selfRider
     ? getValidCheckpoints(selfRider).length > 0
     : false;
-  const summary = selfRiderId && hasValidData && hasLapData
-    ? getRiderSummary(race, selfRiderId)
+  const summary =
+    selfRiderId && hasValidData && hasLapData
+      ? getRiderSummary(normalizedRace, selfRiderId)
+      : null;
+  const lapTimeAdjustmentMessage = selfRider
+    ? getRaceAnalysisAdjustmentMessage(raceAnalysis?.correctedRiderIds ?? [], [
+        ...normalizedRace.riders,
+      ])
     : null;
-  const raceStory = selfRiderId && hasValidData && hasLapData
-    ? getRaceStory(race, selfRiderId)
-    : null;
-  const fixedRiders = comparisonMode === "pinned"
-    ? comparisonRiders.filter((rider) => rider.riderId !== selfRider?.riderId)
-    : [];
+  const raceStory =
+    selfRiderId && hasValidData && hasLapData
+      ? getRaceStory(normalizedRace, selfRiderId)
+      : null;
+  const fixedRiders =
+    comparisonMode === "pinned"
+      ? comparisonRiders.filter((rider) => rider.riderId !== selfRider?.riderId)
+      : [];
   const isAnalysisState = selfRiderId !== null;
-  const resultsPresentation = classifyResultsPresentation(isDesktop, isAnalysisState);
+  const resultsPresentation = classifyResultsPresentation(
+    isDesktop,
+    isAnalysisState,
+  );
 
   const resultsTable = (
     <RaceResultsTable
@@ -625,43 +787,66 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     />
   );
 
-  const analysisChart = summary && selfRider ? (
-    <div>
-      <ChartTabs
-        race={race}
-        selfRider={selfRider}
-        comparisonRiders={comparisonRiders}
-        fixedRiderIds={comparisonMode === "pinned" ? pinnedRiderIds : []}
-        isAllMode={comparisonMode === "all"}
-        activeTab={currentViewState.activeTab}
-        activeLapNumber={currentViewState.activeLapNumber}
-        pinnedLapNumber={currentViewState.pinnedLapNumber}
-        onTabChange={changeTab}
-        onLapHover={hoverLap}
-        onLapSelect={selectLap}
-        onLapChange={selectLap}
-        onClearPin={clearLap}
-      />
-    </div>
-  ) : null;
+  const analysisChart =
+    summary && selfRider ? (
+      <div>
+        <ChartTabs
+          race={normalizedRace}
+          sourceRace={race}
+          selfRider={selfRider}
+          comparisonRiders={comparisonRiders}
+          fixedRiderIds={comparisonMode === "pinned" ? pinnedRiderIds : []}
+          isAllMode={comparisonMode === "all"}
+          activeTab={currentViewState.activeTab}
+          activeLapNumber={currentViewState.activeLapNumber}
+          pinnedLapNumber={currentViewState.pinnedLapNumber}
+          onTabChange={changeTab}
+          onLapHover={hoverLap}
+          onLapSelect={selectLap}
+          onLapChange={selectLap}
+          onClearPin={clearLap}
+        />
+      </div>
+    ) : null;
 
-  const analysisLapDetail = summary && selfRider ? (
-    <LapDetailDisclosure
-      primaryRider={selfRider}
-      fixedRiders={fixedRiders}
-      open={lapDetailOpen}
-      onOpenChange={setLapDetailOpen}
-    />
-  ) : null;
+  const analysisLapDetail =
+    summary && selfRider ? (
+      <LapDetailDisclosure
+        primaryRider={selfRider}
+        fixedRiders={fixedRiders}
+        correctedRiderIds={raceAnalysis?.correctedRiderIds ?? []}
+        open={lapDetailOpen}
+        onOpenChange={setLapDetailOpen}
+      />
+    ) : null;
 
   const analysisMain = (
     <div data-analysis-content className="flex min-w-0 flex-col gap-4">
       {selfRider && !hasValidData ? (
-        <Alert><AlertTitle>グラフを表示できません</AlertTitle><AlertDescription>この選手の周回データには異常があります。</AlertDescription></Alert>
+        <Alert>
+          <AlertTitle>グラフを表示できません</AlertTitle>
+          <AlertDescription>
+            この選手の周回データには異常があります。
+          </AlertDescription>
+        </Alert>
       ) : selfRider && !hasLapData ? (
-        <Alert><AlertTitle>周回データがありません</AlertTitle><AlertDescription>この選手にはグラフ表示に必要な周回データがありません。</AlertDescription></Alert>
+        <Alert>
+          <AlertTitle>周回データがありません</AlertTitle>
+          <AlertDescription>
+            この選手にはグラフ表示に必要な周回データがありません。
+          </AlertDescription>
+        </Alert>
       ) : summary && selfRider ? (
         <>
+          {lapTimeAdjustmentMessage ? (
+            <p
+              role="note"
+              data-irregular-lap-time-adjustment
+              className="min-w-0 break-words rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-foreground"
+            >
+              {lapTimeAdjustmentMessage}
+            </p>
+          ) : null}
           <div data-analysis-chart-stage className="min-w-0">
             {analysisChart}
           </div>
@@ -670,44 +855,52 @@ export function RaceViewer({ meet }: RaceViewerProps) {
             <LapSummaryCard
               primaryRider={selfRider}
               fixedRiders={fixedRiders}
+              correctedRiderIds={raceAnalysis?.correctedRiderIds ?? []}
             />
           </div>
           {analysisLapDetail}
         </>
       ) : (
-        <Alert><AlertTitle>注目選手を選択してください</AlertTitle><AlertDescription>注目選手を選ぶと周回データを比較できます。</AlertDescription></Alert>
+        <Alert>
+          <AlertTitle>注目選手を選択してください</AlertTitle>
+          <AlertDescription>
+            注目選手を選ぶと周回データを比較できます。
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );
 
-  const analysisControlDeck = isAnalysisState && selfRider ? (
-    <AnalysisControlDeck
-      riders={race.riders}
-      graphableRiders={graphableRiders}
-      categoryName={race.category}
-      selectedRiderId={selfRiderId}
-      comparisonRiders={comparisonRiders}
-      comparisonMode={comparisonMode}
-      displayedCount={comparisonRiders.length}
-      pinnedCount={pinnedRiderIds.length}
-      pinnedRiderIds={pinnedRiderIds}
-      closeKey={queryString}
-      isDesktop={isDesktop}
-      onSelectRider={selectPrimaryRider}
-      onChangeComparisonMode={changeComparisonMode}
-      onAddPinnedRider={addPinnedRider}
-      onRemovePinnedRider={removePinnedRider}
-    />
-  ) : null;
+  const analysisControlDeck =
+    isAnalysisState && selfRider ? (
+      <AnalysisControlDeck
+        riders={race.riders}
+        graphableRiders={graphableRiders}
+        categoryName={race.category}
+        selectedRiderId={selfRiderId}
+        comparisonRiders={comparisonRiders}
+        comparisonMode={comparisonMode}
+        displayedCount={comparisonRiders.length}
+        pinnedCount={pinnedRiderIds.length}
+        pinnedRiderIds={pinnedRiderIds}
+        closeKey={queryString}
+        isDesktop={isDesktop}
+        onSelectRider={selectPrimaryRider}
+        onChangeComparisonMode={changeComparisonMode}
+        onAddPinnedRider={addPinnedRider}
+        onRemovePinnedRider={removePinnedRider}
+      />
+    ) : null;
 
-  const browseRiderSelector = !isAnalysisState || !selfRider ? (
-    <RiderSelector
-      riders={race.riders}
-      categoryName={race.category}
-      selectedRiderId={selfRiderId}
-      onSelect={selectPrimaryRider}
-    />
-  ) : null;
+  const browseRiderSelector =
+    !isAnalysisState || !selfRider ? (
+      <RiderSelector
+        riders={race.riders}
+        categoryName={race.category}
+        selectedRiderId={selfRiderId}
+        onSelect={selectPrimaryRider}
+      />
+    ) : null;
 
   const activeDesktopResultsDisclosure = isAnalysisState ? (
     <Disclosure
@@ -744,10 +937,12 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         race={race}
         listHref={listHref}
         meetName={meet.meetName}
-        categorySelector={(
+        categorySelector={
           <Field className="gap-1">
             <div className="flex min-w-0 items-center gap-3">
-              <FieldLabel htmlFor="category-select" className="shrink-0">カテゴリー</FieldLabel>
+              <FieldLabel htmlFor="category-select" className="shrink-0">
+                カテゴリー
+              </FieldLabel>
               <Select
                 items={categories.map((category) => ({
                   label: category.name || category.raceId,
@@ -766,56 +961,79 @@ export function RaceViewer({ meet }: RaceViewerProps) {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {categories.map((category) => <SelectItem key={category.raceId} value={category.raceId}>{category.name || category.raceId}</SelectItem>)}
+                    {categories.map((category) => (
+                      <SelectItem key={category.raceId} value={category.raceId}>
+                        {category.name || category.raceId}
+                      </SelectItem>
+                    ))}
                   </SelectGroup>
                 </SelectContent>
               </Select>
             </div>
-            <FieldDescription id="category-select-description" className="sr-only pl-0 text-xs sm:not-sr-only">この大会のカテゴリーを選択します。</FieldDescription>
+            <FieldDescription
+              id="category-select-description"
+              className="sr-only pl-0 text-xs sm:not-sr-only"
+            >
+              この大会のカテゴリーを選択します。
+            </FieldDescription>
           </Field>
-        )}
-        resultsAction={isAnalysisState ? (
-          <Button
-            type="button"
-            variant="outline"
-            aria-controls={isDesktop ? "active-results-disclosure-desktop" : "active-results-disclosure-mobile"}
-            aria-expanded={isDesktop ? desktopResultsOpen : mobileResultsOpen}
-            onClick={openResultsDisclosure}
-            className="min-h-11"
-          >
-            {getResultsDisclosureLabel(race.riders.length)}
-          </Button>
-        ) : undefined}
+        }
+        resultsAction={
+          isAnalysisState ? (
+            <Button
+              type="button"
+              variant="outline"
+              aria-controls={
+                isDesktop
+                  ? "active-results-disclosure-desktop"
+                  : "active-results-disclosure-mobile"
+              }
+              aria-expanded={isDesktop ? desktopResultsOpen : mobileResultsOpen}
+              onClick={openResultsDisclosure}
+              className="min-h-11"
+            >
+              {getResultsDisclosureLabel(race.riders.length)}
+            </Button>
+          ) : undefined
+        }
       />
       {resultsPresentation === "full" ? resultsTable : null}
 
       {race.riders.length > 0 ? (
-      <div className="flex min-w-0 flex-col gap-4">
-        <section
-          id={ANALYSIS_REGION_ID}
-          data-race-analysis-region
-          tabIndex={-1}
-          aria-labelledby="race-analysis-heading"
-          className="scroll-mt-56 flex flex-col gap-3 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:scroll-mt-40 lg:scroll-mt-32"
-        >
-          <h2 id="race-analysis-heading" tabIndex={-1} className="sr-only lg:col-span-2">
-            周回分析
-          </h2>
-          {isAnalysisState && selfRider ? (
-            <>
-              {analysisControlDeck}
-              {analysisMain}
-            </>
-          ) : (
-            <>
-              {browseRiderSelector}
-              {analysisMain}
-            </>
-          )}
-        </section>
-        {resultsPresentation === "desktop-disclosure" ? activeDesktopResultsDisclosure : null}
-        {resultsPresentation === "mobile-disclosure" ? activeMobileResultsDisclosure : null}
-      </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <section
+            id={ANALYSIS_REGION_ID}
+            data-race-analysis-region
+            tabIndex={-1}
+            aria-labelledby="race-analysis-heading"
+            className="scroll-mt-56 flex flex-col gap-3 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:scroll-mt-40 lg:scroll-mt-32"
+          >
+            <h2
+              id="race-analysis-heading"
+              tabIndex={-1}
+              className="sr-only lg:col-span-2"
+            >
+              周回分析
+            </h2>
+            {isAnalysisState && selfRider ? (
+              <>
+                {analysisControlDeck}
+                {analysisMain}
+              </>
+            ) : (
+              <>
+                {browseRiderSelector}
+                {analysisMain}
+              </>
+            )}
+          </section>
+          {resultsPresentation === "desktop-disclosure"
+            ? activeDesktopResultsDisclosure
+            : null}
+          {resultsPresentation === "mobile-disclosure"
+            ? activeMobileResultsDisclosure
+            : null}
+        </div>
       ) : null}
     </main>
   );

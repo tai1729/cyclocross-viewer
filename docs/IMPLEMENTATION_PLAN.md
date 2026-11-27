@@ -1,3 +1,399 @@
+# SEO-RESULT-1 — search discovery and official result links
+
+Status: COMPLETE — approved bounded viewer change implemented, verified,
+independently reviewed, and deployed to Production
+
+## Task graph
+
+1. **SEO-RESULT-1-DESIGN — product source and audit — COMPLETE**
+   - Record the approved SEO and official-source-link semantics in the four
+     standard documents without replacing existing uncommitted history.
+2. **SEO-RESULT-1-METADATA — crawlable page content — COMPLETE**
+   - Keep the home route server rendered for static descriptive content and
+     move its existing interactive data flow into a client component.
+   - Add root and meet-specific metadata, plus a sitemap and robots response.
+3. **SEO-RESULT-1-SOURCE-LINK — selected category source — COMPLETE**
+   - Build a safe official AJOCC result URL from the active race's numeric ID.
+   - Add an accessible, mobile-visible `公式リザルト` link beside the existing
+     GitHub JSON link and retain the existing non-official analysis note.
+4. **SEO-RESULT-1-TESTS — regression coverage — COMPLETE**
+   - Cover metadata text, route generation, sitemap entries, robots sitemap
+     reference, URL validation, selected-category link rendering, and mobile
+     visibility.
+5. **SEO-RESULT-1-VERIFY — integration and independent review — COMPLETE**
+   - Run `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, and
+     `git diff --check`; inspect rendered HTML and responsive behavior, then
+     obtain reviewer PASS.
+
+## Boundaries
+
+- Allowed product files: `app/layout.tsx`, `app/page.tsx`,
+  `app/race/[meetId]/page.tsx`, new home/sitemap/robots modules,
+  `components/HomeExperience.tsx`, `components/MeetSelector.tsx`,
+  `components/RaceHeader.tsx`, `lib/raceMetadata.ts`, `lib/seoMetadata.ts`,
+  `eslint.config.mjs` for generated-output exclusion, focused tests, and the
+  four standard product documents.
+- Do not edit the sibling collector, change JSON contracts, add dependencies,
+  alter race analysis, or remove/restore unrelated dirty files.
+
+## Verification record
+
+- `npm test`: PASS, 238 tests.
+- `npx tsc --noEmit`: PASS.
+- `npm run lint`: PASS; ESLint excludes generated `.vercel/**` output.
+- `npm run build`: PASS; `/`, `/robots.txt`, and `/sitemap.xml` generated.
+- `git diff --check`: PASS.
+- Production-build HTML inspection: the home title and descriptive `h1` are
+  present in the server-rendered document. The generated sitemap contains 221
+  URLs (home plus 220 current meets), and robots.txt points to that sitemap.
+- Browser smoke on a current meet: the selected `CK3` category links to the
+  official AJOCC page for race ID `28754`; selecting `CK2` updates the link to
+  race ID `28748`. At 320px and 390px viewports, the link remains visible with
+  a 44px target and the document has no horizontal overflow.
+- Independent reviewer: PASS.
+- Production deployment: PASS. Vercel deployment `dpl_vBNmgVLf6JftxrgoAADDyFKhzJHc`
+  is `READY` on the Production target and serves
+  `https://ajocc-laptime-viewer.vercel.app/` (also aliased to
+  `cyclocross-viewer.vercel.app` and `ajocc-laptime-viewer-tai1729.vercel.app`).
+  It was created from a local CLI upload; Vercel records `main` at
+  `34e8628dff89955f0a7919a08d409a0ff32748ff` as its Git metadata.
+- Production smoke: PASS. The home serves its expected title and descriptive
+  `h1`; a current meet route serves its data-derived title, description, and
+  canonical URL; `sitemap.xml` contains 221 URLs and `robots.txt` points to it.
+  In the live race page, CK3 links to official race `28754`, and selecting CK2
+  updates the link to race `28748`; both use a new tab with safe external-link
+  attributes. Vercel reported no Production error logs for the preceding hour,
+  and no log drains are configured.
+- `.vercelignore` excludes local agent state, documentation, tests, and output
+  artifacts from Vercel uploads.
+
+---
+
+# LAP-RANK-1 — per-lap lap-time ranking chart
+
+Status: COMPLETE — full-race lap-time ranking implemented, verified, independently reviewed, and deployed to Production
+
+## Task graph
+
+1. **LAP-RANK-1-DATA — full-field measured-lap ranking — COMPLETE**
+   - Rank valid measured lap times per lap across the full race field, then
+     return ranks only for the displayed selected/comparison riders.
+   - Extend chart detail so the `lap-rank` metric reports that same rank and
+     never labels checkpoint rank as lap-time rank.
+   - Preserve sparse values, same-lap-only ranking, ties (`1, 1, 3`), and
+     source data.
+
+2. **LAP-RANK-1-CHART — chart tab, plot, and URL restore — COMPLETE**
+   - Add `lap-rank` to the existing chart-tab URL value and chart reading guide.
+   - Feed the full race roster into lap-rank calculations while retaining the
+     selected/comparison riders as the plotted series.
+   - Keep the integer reversed rank axis, step lines, selected-lap detail,
+     current comparison controls, and URL history behavior.
+
+3. **LAP-RANK-1-REGRESSION — observable behavior — COMPLETE**
+   - Prove that undisplayed race riders affect both chart and selected-lap
+     ranks, while remaining absent from chart lines and detail rows.
+   - Cover rank ordering, ties, missing/invalid laps, transformed analysis
+     values, tab semantics, and URL round-trip.
+   - Cover sparse/empty rendering and visible mobile labels.
+
+4. **LAP-RANK-1-VERIFY — integration and review — COMPLETE**
+   - Run focused tests, `npm test`, `npx tsc --noEmit`, `npm run lint`,
+     `npm run build`, and `git diff --check`.
+   - Smoke chart selection and URL restoration with representative data; check
+     1440px, 390px, and 320px widths for clipping or page overflow.
+
+- Independent review of the full-field correction: PASS.
+
+## LAP-RANK-1 full-race correction verification
+
+- `npm test`: PASS, 229 tests.
+- `npx tsc --noEmit`: PASS.
+- `npm run lint`: PASS.
+- `npm run build`: PASS.
+- `git diff --check`: PASS.
+- Production-build browser smoke: the guide says the ranking population is all
+  race riders. The sample chart plots only the selected/comparison riders, with
+  the Y axis extending to their full-field ranks. For lap 1 the selected rider
+  displays 1st and comparison riders display 4th and 5th; the other race
+  riders affect those ranks without appearing as chart lines or detail rows.
+- Independent reviewer: PASS.
+- The user requested Production deployment on 2026-11-08. Vercel reports the
+  deployment READY at `https://ajocc-laptime-viewer.vercel.app/`.
+
+## LAP-RANK-1 Production deployment (2026-11-08)
+
+- Vercel deployment: `dpl_2UV4khJtkFqn9mGF3m9D98718XLk`, target Production,
+  status READY. Aliases include `https://ajocc-laptime-viewer.vercel.app/`.
+- Vercel's remote Next.js 16.3.3 build completed successfully in about 21
+  seconds. The public race route returned HTTP 200.
+- Browser smoke on the deployed route selected `ラップ順位` and showed the
+  guide ranking valid measured laps across all race riders. For lap 1, the
+  selected rider displayed 1位 and the two comparison riders displayed 4位
+  and 5位. The chart key still contained only those three displayed riders.
+- The Production error-log query for the preceding hour returned no entries.
+- Deployment source was a temporary local snapshot based on HEAD
+  `34e8628` plus the working-tree changes. No Git commit or push was made, so
+  Vercel did not attach a Git commit SHA to this deployment.
+
+## LAP-RANK-1 initial comparison-group implementation record
+
+This record documents the initial implementation before the user's 2026-11-08
+clarification that lap-time ranks must use the full race field. Its checks do
+not verify the corrected ranking population.
+
+- `npm test`: PASS, 226 tests.
+- `npx tsc --noEmit`: PASS.
+- `npm run lint`: PASS.
+- `npm run build`: PASS.
+- `git diff --check`: PASS.
+- Production-build browser smoke: the `lap-rank` deep link restored the new
+  tab; switching to `順位` and back updated the URL and selected tab. The
+  selected-lap details showed lap-time ranks for the selected and comparison
+  riders. At 320px, 390px, and 1440px viewport widths, the page and all five
+  tab labels fit without horizontal page overflow. Browser console errors: 0.
+- Independent reviewer: PASS.
+- Scope: local implementation and verification only; no commit, push, or
+  deployment was requested or performed.
+
+## File boundary
+
+- Product code: `lib/dataTransform.ts`, `lib/urlState.ts`,
+  `lib/chartReadingGuide.ts`, `components/ChartTabs.tsx`,
+  `components/ChartDetailPanel.tsx`, and the new
+  `components/LapTimeRankChart.tsx`.
+- Tests: focused data-transform, chart, chart-tab/guide, and URL-state tests.
+- Documentation: `docs/DESIGN.md`, `docs/PRODUCT.md`,
+  `docs/IMPLEMENTATION_PLAN.md`, and `docs/SPEC_AUDIT.md`.
+- Do not modify the collector, source payloads, dependencies, routes, or
+  existing unrelated working-tree changes.
+
+# IRREGULAR-LAP-1 — race-agnostic automatic clear-outlier checkpoint correction
+
+Status: COMPLETE — automatic clear-outlier detection deployed to Production
+
+## Task graph
+
+1. **IRREGULAR-LAP-1-SPEC** — DONE. The user chose automatic detection and
+   correction for obvious outliers because manual judgment is limited.
+2. **IRREGULAR-LAP-1-DOCS** — DONE. Record conservative detection, alignment,
+   and fallback semantics before changing product code.
+3. **IRREGULAR-LAP-1-DETECTOR** — DONE. Derive a robust race-level
+   typical lap time; detect extreme durations; correct only a unique adjacent
+   lap alignment supported by cumulative time and the full rider sequence.
+   Remove a tiny duplicate-like checkpoint only when subsequent records
+   consistently align one lap earlier.
+4. **IRREGULAR-LAP-1-CONSUMERS** — DONE. Feed aligned checkpoints to
+   rank/gap/lap/pace charts, details, race-story analysis, and summaries while
+   preserving official results and source data.
+5. **IRREGULAR-LAP-1-VERIFY-DEPLOY** — DONE. Added regressions for the
+   corrected race, clear and ambiguous candidates, unaffected riders,
+   ordinary races, late-start records, and raw result rows; all required
+   checks and independent review passed, then Production and the public race
+   route were verified.
+
+## Boundaries
+
+- Allowed product files: `lib/dataTransform.ts`,
+  `lib/supportingPresentation.ts`, the existing chart/detail/summary components,
+  `components/RaceViewer.tsx`, and focused tests.
+- Update `docs/DESIGN.md`, `docs/PRODUCT.md`, `docs/IMPLEMENTATION_PLAN.md`, and
+  `docs/SPEC_AUDIT.md` without rewriting historical records.
+- Do not change the collector, public source data, routes, URL state, shared
+  data contracts, official final positions, or dependencies. Preserve the
+  existing LAP-CHART first-lap display adjustment in the production release.
+- Do not hard-code race/rider IDs as irregularity rules. Apply the detector to
+  all races and adjust only riders whose extreme lap interval has a unique,
+  monotonic, cumulative-time-supported mapping to an adjacent race lap. Leave
+  ambiguous candidates unchanged.
+- Recompute derived per-lap rank from cumulative time across the aligned field
+  only when that race has an automatic correction. Calculate gaps at aligned
+  matching laps. Do not mutate source records or official result rows.
+
+## Required verification
+
+- `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, and
+  `git diff --check` must pass.
+- Verify automatic correction for the target pattern, refusal to correct
+  ambiguous outliers, aligned ranks/gaps, unchanged raw records, official
+  positions, non-target riders, and ordinary races. Confirm the production
+  alias resolves to a deployment containing automatic correction and the
+  existing LAP-CHART first-lap display adjustment.
+
+Verification outcome: the deployment worktree passed 219 tests,
+`npx tsc --noEmit`, `npm run lint`, `npm run build`, and `git diff --check`;
+the integrated main worktree passed 220 tests and the same checks, and the
+independent reviewer returned PASS. The initial automatic-only deployment
+`dpl_Ecovo3CAgfgXuRtJLWELPWeU2Dn5` was superseded after its smoke check exposed
+that it omitted the existing LAP-CHART presentation. Final Production
+deployment `dpl_4H8Wam6AVPdd368XG6TXJSMfM1jF` is READY and aliased to
+`https://ajocc-laptime-viewer.vercel.app/`. On category race `28320`, the page
+names 麻生 裕也 and 谷田 映広 as automatically corrected; the rank chart keeps
+the selected leader in 1st while comparison riders remain behind, and the gap
+chart compares cumulative times on aligned laps. The results table still
+shows 麻生 in 2nd with `-1周`. The same deployment retains the first-lap chart
+adjustment: on `/race/CCS-256-003?category=27834`, the chart omits lap 1 with an
+explanation while the lap-1 detail remains `10:29`. The original lap-7 URL was
+restored after the smoke check.
+
+---
+
+# RESULT-AVAILABILITY-1 — collect results through two days after a race
+
+Status: IMPLEMENTED AND DEPLOYED — D+2 coverage active in Cloudflare Production
+
+## Task graph
+
+1. **RESULT-AVAILABILITY-1-SPEC** — DONE. Cover race day plus the following
+   two JST calendar dates, deduplicate overlapping windows, retain the hourly
+   Cron, and document that an open viewer page needs a reload.
+2. **RESULT-AVAILABILITY-1-WORKER** — DONE. Extend the date-window calculation
+   and test D+2 dispatch, D+3 skip, and overlap deduplication.
+3. **RESULT-AVAILABILITY-1-DOCS** — DONE. Record the behavior in the product,
+   design, implementation plan, and specification audit.
+4. **RESULT-AVAILABILITY-1-VERIFY-AND-DEPLOY** — DONE. All local checks passed;
+   the collector change is published, and Cloudflare Production shows the
+   deployed commit and existing hourly Cron configuration.
+
+## Boundaries
+
+- Collector changes are limited to
+  `infra/cloudflare-collector-trigger/src/logic.js`, its focused tests, and
+  the Worker README.
+- Viewer changes are limited to the four standard product documents. Do not
+  modify viewer product code or upstream data contracts.
+- Keep the existing hourly Cron expression and collector workflow unchanged;
+  do not change secrets, scraping behavior, or unrelated dirty viewer files.
+
+## Required verification
+
+- Worker: `npm test`.
+- Collector: `npm test`, `npm run typecheck`, and `git diff --check`.
+- Viewer: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, and
+  `git diff --check`.
+- Confirm D0/D+1/D+2 are covered, overlapping windows are unique, and the
+  once-hourly Cron configuration remains unchanged.
+
+## Completion evidence
+
+- Worker: `npm test` — PASS (13 tests); cases cover D0-D+2, overlapping
+  windows, dispatch on D+2, skip on D+3, and hourly slot deduplication.
+- Collector: `npm test` — PASS (63 tests); `npm run typecheck` — PASS;
+  `git diff --check` — PASS.
+- Viewer: `npm test` — PASS (211 tests); `npx tsc --noEmit` — PASS;
+  `npm run lint` — PASS; `npm run build` — PASS; `git diff --check` — PASS.
+- Production: commit `42194ece` is active at 100% as Worker version
+  `43ac6f03`; Cloudflare shows `0 * * * *` UTC and 24 invocations with 0
+  errors in the last 24 hours. The first post-deploy D+2 run was not yet
+  observed. Viewer source and data contracts were not changed.
+
+---
+
+---
+
+# CATEGORY-ORDER-1 — official race-category priority
+
+Status: IMPLEMENTED AND PUBLISHED — target meet metadata is ME1-first, all
+required local checks passed, and the production viewer was verified.
+
+## Task graph
+
+1. **CATEGORY-ORDER-1-COLLECTOR** — Assign stable official priority to known
+   category labels and preserve source-relative order for unknown labels.
+2. **CATEGORY-ORDER-1-DATA** — Regenerate current-season discovery metadata,
+   collect missing race JSON for refreshed current-season meets, and confirm
+   `MMJ-267-002` starts with `ME1` and all refreshed categories can load data.
+3. **CATEGORY-ORDER-1-DOCS** — Record the ordering/default behavior and the
+   existing stale-rider behavior when a category is omitted.
+4. **CATEGORY-ORDER-1-VERIFY** — Run collector and viewer checks, inspect the
+   generated diff, and review that existing unrelated work is preserved.
+
+## Boundaries
+
+- Collector changes are limited to category ordering in `scripts/discover.ts`
+  and focused discovery tests; generated discovery and target race artifacts
+  may change only through collector commands.
+- Viewer changes are documentation-only. `RaceViewer` continues to use the
+  collector's `order` field and its existing URL validation.
+- Preserve the existing uncommitted LAP-CHART work in the viewer and leave the
+  collector's schedule retry implementation untouched.
+- Publish the collector metadata and race JSON; do not include the unrelated
+  viewer LAP-CHART work in a Vercel code deployment.
+
+## Required verification
+
+- Collector: `npm test`, `npm run typecheck`, and `git diff --check`.
+- Viewer: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, and
+  `git diff --check`.
+- Confirm the target meet's generated order and `ME1` default.
+- Publish collector changes to `origin/main` and verify production category
+  default, option order, and explicit MM2+3 rider selection.
+
+## Completion evidence
+
+- Collector: `npm test` — PASS (63 tests); `npm run typecheck` — PASS;
+  `git diff --check` — PASS.
+- Discovery: `npm run discover -- --season 2026-27 --force` — PASS;
+  `MMJ-267-002` now has all 12 recognized categories in the approved order,
+  starting with race `28139` / `ME1`.
+- Target data: `npm run collect -- --meet MMJ-267-002` collected three
+  missing target race files (`28144`, `28145`, `28146`). Its inventory pass
+  exposed 21 missing race files in two other current-season meets refreshed by
+  discovery; `npm run collect -- --meet CXK-267-002 --meet MMJ-267-001`
+  collected those as well. The final inventory has zero failures, and all
+  category race files exist for all three refreshed meets. One unrelated
+  `CXK-267-001` missing-category discovery record was non-blocking.
+- Viewer: `npm test` — PASS (211 tests); `npx tsc --noEmit` — PASS;
+  `npm run lint` — PASS; `npm run build` — PASS; `git diff --check` — PASS.
+- Production: collector commit `bba1669` is on `origin/main`; remote `meets.json`
+  and target race JSON fetch successfully. The live viewer shows `ME1` first,
+  displays the official 12-class order, and retains 荒木 肇 when opened with
+  `category=28131`. No Vercel code deployment was required because the viewer
+  reads these collector files at runtime.
+
+---
+
+# LAP-CHART-1 — inflated first-lap lap-chart presentation
+
+Status: IMPLEMENTED — Production release included in IRREGULAR-LAP-1 final
+deployment and verified.
+
+## Task graph
+
+1. **LAP-CHART-1-DESIGN** — DONE. Resolve a race-wide, conservative signal
+   for start-section-inflated first laps and keep raw values unchanged.
+2. **LAP-CHART-1-TRANSFORM** — DONE. Add the pure presentation classifier and
+   regression tests for positive, normal, isolated-outlier, and sparse cases.
+3. **LAP-CHART-1-UI** — DONE. Omit only first-lap series values in
+   `LapTimeChart`, preserve the official lap axis and detail selection, and
+   show an explanatory note.
+4. **LAP-CHART-1-VERIFY** — DONE. Run the complete viewer test, typecheck,
+   lint, production build, diff check, and local target-race browser smoke.
+
+## Boundaries
+
+- Allowed product files: `lib/dataTransform.ts`, `components/ChartTabs.tsx`,
+  `components/LapTimeChart.tsx`, the focused transform/chart tests, and the
+  four standard product documents.
+- Do not change upstream JSON contracts, collector code, raw measurements,
+  route/query state, ranking/gap/pace formulas, lap-detail semantics, or
+  unrelated dirty files.
+
+## Required verification
+
+- `npm test` — PASS (209 tests).
+- `npx tsc --noEmit` — PASS.
+- `npm run lint` — PASS.
+- `npm run build` — PASS.
+- `git diff --check` — PASS.
+- Local target-race browser smoke — PASS: lap 1 is omitted from the chart
+  series with an explanation, while lap-1 detail still shows `10:29`.
+- Production smoke — PASS on final deployment
+  `dpl_4H8Wam6AVPdd368XG6TXJSMfM1jF`: lap-1 chart adjustment and raw `10:29`
+  lap detail are both present.
+
+---
+
 # Hourly external collector trigger implementation plan
 
 Status: IN PROGRESS — deployed; first live Cron verification pending
@@ -67,7 +463,7 @@ Status: COMPLETE — all required verification and independent review passed
   chart formulas/rendering, existing lap-summary semantics, dependencies, or
   unrelated dirty files.
 - Required checks: `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run
-  build`, and `git diff --check`.
+build`, and `git diff --check`.
 
 ## RACE-STORY-1B correction tasks
 
@@ -1299,8 +1695,8 @@ set and the complete flow from the UX3-7R2 request.
 - `RiderDiscoveryMatch` is public and exact: `riderId`, `name`, `dataQuality`,
   `totalAppearances`, and up to six newest `appearances` containing `meetId`,
   `meetName`, `meetDate`, `season`, `series`, `raceId`, `categoryId`, and
-   `categoryName`. The response contains fields, not URLs; the client builds
-   encoded links with the existing URL utilities.
+  `categoryName`. The response contains fields, not URLs; the client builds
+  encoded links with the existing URL utilities.
 
 ### UX3-7R2 current closure status
 
@@ -1335,7 +1731,7 @@ finish `PASS`. No UX3-8 work is allowed in this plan.
      exact finite zero gap values, and add B-02/B-03/B-04 plus generalized
      DNF/lap-down and zero-value tests. For B-04, the source-backed
      KNS-256-011 P2 measured-lap gaps are the nonzero sequence `+0.9, +16,
-     +20.6, +24.1, +27.5, +23.9, +4.9`; this target sequence is distinct from
++20.6, +24.1, +27.5, +23.9, +4.9`; this target sequence is distinct from
      the generalized exact-zero regression. The viewer regression must also
      inspect the actual `GapChart`-generated Recharts `LineChart.props.data`
      payload, including P2 at lap 2.
@@ -1379,6 +1775,7 @@ finish `PASS`. No UX3-8 work is allowed in this plan.
      history. Confirm Vercel deployment, run Production smoke including the
      required URLs/viewports, update the report/evidence, then commit/push the
      release evidence update if needed. Only then set the loop phase to DONE.
+
 # DATA-1 implementation plan — Three-Season Historical Data Expansion
 
 ## Task graph

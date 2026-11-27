@@ -6,6 +6,7 @@ import { LapDetailDisclosure } from "@/components/LapDetailDisclosure";
 import { getMeasuredLapRows } from "@/lib/dataTransform";
 import {
   getLapDetailDisclosureLabel,
+  getRaceAnalysisAdjustmentMessage,
   getResultsDisclosureLabel,
 } from "@/lib/supportingPresentation";
 import type { Rider } from "@/lib/types";
@@ -49,11 +50,7 @@ test("lap detail label uses the explicit empty measured-lap copy", () => {
 test("label count follows measured-row semantics, including duplicate invalidation", () => {
   const riderWithDuplicateLap: Rider = {
     ...rider,
-    laps: [
-      rider.laps[0],
-      { ...rider.laps[0], rankAtLap: 2 },
-      rider.laps[1],
-    ],
+    laps: [rider.laps[0], { ...rider.laps[0], rankAtLap: 2 }, rider.laps[1]],
   };
 
   assert.deepEqual(getMeasuredLapRows(riderWithDuplicateLap), []);
@@ -80,6 +77,45 @@ test("lap detail disclosure is a controlled, closed native details surface", () 
     /<summary[^>]*min-h-11[^>]*focus-visible:ring-3[^>]*>.*ラップ詳細を表示・2周・テスト選手.*<\/summary>/,
   );
   assert.match(html, /LapDetailTable|ラップ詳細/);
+});
+
+test("lap detail label counts the measured laps in an analysis-normalized rider", () => {
+  const affectedRider: Rider = {
+    ...rider,
+    riderId: "CCH-178-0055",
+    name: "麻生 裕也",
+    laps: rider.laps
+      .map((lap) => ({ ...lap, lapTimeSec: 0 }))
+      .concat({
+        lapNumber: 3,
+        lapTimeSec: 61,
+        cumulativeTimeSec: 183,
+        rankAtLap: 2,
+      }),
+  };
+
+  assert.equal(
+    getLapDetailDisclosureLabel(affectedRider),
+    "ラップ詳細を表示・1周・麻生 裕也",
+  );
+});
+
+test("adjustment note names only automatically corrected riders present in the analysis", () => {
+  const affectedRider: Rider = {
+    ...rider,
+    riderId: "CCH-178-0055",
+    name: "麻生 裕也",
+  };
+
+  assert.equal(
+    getRaceAnalysisAdjustmentMessage(["CCH-178-0055"], [rider, affectedRider]),
+    "明らかな周回記録の外れ値を自動補正しました（麻生 裕也）。順位・タイム差は補正後の周回番号で比較し、対象選手のラップタイム分析は3周目以降を使用しています。",
+  );
+  assert.equal(getRaceAnalysisAdjustmentMessage([], [affectedRider]), null);
+  assert.equal(
+    getRaceAnalysisAdjustmentMessage(["CCH-178-0055"], [rider]),
+    null,
+  );
 });
 
 test("results disclosure label exposes the full race rider count", () => {

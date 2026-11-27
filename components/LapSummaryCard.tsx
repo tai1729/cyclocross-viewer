@@ -4,6 +4,7 @@ import {
   getLapStatistics,
   getMaximumLapLoss,
 } from "@/lib/dataTransform";
+import { getRaceAnalysisAdjustmentMessage } from "@/lib/supportingPresentation";
 import type { Rider } from "@/lib/types";
 import {
   Card,
@@ -16,17 +17,23 @@ import {
 interface LapSummaryCardProps {
   primaryRider: Rider;
   fixedRiders: Rider[];
+  correctedRiderIds?: readonly string[];
 }
 
 export function LapSummaryCard({
   primaryRider,
   fixedRiders,
+  correctedRiderIds = [],
 }: LapSummaryCardProps) {
   const statistics = getLapStatistics(primaryRider);
   const maximumLoss =
     fixedRiders.length > 0
       ? getMaximumLapLoss(primaryRider, fixedRiders)
       : null;
+  const adjustmentMessage = getRaceAnalysisAdjustmentMessage(
+    correctedRiderIds,
+    [primaryRider, ...fixedRiders],
+  );
   const maximumLossRider = maximumLoss
     ? fixedRiders.find((rider) => rider.riderId === maximumLoss.fixedRiderId)
     : undefined;
@@ -39,6 +46,7 @@ export function LapSummaryCard({
         </CardTitle>
         <CardDescription className="min-w-0 break-words">
           {primaryRider.name}の実測ラップ
+          {adjustmentMessage ? `。${adjustmentMessage}` : ""}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -78,7 +86,9 @@ export function LapSummaryCard({
                   </span>
                   <span className="text-muted-foreground">・</span>
                   <span>{maximumLoss.lapNumber}周目</span>
-                  <span className="text-muted-foreground">・選択選手のロス </span>
+                  <span className="text-muted-foreground">
+                    ・選択選手のロス{" "}
+                  </span>
                   <span className="font-mono font-semibold tabular-nums whitespace-nowrap">
                     {formatGapSec(maximumLoss.lossSec)}
                   </span>

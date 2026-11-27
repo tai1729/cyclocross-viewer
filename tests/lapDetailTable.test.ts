@@ -51,7 +51,10 @@ test("keeps each mobile lap in one compact table row without horizontal scrollin
   assert.doesNotMatch(html, /min-w-\[32rem\]/);
   assert.doesNotMatch(html, /grid-cols-2/);
   assert.doesNotMatch(html, /col-span-2/);
-  assert.match(html, /whitespace-nowrap text-right font-mono text-xs tabular-nums/);
+  assert.match(
+    html,
+    /whitespace-nowrap text-right font-mono text-xs tabular-nums/,
+  );
   assert.match(html, /text-\[10px\] tabular-nums sm:text-sm/);
 });
 
@@ -66,4 +69,45 @@ test("keeps the empty lap state available without forcing the mobile table width
   assert.match(html, /有効な実測ラップがありません。/);
   assert.match(html, /col-span-full/);
   assert.doesNotMatch(html, /min-w-\[32rem\]/);
+});
+
+test("shows only lap three onward for an automatically corrected rider", () => {
+  const html = renderToStaticMarkup(
+    createElement(LapDetailTable, {
+      correctedRiderIds: ["CCH-178-0055"],
+      primaryRider: rider({
+        riderId: "CCH-178-0055",
+        name: "麻生 裕也",
+        laps: [
+          {
+            lapNumber: 1,
+            lapTimeSec: 0,
+            cumulativeTimeSec: 80,
+            rankAtLap: 2,
+          },
+          {
+            lapNumber: 2,
+            lapTimeSec: 0,
+            cumulativeTimeSec: 155,
+            rankAtLap: 2,
+          },
+          {
+            lapNumber: 3,
+            lapTimeSec: 70,
+            cumulativeTimeSec: 225,
+            rankAtLap: 2,
+          },
+        ],
+      }),
+      fixedRiders: [],
+    }),
+  );
+
+  assert.match(
+    html,
+    /明らかな周回記録の外れ値を自動補正しました（麻生 裕也）。順位・タイム差は補正後の周回番号で比較し、対象選手のラップタイム分析は3周目以降を使用しています/,
+  );
+  assert.match(html, /#3/);
+  assert.match(html, /1:10/);
+  assert.doesNotMatch(html, /#1|#2|1:20|1:15/);
 });

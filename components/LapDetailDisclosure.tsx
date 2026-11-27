@@ -8,6 +8,7 @@ import { Disclosure } from "@/components/Disclosure";
 export interface LapDetailDisclosureProps {
   primaryRider: Rider;
   fixedRiders: Rider[];
+  correctedRiderIds?: readonly string[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -15,6 +16,7 @@ export interface LapDetailDisclosureProps {
 export function LapDetailDisclosure({
   primaryRider,
   fixedRiders,
+  correctedRiderIds = [],
   open,
   onOpenChange,
 }: LapDetailDisclosureProps) {
@@ -30,6 +32,7 @@ export function LapDetailDisclosure({
       <LapDetailTable
         primaryRider={primaryRider}
         fixedRiders={fixedRiders}
+        correctedRiderIds={correctedRiderIds}
       />
     </Disclosure>
   );

@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import type { RaceResult, Rider } from "@/lib/types";
-import { getRaceLapNumbers } from "@/lib/dataTransform";
+import {
+  getLapTimeChartPresentation,
+  getRaceLapNumbers,
+} from "@/lib/dataTransform";
 import {
   buildRiderSeriesStyles,
   type RiderSeriesStyle,
@@ -13,6 +16,7 @@ import { RankBumpChart } from "@/components/RankBumpChart";
 import { GapChart } from "@/components/GapChart";
 import { PaceChart } from "@/components/PaceChart";
 import { LapTimeChart } from "@/components/LapTimeChart";
+import { LapTimeRankChart } from "@/components/LapTimeRankChart";
 import { SeriesMarkerDot } from "@/components/SeriesMarkerDot";
 import { ChartDetailPanel } from "@/components/ChartDetailPanel";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -46,6 +50,11 @@ const TABS: {
     label: "ラップ",
     mobileLabel: "ラップ",
   },
+  {
+    key: "lap-rank",
+    label: "ラップ順位",
+    mobileLabel: "周回位",
+  },
 ];
 
 const CHART_READING_GUIDE_ID = "chart-reading-guide";
@@ -54,6 +63,7 @@ const CHART_INTERACTION_HINT =
 
 interface ChartTabsProps {
   race: RaceResult;
+  sourceRace?: RaceResult;
   selfRider: Rider;
   comparisonRiders: Rider[];
   fixedRiderIds?: readonly string[];
@@ -70,6 +80,7 @@ interface ChartTabsProps {
 
 export function ChartTabs({
   race,
+  sourceRace = race,
   selfRider,
   comparisonRiders,
   fixedRiderIds = [],
@@ -84,6 +95,10 @@ export function ChartTabs({
   onClearPin,
 }: ChartTabsProps) {
   const raceLapNumbers = useMemo(() => getRaceLapNumbers(race), [race]);
+  const lapTimeChartPresentation = useMemo(
+    () => getLapTimeChartPresentation(sourceRace),
+    [sourceRace],
+  );
 
   const handleLapHover = (lapNumber: number) => {
     if (pinnedLapNumber === null && raceLapNumbers.includes(lapNumber)) {
@@ -127,7 +142,8 @@ export function ChartTabs({
       <Tabs
         value={activeTab}
         onValueChange={(value) => {
-          if (TABS.some((tab) => tab.key === value)) onTabChange(value as TabKey);
+          if (TABS.some((tab) => tab.key === value))
+            onTabChange(value as TabKey);
         }}
         className="contents"
       >
@@ -143,7 +159,10 @@ export function ChartTabs({
               data-chart-metric
               className="min-w-0 break-words text-xs text-muted-foreground"
             >
-              表示中: <span className="font-medium text-foreground">{readingGuide.label}</span>
+              表示中:{" "}
+              <span className="font-medium text-foreground">
+                {readingGuide.label}
+              </span>
             </p>
           </div>
           <TabsList
@@ -206,6 +225,7 @@ export function ChartTabs({
             ) : null}
             <ChartDetailPanel
               metricKind="rank"
+              race={race}
               primaryRider={selfRider}
               riders={comparisonRiders}
               seriesStyles={seriesStyles}
@@ -252,6 +272,7 @@ export function ChartTabs({
             ) : null}
             <ChartDetailPanel
               metricKind="gap"
+              race={race}
               primaryRider={selfRider}
               riders={otherRiders}
               seriesStyles={seriesStyles}
@@ -298,6 +319,7 @@ export function ChartTabs({
             ) : null}
             <ChartDetailPanel
               metricKind="pace"
+              race={race}
               primaryRider={selfRider}
               riders={otherRiders}
               seriesStyles={seriesStyles}
@@ -320,6 +342,7 @@ export function ChartTabs({
                 isCrowded={isCrowded}
                 showContextDetails={showContextDetails}
                 raceLapNumbers={raceLapNumbers}
+                excludeFirstLap={lapTimeChartPresentation.excludeFirstLap}
                 activeLapNumber={activeLapNumber}
                 onLapHover={handleLapHover}
                 onLapSelect={handleLapSelect}
@@ -337,6 +360,48 @@ export function ChartTabs({
             ) : null}
             <ChartDetailPanel
               metricKind="lap"
+              race={race}
+              primaryRider={selfRider}
+              riders={comparisonRiders}
+              seriesStyles={seriesStyles}
+              raceLapNumbers={raceLapNumbers}
+              activeLapNumber={activeLapNumber}
+              isPinned={pinnedLapNumber !== null}
+              onLapChange={handleLapChange}
+              onClearPin={onClearPin}
+            />
+          </TabsContent>
+          <TabsContent value="lap-rank">
+            <figure data-chart-plot className="min-w-0">
+              <figcaption className="sr-only">
+                各周回の有効な実測ラップタイムをレース全員で順位付けし、表示中の選手の全体順位を示します。同タイムは同順位で、1位が上です。欠損した周回はつなぎません。
+              </figcaption>
+              <LapTimeRankChart
+                riders={comparisonRiders}
+                rankingPopulation={race.riders}
+                seriesStyles={seriesStyles}
+                riderNames={riderNames}
+                isCrowded={isCrowded}
+                showContextDetails={showContextDetails}
+                raceLapNumbers={raceLapNumbers}
+                activeLapNumber={activeLapNumber}
+                onLapHover={handleLapHover}
+                onLapSelect={handleLapSelect}
+              />
+            </figure>
+            {activeTab === "lap-rank" ? (
+              <>
+                <ChartSeriesKey
+                  riders={comparisonRiders}
+                  seriesStyles={seriesStyles}
+                  isAllMode={isAllMode}
+                />
+                <ChartInteractionHint />
+              </>
+            ) : null}
+            <ChartDetailPanel
+              metricKind="lap-rank"
+              race={race}
               primaryRider={selfRider}
               riders={comparisonRiders}
               seriesStyles={seriesStyles}
@@ -364,8 +429,9 @@ function ChartSeriesKey({
 }) {
   const uniqueRiders = riders.filter(
     (rider, index, allRiders) =>
-      allRiders.findIndex((candidate) => candidate.riderId === rider.riderId) ===
-      index,
+      allRiders.findIndex(
+        (candidate) => candidate.riderId === rider.riderId,
+      ) === index,
   );
   const shouldSummarize =
     isAllMode && uniqueRiders.length > MAX_ALL_COMPARISON_RIDERS;
@@ -412,11 +478,7 @@ function ChartSeriesKey({
                   strokeWidth={1.25}
                 />
               </svg>
-              <svg
-                aria-hidden="true"
-                className="h-3 w-4"
-                viewBox="0 0 16 4"
-              >
+              <svg aria-hidden="true" className="h-3 w-4" viewBox="0 0 16 4">
                 <line
                   x1="0"
                   y1="2"
@@ -459,11 +521,7 @@ function ChartSeriesKey({
                 strokeWidth={1.25}
               />
             </svg>
-            <svg
-              aria-hidden="true"
-              className="h-3 w-4"
-              viewBox="0 0 16 4"
-            >
+            <svg aria-hidden="true" className="h-3 w-4" viewBox="0 0 16 4">
               <line
                 x1="0"
                 y1="2"

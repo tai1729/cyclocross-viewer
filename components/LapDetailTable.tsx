@@ -6,6 +6,7 @@ import {
   formatSecToClock,
   getMeasuredLapRows,
 } from "@/lib/dataTransform";
+import { getRaceAnalysisAdjustmentMessage } from "@/lib/supportingPresentation";
 import {
   Card,
   CardContent,
@@ -17,14 +18,20 @@ import {
 interface LapDetailTableProps {
   primaryRider: Rider;
   fixedRiders: Rider[];
+  correctedRiderIds?: readonly string[];
 }
 
 export function LapDetailTable({
   primaryRider,
   fixedRiders,
+  correctedRiderIds = [],
 }: LapDetailTableProps) {
   const lapRows = getMeasuredLapRows(primaryRider);
   const deltaRows = buildLapDeltaRows(primaryRider, fixedRiders);
+  const adjustmentMessage = getRaceAnalysisAdjustmentMessage(
+    correctedRiderIds,
+    [primaryRider, ...fixedRiders],
+  );
   const fixedColumns = fixedRiders.length
     ? ` repeat(${fixedRiders.length}, minmax(10rem, 1fr))`
     : "";
@@ -43,6 +50,7 @@ export function LapDetailTable({
         <CardDescription>
           {primaryRider.name}の実測ラップです。周回差は正値が固定選手の遅れ、
           負値が固定選手の速さを表します。未計測は同じ周回の有効な記録がない状態です。
+          {adjustmentMessage ? ` ${adjustmentMessage}` : ""}
         </CardDescription>
       </CardHeader>
       <CardContent className="px-0">
@@ -60,17 +68,29 @@ export function LapDetailTable({
                 style={tableGridStyle}
                 className="grid grid-cols-[var(--lap-table-mobile-columns)] border-y border-border bg-muted/40 px-1 text-xs text-muted-foreground sm:grid-cols-[var(--lap-table-columns)] sm:px-3"
               >
-                <div role="columnheader" className="min-w-0 px-1 py-2 font-medium sm:px-2">
+                <div
+                  role="columnheader"
+                  className="min-w-0 px-1 py-2 font-medium sm:px-2"
+                >
                   周回
                 </div>
-                <div role="columnheader" className="min-w-0 px-1 py-2 text-right font-medium sm:px-2">
+                <div
+                  role="columnheader"
+                  className="min-w-0 px-1 py-2 text-right font-medium sm:px-2"
+                >
                   <span className="sm:hidden">ラップ</span>
                   <span className="hidden sm:inline">ラップタイム</span>
                 </div>
-                <div role="columnheader" className="min-w-0 px-1 py-2 text-right font-medium sm:px-2">
+                <div
+                  role="columnheader"
+                  className="min-w-0 px-1 py-2 text-right font-medium sm:px-2"
+                >
                   累積
                 </div>
-                <div role="columnheader" className="min-w-0 px-1 py-2 text-right font-medium sm:px-2">
+                <div
+                  role="columnheader"
+                  className="min-w-0 px-1 py-2 text-right font-medium sm:px-2"
+                >
                   順位
                 </div>
                 {fixedRiders.map((rider, index) => (
@@ -80,8 +100,12 @@ export function LapDetailTable({
                     title={`周回差: ${rider.name}`}
                     className="min-w-0 truncate px-1 py-2 text-right font-medium leading-tight sm:px-2"
                   >
-                    <span className="sr-only sm:hidden">周回差: {rider.name}</span>
-                    <span aria-hidden="true" className="sm:hidden">差{index + 1}</span>
+                    <span className="sr-only sm:hidden">
+                      周回差: {rider.name}
+                    </span>
+                    <span aria-hidden="true" className="sm:hidden">
+                      差{index + 1}
+                    </span>
                     <span aria-hidden="true" className="hidden sm:inline">
                       周回差: {rider.name}
                     </span>

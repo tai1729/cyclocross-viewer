@@ -1,15 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getRaceStory } from "../lib/dataTransform";
+import { createRaceAnalysis, getRaceStory } from "../lib/dataTransform";
 import type { LapRecord, RaceResult, Rider } from "../lib/types";
 
-function lap(lapNumber: number, lapTimeSec: number, rankAtLap: number): LapRecord {
+function lap(
+  lapNumber: number,
+  lapTimeSec: number,
+  rankAtLap: number,
+): LapRecord {
   return {
     lapNumber,
     lapTimeSec,
     cumulativeTimeSec: lapNumber * lapTimeSec,
     rankAtLap,
   };
+}
+
+function withContinuousCumulativeTime(laps: LapRecord[]): LapRecord[] {
+  let cumulativeTimeSec = 0;
+  return laps.map((record) => {
+    cumulativeTimeSec += record.lapTimeSec;
+    return { ...record, cumulativeTimeSec };
+  });
 }
 
 function rider(
@@ -27,15 +39,97 @@ function rider(
   };
 }
 
-function race(riders: Rider[]): RaceResult {
+function race(riders: Rider[], raceId = "race-story"): RaceResult {
   return {
-    raceId: "race-story",
+    raceId,
     raceName: "Race story",
     category: "ME1",
     updatedAt: "2026-09-19T00:00:00Z",
     riders,
   };
 }
+
+test("race story uses automatically aligned times for an unregistered race and rider", () => {
+  const affectedRider = rider(
+    "unregistered-rider",
+    withContinuousCumulativeTime([
+      lap(1, 200, 3),
+      lap(2, 100, 4),
+      lap(3, 101, 3),
+      lap(4, 99, 3),
+      lap(5, 100, 2),
+      lap(6, 100, 2),
+      lap(7, 100, 2),
+    ]),
+  );
+  const sourceRace = race(
+    [
+      rider(
+        "leader",
+        withContinuousCumulativeTime([
+          lap(1, 100, 1),
+          lap(2, 100, 1),
+          lap(3, 100, 1),
+          lap(4, 100, 1),
+          lap(5, 100, 1),
+          lap(6, 100, 1),
+          lap(7, 100, 1),
+          lap(8, 100, 1),
+        ]),
+      ),
+      affectedRider,
+      rider(
+        "peer-a",
+        withContinuousCumulativeTime([
+          lap(1, 101, 2),
+          lap(2, 100, 2),
+          lap(3, 99, 2),
+          lap(4, 101, 2),
+          lap(5, 100, 2),
+          lap(6, 100, 2),
+          lap(7, 100, 2),
+          lap(8, 100, 2),
+        ]),
+      ),
+      rider(
+        "peer-b",
+        withContinuousCumulativeTime([
+          lap(1, 99, 4),
+          lap(2, 101, 4),
+          lap(3, 100, 4),
+          lap(4, 100, 4),
+          lap(5, 101, 4),
+          lap(6, 99, 4),
+          lap(7, 100, 4),
+          lap(8, 100, 4),
+        ]),
+      ),
+      rider(
+        "peer-c",
+        withContinuousCumulativeTime([
+          lap(1, 102, 5),
+          lap(2, 102, 5),
+          lap(3, 100, 5),
+          lap(4, 99, 5),
+          lap(5, 100, 5),
+          lap(6, 101, 5),
+          lap(7, 99, 5),
+          lap(8, 100, 5),
+        ]),
+      ),
+    ],
+    "new-race",
+  );
+  const originalRace = structuredClone(sourceRace);
+  const analysis = createRaceAnalysis(sourceRace);
+  const storyFromSource = getRaceStory(sourceRace, affectedRider.riderId);
+  const storyFromAnalysis = getRaceStory(analysis.race, affectedRider.riderId);
+
+  assert.deepEqual(analysis.correctedRiderIds, ["unregistered-rider"]);
+  assert.deepEqual(storyFromSource, storyFromAnalysis);
+  assert.equal(storyFromSource?.available, true);
+  assert.deepEqual(sourceRace, originalRace);
+});
 
 test("race story reports a rank gain with relative pace improvement from reversal peers", () => {
   const result = getRaceStory(
@@ -69,13 +163,20 @@ test("race story reports a rank loss with relative pace decline", () => {
 
   assert.equal(result?.paceTrend, "declined");
   assert.equal(result?.netRankChange, -2);
-  assert.equal(result?.narrative, "周囲との相対ペースを下げ、順位を2つ下げました。");
+  assert.equal(
+    result?.narrative,
+    "周囲との相対ペースを下げ、順位を2つ下げました。",
+  );
 });
 
 test("a short DNF interval is evaluated through its final valid checkpoint", () => {
   const result = getRaceStory(
     race([
-      rider("selected", [lap(1, 100, 4), lap(2, 100, 4), lap(3, 100, 4)], "dnf"),
+      rider(
+        "selected",
+        [lap(1, 100, 4), lap(2, 100, 4), lap(3, 100, 4)],
+        "dnf",
+      ),
       rider("peer-a", [lap(1, 100, 3), lap(2, 101, 3), lap(3, 100, 3)]),
       rider("peer-b", [lap(1, 100, 5), lap(2, 99, 5), lap(3, 100, 5)]),
     ]),
@@ -84,7 +185,10 @@ test("a short DNF interval is evaluated through its final valid checkpoint", () 
 
   assert.equal(result?.available, true);
   assert.equal(result?.paceTrend, "maintained");
-  assert.equal(result?.narrative, "周囲との相対ペースをおおむね維持し、順位を維持しました。");
+  assert.equal(
+    result?.narrative,
+    "周囲との相対ペースをおおむね維持し、順位を維持しました。",
+  );
 });
 
 test("annotated ranks remain opaque while their recorded interval is evaluated", () => {
@@ -166,7 +270,10 @@ test("unmatched timed laps cannot supply a relative pace narrative", () => {
   );
 
   assert.equal(result?.available, false);
-  assert.equal(result?.narrative, "記録が限られるため、レース展開は評価できません。");
+  assert.equal(
+    result?.narrative,
+    "記録が限られるため、レース展開は評価できません。",
+  );
   assert.equal(result?.maximumRankChange?.lapNumber, 2);
 });
 
@@ -209,7 +316,10 @@ test("a rider who settles into the lead is described by the settled rank, not a 
 
   assert.equal(result?.available, true);
   assert.equal(result?.paceTrend, null);
-  assert.equal(result?.narrative, "6周目に首位へ上がり、そのまま首位を守り切りました。");
+  assert.equal(
+    result?.narrative,
+    "6周目に首位へ上がり、そのまま首位を守り切りました。",
+  );
 });
 
 test("a distant late sprint cannot change a non-leader's settled rank-interval pace verdict", () => {
@@ -242,7 +352,10 @@ test("a distant late sprint cannot change a non-leader's settled rank-interval p
 
   assert.equal(result?.available, true);
   assert.equal(result?.paceTrend, "improved");
-  assert.equal(result?.narrative, "周囲との相対ペースを上げ、順位を2つ上げました。");
+  assert.equal(
+    result?.narrative,
+    "周囲との相対ペースを上げ、順位を2つ上げました。",
+  );
 });
 
 test("a contradictory pace and rank direction separates facts without claiming a cause", () => {
@@ -275,7 +388,10 @@ test("a changed relative pace with stable rank does not invent a rank-change rea
 
   assert.equal(result?.paceTrend, "improved");
   assert.equal(result?.netRankChange, 0);
-  assert.equal(result?.narrative, "順位を維持しました。周囲との相対ペースを上げました。");
+  assert.equal(
+    result?.narrative,
+    "順位を維持しました。周囲との相対ペースを上げました。",
+  );
 });
 
 test("six or more valid checkpoints report separate first and latter race phases", () => {
@@ -405,5 +521,8 @@ test("rank-near peers with a large cumulative gap cannot supply a pace verdict",
 
   assert.equal(result?.available, false);
   assert.equal(result?.paceTrend, null);
-  assert.equal(result?.narrative, "記録が限られるため、レース展開は評価できません。");
+  assert.equal(
+    result?.narrative,
+    "記録が限られるため、レース展開は評価できません。",
+  );
 });
