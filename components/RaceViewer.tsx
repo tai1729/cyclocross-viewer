@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   useEffect,
   useMemo,
@@ -24,23 +24,18 @@ import {
   getRiderSummary,
   getValidCheckpoints,
 } from "@/lib/dataTransform";
-import {
-  canAutoSelectDefaultRider,
-  getFirstGraphableRider,
-  type DefaultRiderProvenance,
-} from "@/lib/raceDefaultAnalysis";
+import { getFirstGraphableRider } from "@/lib/raceDefaultAnalysis";
 import type { MeetEntry } from "@/lib/types";
 import {
+  applyRaceStatePatch,
   normalizeRaceUrlState,
-  parseRaceUrlState,
-  serializeHomeUrlState,
   serializeRaceUrlState,
-  updateRaceCategoryQuery,
-  updateRaceUrlQuery,
   type ChartTab,
   type ComparisonMode,
+  type RaceUrlState,
   type UrlStatePatch,
 } from "@/lib/urlState";
+import { initialRaceStateFromQuery } from "@/lib/raceInitialState";
 import {
   getRaceNavigationOptions,
   type RaceNavigationAction,
@@ -50,7 +45,6 @@ import {
   getResultsDisclosureOpen,
 } from "@/lib/resultsPresentation";
 import {
-  getResultsSelectionNavigationDecision,
   getSupportingDisclosureLifecycleDecision,
   isResultsRiderSelectionNavigation,
   shouldRevealAnalysisRegion,
@@ -189,7 +183,7 @@ function resolveCategoryId(
 }
 
 function viewStateFromUrl(
-  urlState: ReturnType<typeof parseRaceUrlState>,
+  urlState: RaceUrlState,
   categoryId: string,
 ): RaceViewState {
   return {
@@ -203,67 +197,48 @@ function viewStateFromUrl(
   };
 }
 
-function getReturnContext(
-  urlState: ReturnType<typeof parseRaceUrlState>,
-  meet: MeetEntry,
-): { season: string; series: string } {
-  if (
-    (!urlState.season || urlState.season === meet.season) &&
-    (!urlState.series || urlState.series === meet.series)
-  ) {
-    return { season: urlState.season, series: urlState.series };
-  }
-  return { season: "", series: "" };
-}
-
-export function getRaceListHref(
-  urlState: ReturnType<typeof parseRaceUrlState>,
-  meet: MeetEntry,
-): string {
-  const returnContext = getReturnContext(urlState, meet);
-  const returnContextQuery = serializeHomeUrlState({
-    ...returnContext,
+function toRequestedState(state: RaceUrlState): RaceUrlState {
+  return {
+    season: "",
+    series: "",
+    category: state.category,
+    rider: state.rider,
+    compare: state.compare,
+    fixed: [...state.fixed],
+    tab: state.tab,
+    lap: state.lap,
     unknownParams: [],
-  });
-  return returnContextQuery ? `/?${returnContextQuery}` : "/";
+  };
 }
 
 export function RaceViewer({ meet }: RaceViewerProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSearchParams();
-  const queryString = searchParams.toString();
   const isDesktop = useIsDesktopPresentation();
-  const urlState = useMemo(() => parseRaceUrlState(queryString), [queryString]);
+  const [requestedState, setRequestedState] = useState<RaceUrlState>(() =>
+    initialRaceStateFromQuery(searchParams.toString()),
+  );
   const categories = useMemo(
     () => [...meet.categories].sort((a, b) => a.order - b.order),
     [meet.categories],
   );
-  const resolvedCategoryId = resolveCategoryId(categories, urlState.category);
+  const resolvedCategoryId = resolveCategoryId(
+    categories,
+    requestedState.category,
+  );
   const selectedCategory =
     categories.find((category) => category.raceId === resolvedCategoryId) ??
     categories[0];
   const urlViewState = useMemo(
-    () => viewStateFromUrl(urlState, resolvedCategoryId),
-    [resolvedCategoryId, urlState],
+    () => viewStateFromUrl(requestedState, resolvedCategoryId),
+    [resolvedCategoryId, requestedState],
   );
   const [hoverState, setHoverState] = useState<{
-    queryString: string;
+    viewKey: string;
     raceId: string;
     lapNumber: number;
   } | null>(null);
-  const isPopstateRef = useRef(false);
-  const isProgrammaticNavigationRef = useRef(false);
-  const isCanonicalizationRef = useRef(false);
-  const pendingCanonicalQueryRef = useRef<string | null>(null);
-  const defaultRiderSourceQueryRef = useRef<string | null>(null);
-  const defaultRiderProvenanceRef = useRef<DefaultRiderProvenance>(
-    searchParams.has("rider") ? "explicit" : "fresh",
-  );
-  const previousNavigationRef = useRef({
-    categoryId: resolvedCategoryId,
-    queryString,
-  });
+  const lastActionRef = useRef<RaceNavigationAction | null>(null);
+  const previousCategoryIdRef = useRef(resolvedCategoryId);
   const resultsSelectionNavigationRef = useRef<string | null>(null);
   const [desktopResultsOpen, setDesktopResultsOpen] = useState(false);
   const [mobileResultsOpen, setMobileResultsOpen] = useState(false);
@@ -293,9 +268,19 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     () => validRiders.filter((rider) => getValidCheckpoints(rider).length > 0),
     [validRiders],
   );
+  const defaultRiderId = useMemo(() => {
+    if (!race || isLoading || error) return "";
+    return (
+      getFirstGraphableRider(analysisRace?.riders ?? race.riders)?.riderId ?? ""
+    );
+  }, [analysisRace, error, isLoading, race]);
   const normalizedUrlState = useMemo(() => {
     if (!race || !analysisRace || isLoading || error) return null;
-    return normalizeRaceUrlState(urlState, {
+    const effectiveRequest =
+      requestedState.rider || !defaultRiderId
+        ? requestedState
+        : { ...requestedState, rider: defaultRiderId };
+    return normalizeRaceUrlState(effectiveRequest, {
       categories,
       riders: race.riders,
       graphableRiderIds: graphableRiders.map((rider) => rider.riderId),
@@ -304,12 +289,24 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   }, [
     analysisRace,
     categories,
+    defaultRiderId,
     error,
     graphableRiders,
     isLoading,
     race,
-    urlState,
+    requestedState,
   ]);
+  const canonicalState = useMemo(
+    () =>
+      normalizedUrlState
+        ? toRequestedState(normalizedUrlState)
+        : requestedState,
+    [normalizedUrlState, requestedState],
+  );
+  const viewKey = useMemo(
+    () => serializeRaceUrlState(canonicalState),
+    [canonicalState],
+  );
   const loadedViewState =
     normalizedUrlState && race && analysisRace
       ? {
@@ -326,8 +323,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       : null;
   const durableViewState = loadedViewState ?? urlViewState;
   const hoveredLapNumber =
-    hoverState?.queryString === queryString &&
-    hoverState.raceId === race?.raceId
+    hoverState?.viewKey === viewKey && hoverState.raceId === race?.raceId
       ? hoverState.lapNumber
       : null;
   const currentViewState = {
@@ -342,171 +338,18 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   };
 
   useEffect(() => {
-    if (!selectedCategory || (race && !isLoading && !error)) return;
-
-    const canonicalCategory =
-      selectedCategory.raceId === categories[0]?.raceId
-        ? ""
-        : selectedCategory.raceId;
-    if (urlState.category === canonicalCategory) return;
-
-    const canonicalQuery = updateRaceCategoryQuery(
-      searchParams,
-      canonicalCategory,
-    );
-    if (canonicalQuery !== queryString) {
-      isCanonicalizationRef.current = true;
-      pendingCanonicalQueryRef.current = canonicalQuery;
-      void router.replace(
-        canonicalQuery ? `${pathname}?${canonicalQuery}` : pathname,
-        { scroll: false },
-      );
+    if (window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname);
     }
-  }, [
-    categories,
-    error,
-    isLoading,
-    pathname,
-    queryString,
-    race,
-    router,
-    searchParams,
-    selectedCategory,
-    urlState.category,
-  ]);
-
-  useEffect(() => {
-    if (!normalizedUrlState || !race) return;
-
-    const context = getReturnContext(urlState, meet);
-    const canonicalQuery = serializeRaceUrlState({
-      ...normalizedUrlState,
-      season: context.season,
-      series: context.series,
-    });
-    if (canonicalQuery !== queryString) {
-      isCanonicalizationRef.current = true;
-      pendingCanonicalQueryRef.current = canonicalQuery;
-      void router.replace(
-        canonicalQuery ? `${pathname}?${canonicalQuery}` : pathname,
-        { scroll: false },
-      );
-    }
-  }, [meet, normalizedUrlState, pathname, queryString, race, router, urlState]);
-
-  useEffect(() => {
-    if (searchParams.has("rider")) {
-      defaultRiderProvenanceRef.current = "explicit";
-      defaultRiderSourceQueryRef.current = null;
-      return;
-    }
-    if (!canAutoSelectDefaultRider(defaultRiderProvenanceRef.current)) return;
-    if (!normalizedUrlState || !race) return;
-
-    const context = getReturnContext(urlState, meet);
-    const canonicalQuery = serializeRaceUrlState({
-      ...normalizedUrlState,
-      season: context.season,
-      series: context.series,
-    });
-    if (canonicalQuery !== queryString) return;
-
-    const defaultRider = getFirstGraphableRider(
-      analysisRace?.riders ?? race.riders,
-    );
-    if (!defaultRider) return;
-
-    const nextQuery = updateRaceUrlQuery(searchParams, {
-      rider: defaultRider.riderId,
-    });
-    if (
-      nextQuery === queryString ||
-      defaultRiderSourceQueryRef.current === queryString
-    )
-      return;
-
-    defaultRiderSourceQueryRef.current = queryString;
-    isCanonicalizationRef.current = true;
-    pendingCanonicalQueryRef.current = nextQuery;
-    void router.replace(nextQuery ? `${pathname}?${nextQuery}` : pathname, {
-      scroll: false,
-    });
-  }, [
-    analysisRace,
-    meet,
-    normalizedUrlState,
-    pathname,
-    queryString,
-    race,
-    router,
-    searchParams,
-    urlState,
-  ]);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      isPopstateRef.current = true;
-    };
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   useEffect(() => {
-    const previousNavigation = previousNavigationRef.current;
-    const queryChanged = previousNavigation.queryString !== queryString;
-    const isProgrammaticNavigation = isProgrammaticNavigationRef.current;
-    const isCanonicalization = isCanonicalizationRef.current;
-    const isCanonicalizationResult =
-      pendingCanonicalQueryRef.current === queryString;
-    const resultsSelectionDecision = getResultsSelectionNavigationDecision({
-      pendingRiderId: resultsSelectionNavigationRef.current,
-      currentUrlRiderId: urlState.rider || null,
-      queryChanged,
-      isPopstate: isPopstateRef.current,
-    });
-    if (resultsSelectionDecision.shouldClearPending) {
-      resultsSelectionNavigationRef.current = null;
-    }
-    const hasPendingResultsSelection =
-      resultsSelectionDecision.canConsumePending;
-    if (
-      isProgrammaticNavigation ||
-      isCanonicalization ||
-      isCanonicalizationResult
-    ) {
-      isProgrammaticNavigationRef.current = false;
-      isCanonicalizationRef.current = false;
-      if (isCanonicalizationResult) pendingCanonicalQueryRef.current = null;
-      isPopstateRef.current = false;
-      if (!hasPendingResultsSelection) {
-        previousNavigationRef.current = {
-          categoryId: resolvedCategoryId,
-          queryString,
-        };
-        return;
-      }
-    }
-    if (!hasPendingResultsSelection && !isPopstateRef.current && !queryChanged)
-      return;
+    if (lastActionRef.current === null) return;
     if (!race || isLoading || error || !normalizedUrlState) return;
 
-    const context = getReturnContext(urlState, meet);
-    const canonicalQuery = serializeRaceUrlState({
-      ...normalizedUrlState,
-      season: context.season,
-      series: context.series,
-    });
-    if (canonicalQuery !== queryString) {
-      isPopstateRef.current = false;
-      previousNavigationRef.current = {
-        categoryId: resolvedCategoryId,
-        queryString,
-      };
-      return;
-    }
-
     const frameId = window.requestAnimationFrame(() => {
-      if (hasPendingResultsSelection) {
+      lastActionRef.current = null;
+      if (resultsSelectionNavigationRef.current !== null) {
         const analysisRegion = document.getElementById(ANALYSIS_REGION_ID);
         if (analysisRegion instanceof HTMLElement) {
           const rect = analysisRegion.getBoundingClientRect();
@@ -516,30 +359,17 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         }
         focusCurrentAnalysisControl();
         resultsSelectionNavigationRef.current = null;
-      } else if (previousNavigation.categoryId !== resolvedCategoryId) {
+      } else if (previousCategoryIdRef.current !== resolvedCategoryId) {
         document
           .querySelector<HTMLElement>("[data-race-category-trigger]")
           ?.focus({ preventScroll: true });
       } else if (!isCurrentVisibleFocusTarget(document.activeElement)) {
         focusCurrentAnalysisControl();
       }
-      isPopstateRef.current = false;
-      previousNavigationRef.current = {
-        categoryId: resolvedCategoryId,
-        queryString,
-      };
+      previousCategoryIdRef.current = resolvedCategoryId;
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [
-    error,
-    isLoading,
-    meet,
-    normalizedUrlState,
-    queryString,
-    race,
-    resolvedCategoryId,
-    urlState,
-  ]);
+  }, [error, isLoading, normalizedUrlState, race, resolvedCategoryId, viewKey]);
 
   const selfRiderId = currentViewState.selfRiderId;
   const pinnedRiderIds = currentViewState.pinnedRiderIds;
@@ -569,24 +399,18 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     wasAnalyzingRef.current = isAnalyzing;
   }, [error, isLoading, race, selfRiderId]);
 
-  function pushRaceUrl(
+  function updateRaceState(
     patch: UrlStatePatch,
     action: RaceNavigationAction,
   ): boolean {
-    const context = getReturnContext(urlState, meet);
-    const currentQuery = searchParams.toString();
-    const nextQuery = updateRaceUrlQuery(searchParams, {
-      ...patch,
-      season: context.season,
-      series: context.series,
-    });
-    if (nextQuery === currentQuery) return false;
+    const nextState = applyRaceStatePatch(canonicalState, patch);
+    if (serializeRaceUrlState(nextState) === viewKey) return false;
     setHoverState(null);
-    isProgrammaticNavigationRef.current = true;
-    void router.push(
-      nextQuery ? `${pathname}?${nextQuery}` : pathname,
-      getRaceNavigationOptions(action, selfRiderId !== null),
-    );
+    lastActionRef.current = action;
+    setRequestedState(nextState);
+    if (getRaceNavigationOptions(action, selfRiderId !== null).scroll) {
+      window.scrollTo({ top: 0 });
+    }
     return true;
   }
 
@@ -594,7 +418,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     const nextPinnedRiderIds = pinnedRiderIds.filter(
       (pinnedId) => pinnedId !== riderId,
     );
-    pushRaceUrl({ rider: riderId, fixed: nextPinnedRiderIds }, "rider");
+    updateRaceState({ rider: riderId, fixed: nextPinnedRiderIds }, "rider");
   }
 
   function selectRiderFromResults(riderId: string) {
@@ -632,20 +456,20 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     )
       return;
     const nextPinnedRiderIds = [...pinnedRiderIds, riderId];
-    pushRaceUrl({ fixed: nextPinnedRiderIds }, "comparison");
+    updateRaceState({ fixed: nextPinnedRiderIds }, "comparison");
   }
 
   function removePinnedRider(riderId: string) {
     const nextPinnedRiderIds = pinnedRiderIds.filter(
       (pinnedId) => pinnedId !== riderId,
     );
-    pushRaceUrl({ fixed: nextPinnedRiderIds }, "comparison");
+    updateRaceState({ fixed: nextPinnedRiderIds }, "comparison");
   }
 
   function changeCategory(value: string) {
     const nextCategoryId = resolveCategoryId(categories, value);
     if (!nextCategoryId) return;
-    const didNavigate = pushRaceUrl(
+    updateRaceState(
       {
         category:
           nextCategoryId === categories[0]?.raceId ? "" : nextCategoryId,
@@ -657,18 +481,17 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       },
       "category",
     );
-    if (didNavigate) defaultRiderProvenanceRef.current = "category-reset";
   }
 
   function changeComparisonMode(mode: ComparisonMode) {
     if (mode === "all" && graphableRiders.length > MAX_ALL_COMPARISON_RIDERS)
       return;
     const nextPinnedRiderIds = mode === "pinned" ? pinnedRiderIds : [];
-    pushRaceUrl({ compare: mode, fixed: nextPinnedRiderIds }, "comparison");
+    updateRaceState({ compare: mode, fixed: nextPinnedRiderIds }, "comparison");
   }
 
   function changeTab(tab: ChartTab) {
-    pushRaceUrl({ tab, lap: currentViewState.pinnedLapNumber }, "metric");
+    updateRaceState({ tab, lap: currentViewState.pinnedLapNumber }, "metric");
   }
 
   function hoverLap(lapNumber: number) {
@@ -677,19 +500,19 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       analysisRace &&
       getRaceLapNumbers(analysisRace).includes(lapNumber)
     ) {
-      setHoverState({ queryString, raceId: analysisRace.raceId, lapNumber });
+      setHoverState({ viewKey, raceId: analysisRace.raceId, lapNumber });
     }
   }
 
   function selectLap(lapNumber: number) {
-    pushRaceUrl({ lap: lapNumber }, "lap");
+    updateRaceState({ lap: lapNumber }, "lap");
   }
 
   function clearLap() {
-    pushRaceUrl({ lap: null }, "lap");
+    updateRaceState({ lap: null }, "lap");
   }
 
-  const listHref = getRaceListHref(urlState, meet);
+  const listHref = "/";
 
   if (!selectedCategory) {
     return (
@@ -883,7 +706,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         displayedCount={comparisonRiders.length}
         pinnedCount={pinnedRiderIds.length}
         pinnedRiderIds={pinnedRiderIds}
-        closeKey={queryString}
+        closeKey={viewKey}
         isDesktop={isDesktop}
         onSelectRider={selectPrimaryRider}
         onChangeComparisonMode={changeComparisonMode}

@@ -10,25 +10,12 @@ import {
 const root = process.cwd();
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
-test("sticky list context preserves season/series and direct races fall back to the list", () => {
-  const contextQuery = serializeHomeUrlState({
-    season: "2025",
-    series: "A",
-    unknownParams: [],
-  });
-
-  assert.equal(`/?${contextQuery}`, "/?season=2025&series=A");
+test("sticky list link returns to the home route; list filters come from session storage", () => {
   assert.equal(serializeHomeUrlState({ season: "", series: "", unknownParams: [] }), "");
 
   const viewer = read("components/RaceViewer.tsx");
-  assert.match(
-    viewer,
-    /export function getRaceListHref[\s\S]*return returnContextQuery \? `\/\?\$\{returnContextQuery\}` : "\/";/,
-  );
-  assert.match(
-    viewer,
-    /\(!urlState\.season \|\| urlState\.season === meet\.season\)[\s\S]*\(!urlState\.series \|\| urlState\.series === meet\.series\)/,
-  );
+  assert.match(viewer, /const listHref = "\/";/);
+  assert.doesNotMatch(viewer, /getRaceListHref/);
 });
 
 test("category navigation keeps the existing rider/comparison/tab/lap reset", () => {
