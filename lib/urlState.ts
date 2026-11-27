@@ -571,6 +571,13 @@ export function updateRaceUrlQuery(
   return updateUrlQuery(input, patch);
 }
 
+export function applyRaceStatePatch(
+  state: RaceUrlState,
+  patch: UrlStatePatch,
+): RaceUrlState {
+  return { ...state, ...patch, unknownParams: [] };
+}
+
 // Short aliases keep the pure boundary convenient for callers without changing its contracts.
 export const parseHomeQuery = parseHomeUrlState;
 export const parseRaceQuery = parseRaceUrlState;

@@ -9,6 +9,7 @@ import {
   updateHomeUrlQuery,
   updateRaceCategoryQuery,
   updateUrlQuery,
+  applyRaceStatePatch,
 } from "../lib/urlState";
 import type { LapRecord, MeetCategory, Rider } from "../lib/types";
 
@@ -315,4 +316,14 @@ test("category-only canonicalization preserves raw dependent query values", () =
     updated,
     "category=cat-1&rider=stale&compare=invalid&fixed=stale&tab=invalid&lap=not-a-lap&x=first&x=second",
   );
+});
+
+test("applyRaceStatePatch overrides only patched keys", () => {
+  const base = parseRaceUrlState("category=29158&rider=A&compare=2&tab=gap&lap=3");
+  const next = applyRaceStatePatch(base, { tab: "lap", lap: null });
+  assert.equal(next.tab, "lap");
+  assert.equal(next.lap, null);
+  assert.equal(next.rider, "A");
+  assert.equal(next.category, "29158");
+  assert.deepEqual(next.unknownParams, []);
 });
