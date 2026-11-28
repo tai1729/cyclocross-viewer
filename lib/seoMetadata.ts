@@ -4,7 +4,7 @@ import type { MeetEntry } from "@/lib/types";
 export const SITE_ORIGIN = "https://ajocc-laptime-viewer.vercel.app";
 
 export const HOME_PAGE_TITLE =
-  "AJOCCシクロクロスの大会結果・ラップグラフ | AJOCCラップタイムビューア";
+  "AJOCC ラップビューア｜シクロクロスの大会結果・ラップグラフ";
 
 export const HOME_PAGE_DESCRIPTION =
   "AJOCC公認シクロクロスの大会・カテゴリー別リザルトを確認し、選手の順位やラップタイムをグラフで比較できます。";

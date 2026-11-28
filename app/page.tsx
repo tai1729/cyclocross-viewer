@@ -17,14 +17,11 @@ export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-3 sm:px-6 sm:py-4 xl:px-8">
       <header aria-labelledby="home-page-heading" className="max-w-4xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-flag">
-          AJOCC CYCLOCROSS
-        </p>
         <h1
           id="home-page-heading"
-          className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-2xl"
+          className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
         >
-          AJOCCシクロクロスの大会結果をラップグラフで比較
+          AJOCC <span className="text-flag">ラップビューア</span>
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           AJOCC公認大会のカテゴリー別リザルトを探し、選手の順位やラップタイムの推移をグラフで確認できます。

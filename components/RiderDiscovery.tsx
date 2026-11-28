@@ -153,18 +153,35 @@ export function RiderDiscovery() {
   );
 }
 
-const INITIAL_VISIBLE_APPEARANCES = 6;
-const MORE_APPEARANCES_STEP = 10;
+export interface SeasonAppearances {
+  season: string;
+  appearances: RiderDiscoveryAppearance[];
+}
+
+/** 新しい順に並んだ出場レースを、出てきた順（＝新しいシーズン順）にシーズンごとにまとめる。 */
+export function groupAppearancesBySeason(appearances: readonly RiderDiscoveryAppearance[]): SeasonAppearances[] {
+  const groups: SeasonAppearances[] = [];
+  for (const appearance of appearances) {
+    const last = groups.at(-1);
+    const existing = last?.season === appearance.season ? last : groups.find(({ season }) => season === appearance.season);
+    if (existing) existing.appearances.push(appearance);
+    else groups.push({ season: appearance.season, appearances: [appearance] });
+  }
+  return groups;
+}
 
 export function DiscoveryResults({ response }: { response: RiderDiscoveryResponse }) {
   const singleResult = response.results.length === 1;
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
-  const [visibleCounts, setVisibleCounts] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [openSeasons, setOpenSeasons] = useState<ReadonlyMap<string, ReadonlySet<string>>>(() => new Map());
 
-  function showMore(riderId: string) {
-    setVisibleCounts((current) => {
+  function toggleSeason(riderId: string, season: string, currentlyOpen: ReadonlySet<string>) {
+    setOpenSeasons((current) => {
+      const nextSeasons = new Set(currentlyOpen);
+      if (nextSeasons.has(season)) nextSeasons.delete(season);
+      else nextSeasons.add(season);
       const next = new Map(current);
-      next.set(riderId, (current.get(riderId) ?? INITIAL_VISIBLE_APPEARANCES) + MORE_APPEARANCES_STEP);
+      next.set(riderId, nextSeasons);
       return next;
     });
   }
@@ -183,9 +200,9 @@ export function DiscoveryResults({ response }: { response: RiderDiscoveryRespons
       {response.results.map((match) => {
         const isOpen = singleResult || openIds.has(match.riderId);
         const listId = `rider-appearances-${match.riderId.replace(/[^A-Za-z0-9_-]/g, "_")}`;
-        const visibleCount = visibleCounts.get(match.riderId) ?? INITIAL_VISIBLE_APPEARANCES;
-        const visibleAppearances = match.appearances.slice(0, visibleCount);
-        const hiddenCount = match.appearances.length - visibleAppearances.length;
+        const seasonGroups = groupAppearancesBySeason(match.appearances);
+        const riderOpenSeasons =
+          openSeasons.get(match.riderId) ?? new Set(seasonGroups[0] ? [seasonGroups[0].season] : []);
         const truncatedByServer = match.totalAppearances > match.appearances.length;
         return (
           <article key={match.riderId} className="min-w-0 rounded-lg border border-paper-line">
@@ -212,24 +229,39 @@ export function DiscoveryResults({ response }: { response: RiderDiscoveryRespons
             </h3>
             {isOpen ? (
               <div id={listId} className="grid min-w-0 gap-2 border-t border-paper-line p-3">
-                {visibleAppearances.map((appearance) => (
-                  <Link
-                    key={`${appearance.meetId}-${appearance.categoryId}`}
-                    href={appearanceHref(match, appearance)}
-                    className="flex min-h-11 min-w-0 flex-col justify-center rounded-md border border-paper-line px-3 py-2 text-sm hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
-                  >
-                    <span className="break-words font-medium text-ink">{appearance.meetName}</span>
-                    <span className="break-words text-xs text-muted-foreground">
-                      {appearance.meetDate} · {appearance.categoryName} · {appearance.season}
-                      {appearance.series ? ` · ${appearance.series}` : ""}
-                    </span>
-                  </Link>
-                ))}
-                {hiddenCount > 0 ? (
-                  <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => showMore(match.riderId)}>
-                    さらに表示（残り{hiddenCount}件）
-                  </Button>
-                ) : truncatedByServer ? (
+                {seasonGroups.map(({ season, appearances }) => {
+                  const seasonOpen = riderOpenSeasons.has(season);
+                  return (
+                    <section key={season} className="grid min-w-0 gap-2">
+                      <button
+                        type="button"
+                        data-season-toggle={season}
+                        aria-expanded={seasonOpen}
+                        onClick={() => toggleSeason(match.riderId, season, riderOpenSeasons)}
+                        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md bg-muted/60 px-3 text-left text-sm font-medium text-ink outline-none transition-colors hover:bg-muted active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                      >
+                        <span>{season}（{appearances.length}件）</span>
+                        <span aria-hidden="true" className="text-muted-foreground">{seasonOpen ? "▴" : "▾"}</span>
+                      </button>
+                      {seasonOpen
+                        ? appearances.map((appearance) => (
+                            <Link
+                              key={`${appearance.meetId}-${appearance.categoryId}`}
+                              href={appearanceHref(match, appearance)}
+                              className="flex min-h-11 min-w-0 flex-col justify-center rounded-md border border-paper-line px-3 py-2 text-sm hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                            >
+                              <span className="break-words font-medium text-ink">{appearance.meetName}</span>
+                              <span className="break-words text-xs text-muted-foreground">
+                                {appearance.meetDate} · {appearance.categoryName}
+                                {appearance.series ? ` · ${appearance.series}` : ""}
+                              </span>
+                            </Link>
+                          ))
+                        : null}
+                    </section>
+                  );
+                })}
+                {truncatedByServer ? (
                   <p className="text-xs text-muted-foreground">新しい順に{match.appearances.length}件まで表示しています。</p>
                 ) : null}
               </div>

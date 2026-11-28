@@ -11,7 +11,7 @@ import {
 } from "../lib/seoMetadata";
 
 test("home page metadata names AJOCC cyclocross results and lap graphs", () => {
-  assert.match(HOME_PAGE_TITLE, /AJOCC/);
+  assert.match(HOME_PAGE_TITLE, /^AJOCC ラップビューア/);
   assert.match(HOME_PAGE_TITLE, /シクロクロス/);
   assert.match(HOME_PAGE_TITLE, /ラップグラフ/);
   assert.match(HOME_PAGE_DESCRIPTION, /大会/);
@@ -35,7 +35,7 @@ test("home page renders its descriptive heading and introduction on the server",
   assert.doesNotMatch(homeSource, /^\s*["']use client["']/u);
   assert.match(
     homeSource,
-    /<h1[\s\S]*AJOCCシクロクロスの大会結果をラップグラフで比較/u,
+    /<h1[\s\S]*AJOCC <span[^>]*>ラップビューア<\/span>/u,
   );
   assert.match(homeSource, /カテゴリー別リザルトを探し/u);
   assert.match(homeExperienceSource, /"use client"/u);

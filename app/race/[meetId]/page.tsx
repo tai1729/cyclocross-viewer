@@ -17,7 +17,7 @@ export async function generateMetadata({
   const meet = await fetchMeetById(meetId);
   if (!meet) {
     return {
-      title: { absolute: "大会が見つかりません | AJOCCラップタイムビューア" },
+      title: { absolute: "大会が見つかりません | AJOCC ラップビューア" },
       robots: { index: false, follow: true },
     };
   }

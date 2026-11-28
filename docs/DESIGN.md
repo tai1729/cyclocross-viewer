@@ -7,6 +7,14 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
+## Current design — Site title and season-grouped rider appearances (TITLE-SEASON-1)
+
+Status: APPROVED（2026-11-28、利用者の指定）。`feature/title-and-season-appearances` で実装。
+
+- サイト名を「AJOCC ラップビューア」にする。トップの見出しは「AJOCC ラップビューア」（「ラップビューア」をアクセント色）で、小見出し「AJOCC CYCLOCROSS」は消す。ブラウザのタブは「AJOCC ラップビューア｜シクロクロスの大会結果・ラップグラフ」、各ページのタイトルの後ろも「| AJOCC ラップビューア」にする。
+- 選手検索で選手を開くと、出場レースをシーズンごとにまとめる。最新のシーズンだけ開いた状態で全レースを出し、ほかのシーズンは「2024-25（17件）」のボタンだけを出す。押すとそのシーズンの出場レースを全部出し、もう一度押すと閉じる。SEARCH-POLISH-1 の「さらに表示（残りN件）」はこれに置き換える。
+- 検索で見つかりやすくする追加の対策（大会結果の HTML 化・構造化データ・選手ページ）は、利用者の判断で今回は行わない。
+
 ## Current design — StartLoop as lap 1 and a lap-1 toggle (STARTLOOP-1)
 
 Status: APPROVED（2026-11-28、利用者と相談して決定）。collector は `fix/start-loop-first-lap`、viewer は `fix/rider-search-collapsed-status` で実装（2026-11-28）。collector test 75・typecheck、viewer test 335・typecheck・lint・build が通過。StartLoop のある今季 45 レースを公式ページから読み直し、StartLoop に計測値がある 26 レースの先頭選手の累計が公式の完走タイムと 0.3 秒以内（1 周ごとのタイムの丸めの積み重ね）で一致することを確認（FUKAYA の 19 レースは公式のラップ表自体が完走タイムより 12〜14 秒短く、これは変えない）。利用者の承認を得て collector `main` に反映し（2026-11-28、1f96a2c2）、4 大会 25 レースを取り直した（28561 は完走者なし、29108 は出走者なしで変化なし）。続けて、周回番号の無い列でも過半数の選手に計測値があれば 1 周として数えるよう一般化し（0.0 の選手が多い列は計測していない列とみなす。出遅れなど 1 人だけに値が入る例が 7 レースあった）、全 3,853 レースを公式ページと照合した。悪化するレースは 0 件（分析不可の選手数も不変）。過去シーズンを含む StartLoop の 378 レースを取り直した（collector `main`、596754da）。

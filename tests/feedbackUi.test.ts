@@ -13,7 +13,7 @@ const read = (relativePath: string) => fs.readFileSync(path.join(root, relativeP
 test("feedback page renders the app context, return method, labels, and privacy disclosure", () => {
   const html = renderToStaticMarkup(createElement(FeedbackPage));
 
-  assert.match(html, /AJOCCラップタイムビューア/);
+  assert.match(html, /AJOCC ラップビューア/);
   assert.match(html, /ご意見・不具合を送る/);
   assert.match(html, /どんな内容ですか？/);
   assert.match(html, /内容を教えてください。/);
