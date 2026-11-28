@@ -25,6 +25,7 @@ interface RaceResultsTableProps {
   selectedRiderId: string | null;
   onSelect: (riderId: string) => void;
   embedded?: boolean;
+  comparisonRiderIds?: readonly string[];
 }
 
 function positionLabel(rider: Rider, result: RiderResult | null): string {
@@ -92,6 +93,7 @@ export function RaceResultsTable({
   selectedRiderId,
   onSelect,
   embedded = false,
+  comparisonRiderIds = [],
 }: RaceResultsTableProps) {
   const [filterText, setFilterText] = useState("");
   const resultRows = useMemo(
@@ -172,6 +174,8 @@ export function RaceResultsTable({
               <tbody>
                 {visibleRows.map(({ rider, result }) => {
                   const isSelected = rider.riderId === selectedRiderId;
+                  const isCompared =
+                    !isSelected && comparisonRiderIds.includes(rider.riderId);
                   const rankPercent = positionPercentLabel(race, rider, result);
 
                   return (
@@ -179,10 +183,15 @@ export function RaceResultsTable({
                       key={rider.riderId}
                       className={cn(
                         "relative border-b border-border transition-colors last:border-b-0 hover:bg-muted active:bg-muted",
-                        isSelected && "bg-accent/70 hover:bg-accent/70",
+                        isSelected && "bg-flag-soft hover:bg-flag-soft",
                       )}
                     >
-                      <td className="min-w-0 break-words px-2 py-1 text-right font-mono tabular-nums text-foreground sm:px-3">
+                      <td
+                        className={cn(
+                          "min-w-0 break-words px-2 py-1 text-right font-mono tabular-nums text-foreground sm:px-3",
+                          isSelected && "shadow-[inset_3px_0_0_var(--color-flag)]",
+                        )}
+                      >
                         {positionLabel(rider, result)}
                       </td>
                       <td className="break-words px-1 py-1 text-right font-mono text-xs tabular-nums text-muted-foreground sm:px-3">
@@ -202,6 +211,11 @@ export function RaceResultsTable({
                             {isSelected ? (
                               <span className="ml-1 block text-xs font-semibold text-primary sm:inline">
                                 分析中
+                              </span>
+                            ) : null}
+                            {isCompared ? (
+                              <span className="ml-1.5 inline-block rounded border border-accent-bar px-1 align-middle text-[10px] leading-4 font-semibold text-accent-bar">
+                                比較
                               </span>
                             ) : null}
                           </span>
