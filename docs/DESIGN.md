@@ -9,7 +9,7 @@ historical records, not an indication that the public release is pending.
 
 ## Current design — Comparison controls: always-visible range and picking from results (COMPARE-2)
 
-Status: APPROVED（2026-11-28）
+Status: APPROVED（2026-11-28）。`feature/compare-2` で実装（2026-11-28）。test 320・typecheck・lint・build が通過。1366px で 26 名のカテゴリーの「全員」（近い順位 2 名が色付き・ほか 21 名が灰色）、結果表の「＋比較」で指名モードになりスクロールと注目選手が変わらないこと、320px でボタン列が 1 行に収まり「＋比較」で結果タブに留まることを確認。実装者の判断: グラフにできない選手には「＋比較」を出さない。指名が 0 名になる操作と、有効な指名の無い共有リンクは ±2 に戻す。指名した選手は凡例でも「指名」と呼ぶ（以前の「固定比較」）。320px では「＋比較」を選手名の下に置く。
 
 ### 背景
 
