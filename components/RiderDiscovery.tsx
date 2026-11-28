@@ -15,8 +15,12 @@ import {
   type RiderDiscoveryResponse,
 } from "@/lib/riderDiscovery";
 import { serializeRaceUrlState } from "@/lib/urlState";
+import {
+  getCollapsedDiscoveryStatus,
+  type RiderDiscoveryState,
+} from "@/lib/riderDiscoveryStatus";
 
-type DiscoveryState = "idle" | "loading" | "complete" | "partial" | "empty" | "retryable" | "fatal";
+type DiscoveryState = RiderDiscoveryState;
 
 function appearanceHref(match: RiderDiscoveryMatch, appearance: RiderDiscoveryAppearance): string {
   const query = serializeRaceUrlState({
@@ -83,6 +87,8 @@ export function RiderDiscovery() {
     void search();
   }
 
+  const collapsedStatus = getCollapsedDiscoveryStatus(state, response?.results.length ?? 0);
+
   return (
     <div className="min-w-0">
     <button
@@ -93,9 +99,25 @@ export function RiderDiscovery() {
       className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-dashed border-paper-line bg-card px-3 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-muted active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
     >
       <Search aria-hidden="true" className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1">選手名から探す（大会をまたいで検索）</span>
+      <span className="min-w-0 flex-1">
+        選手名から探す
+        <span className={!expanded && collapsedStatus ? "hidden" : undefined}>
+          （大会をまたいで検索）
+        </span>
+      </span>
+      {!expanded && collapsedStatus ? (
+        <span
+          data-rider-discovery-collapsed-status
+          className="shrink-0 rounded-full bg-flag-soft px-2 py-0.5 text-xs font-semibold text-flag"
+        >
+          {collapsedStatus}
+        </span>
+      ) : null}
       <span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
     </button>
+    <span aria-live="polite" className="sr-only lg:hidden">
+      {expanded ? "" : (collapsedStatus ?? "")}
+    </span>
     <Card
       id={panelId}
       data-rider-discovery-state={state}
