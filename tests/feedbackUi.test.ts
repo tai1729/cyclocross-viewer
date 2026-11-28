@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import FeedbackPage from "../app/feedback/page";
 import { getFeedbackCategoryOptions } from "../lib/feedback/feedbackSchema";
+import { getFeedbackMessagePlaceholder } from "../components/feedback/FeedbackForm";
 
 const root = process.cwd();
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
@@ -55,4 +56,30 @@ test("feedback UI source preserves responsive placement and route contract", () 
   assert.match(form, /送信できませんでした。入力内容を確認して、もう一度お試しください。/);
   assert.match(form, /aria-invalid/);
   assert.match(form, /aria-describedby/);
+});
+
+test("feedback categories are a group of radio buttons, not a select", () => {
+  const html = renderToStaticMarkup(createElement(FeedbackPage));
+  assert.doesNotMatch(html, /<select/);
+  assert.equal(html.match(/type="radio"[^>]*name="category"|name="category"[^>]*type="radio"/g)?.length, getFeedbackCategoryOptions().length);
+  assert.match(html, /<legend[^>]*>どんな内容ですか？<\/legend>/);
+});
+
+test("feedback page has a friendly lead, a character counter, and folded privacy details", () => {
+  const html = renderToStaticMarkup(createElement(FeedbackPage));
+  assert.match(html, /気づいたことを気軽に送ってください（匿名で送れます）/);
+  assert.match(html, /0 \/ 4000/);
+  assert.match(html, /<details[\s\S]*<summary[^>]*>[\s\S]*一緒に送る情報[\s\S]*<\/summary>[\s\S]*Cookie[\s\S]*<\/details>/);
+  assert.match(html, /← 戻る/);
+});
+
+test("message examples follow the chosen category", () => {
+  assert.match(getFeedbackMessagePlaceholder("data"), /ラップ/);
+  assert.match(getFeedbackMessagePlaceholder("feature"), /欲しい|できると/);
+  assert.notEqual(getFeedbackMessagePlaceholder(""), getFeedbackMessagePlaceholder("data"));
+});
+
+test("the success state offers to send another", () => {
+  const form = read("components/feedback/FeedbackForm.tsx");
+  assert.match(form, /続けて送る/);
 });

@@ -7,6 +7,18 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
+## Current design — Feedback page refresh and annotated rank split (FEEDBACK-UI-1)
+
+Status: APPROVED（2026-11-28、利用者の承認）。`feature/title-and-season-appearances` で実装。
+
+- 結果表で、足切りなど注記付きの順位（例: `11 (80%Out)`、`2 LapOut`）は、順位の列に数字（`11`）、状態の列に注記（`80%Out`）を出す。成績カードの「公式表記」は元の表記のまま。
+- ご意見・不具合の画面を作り直す。送る中身（カテゴリー・内容・画面の状態・連絡先）、匿名送信、API と検証は変えない。
+  - 白いカードにまとめ、見出しの下に「気づいたことを気軽に送ってください（匿名で送れます）」。上の「戻る」は「← 戻る」。
+  - 種類はプルダウンをやめ、6 つのボタン（ラジオボタン）を並べる。選んだボタンは色と枠で分かる。キーボードでも選べる。
+  - 内容の入力欄は、選んだ種類に合わせて例文（placeholder）を変え、「N / 4000」の文字数を出す。
+  - 長い注意書きは「一緒に送る情報」として `details` に折りたたむ（文言は変えない）。
+  - 送信ボタンはアクセント色で、スマホでは横いっぱい。送信後はチェックとお礼に加え、「表示中の画面に戻る」と「続けて送る」を出す。
+
 ## Current design — Site title and season-grouped rider appearances (TITLE-SEASON-1)
 
 Status: APPROVED（2026-11-28、利用者の指定）。`feature/title-and-season-appearances` で実装。

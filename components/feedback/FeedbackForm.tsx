@@ -77,6 +77,21 @@ function firstErrorField(errors: FieldErrors): keyof FieldErrors | undefined {
   return errors.category ? "category" : errors.message ? "message" : errors.contactEmail ? "contactEmail" : undefined;
 }
 
+const MESSAGE_PLACEHOLDERS: Readonly<Record<FeedbackCategory | "", string>> = {
+  "": "例: どの画面で、何をしようとして、何が起きたか",
+  usability: "例: スマホで比較する選手を選ぶ操作がしにくい",
+  understanding: "例: 「周回差」のグラフの見方が分からない",
+  display: "例: ラップのグラフで線が途中で切れて表示される",
+  data: "例: 2026-11-15 もみじ第4戦 ME1 のラップが1周少ない",
+  feature: "例: 選手ごとにシーズンの成績をまとめて見られる機能が欲しい",
+  other: "例: 気づいたことを自由に書いてください",
+};
+
+/** 選んだ種類に合わせた、内容の入力欄の例文。 */
+export function getFeedbackMessagePlaceholder(category: FeedbackCategory | ""): string {
+  return MESSAGE_PLACEHOLDERS[category];
+}
+
 function emailLooksValid(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
@@ -94,7 +109,7 @@ export function FeedbackForm() {
   const [submitError, setSubmitError] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const categoryRef = useRef<HTMLSelectElement>(null);
+  const categoryRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const contactRef = useRef<HTMLInputElement>(null);
   const websiteRef = useRef<HTMLInputElement>(null);
@@ -183,24 +198,62 @@ export function FeedbackForm() {
     window.history.back();
   }
 
+  function handleSendAnother() {
+    setIsSuccess(false);
+    setCategory("");
+    setMessage("");
+    setErrors({});
+    setSubmitError("");
+    idempotencyKeyRef.current = null;
+  }
+
+  const messageLength = [...message].length;
+  const header = (
+    <header className="flex flex-col gap-2">
+      <a
+        href={formState.returnTo}
+        onClick={handleReturn}
+        className="inline-flex min-h-11 w-fit items-center rounded-lg px-3 text-sm font-medium text-muted-foreground underline-offset-4 outline-none hover:bg-muted hover:text-ink focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        ← 戻る
+      </a>
+      <p className="px-1 text-xs font-semibold tracking-wide text-flag">AJOCC ラップビューア</p>
+      <h1 className="px-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">ご意見・不具合を送る</h1>
+      <p className="px-1 text-sm text-muted-foreground">気づいたことを気軽に送ってください（匿名で送れます）</p>
+    </header>
+  );
+
   if (isSuccess) {
     return (
-      <section
-        ref={successRef}
-        tabIndex={-1}
-        role="status"
-        aria-live="polite"
-        className="rounded-xl border border-good/30 bg-good-soft p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <p className="font-medium">ご意見・不具合を送信しました。ご協力ありがとうございます。</p>
-        <a
-          href={formState.returnTo}
-          onClick={handleReturn}
-          className="mt-4 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-primary underline-offset-4 outline-none hover:bg-background hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      <div className="flex flex-col gap-5">
+        {header}
+        <section
+          ref={successRef}
+          tabIndex={-1}
+          role="status"
+          aria-live="polite"
+          className="flex flex-col items-center gap-3 rounded-2xl border border-good/30 bg-good-soft px-5 py-8 text-center outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          表示中の画面に戻る
-        </a>
-      </section>
+          <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-full bg-good text-2xl text-white">✓</span>
+          <p className="font-medium text-ink">ご意見・不具合を送信しました。ご協力ありがとうございます。</p>
+          <div className="mt-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <a
+              href={formState.returnTo}
+              onClick={handleReturn}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-flag px-4 text-sm font-medium text-white outline-none transition-colors hover:bg-flag/85 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              表示中の画面に戻る
+            </a>
+            <button
+              type="button"
+              onClick={handleSendAnother}
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border bg-card px-4 text-sm font-medium text-ink outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              続けて送る
+            </button>
+          </div>
+        </section>
+      </div>
     );
   }
 
@@ -209,94 +262,114 @@ export function FeedbackForm() {
   const contactDescribedBy = errors.contactEmail ? CONTACT_ERROR_ID : undefined;
 
   return (
-    <form onSubmit={handleSubmit} noValidate aria-busy={isSending} className="flex flex-col gap-6">
-      <div
-        ref={errorSummaryRef}
-        tabIndex={-1}
-        role="alert"
-        aria-live="polite"
-        className={submitError ? "rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50" : "sr-only"}
+    <div className="flex flex-col gap-5">
+      {header}
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={isSending}
+        className="flex flex-col gap-6 rounded-2xl border border-paper-line bg-card p-4 shadow-sm sm:p-6"
       >
-        {submitError}
-      </div>
-
-      <fieldset disabled={isSending} className="flex flex-col gap-5 disabled:opacity-75">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="feedback-category" className="text-sm font-medium">どんな内容ですか？</label>
-          <select
-            ref={categoryRef}
-            id="feedback-category"
-            name="category"
-            required
-            value={category}
-            onChange={(event) => setCategory(event.target.value as FeedbackCategory | "")}
-            aria-invalid={Boolean(errors.category)}
-            aria-describedby={categoryDescribedBy}
-            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-          >
-            <option value="">選択してください</option>
-            {getFeedbackCategoryOptions().map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
-            ))}
-          </select>
-          {errors.category && <p id={CATEGORY_ERROR_ID} className="text-sm text-destructive">{errors.category}</p>}
+        <div
+          ref={errorSummaryRef}
+          tabIndex={-1}
+          role="alert"
+          aria-live="polite"
+          className={submitError ? "rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive outline-none focus-visible:ring-3 focus-visible:ring-ring/50" : "sr-only"}
+        >
+          {submitError}
         </div>
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="feedback-message" className="text-sm font-medium">内容を教えてください。</label>
-          <textarea
-            ref={messageRef}
-            id="feedback-message"
-            name="message"
-            required
-            maxLength={4000}
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            aria-invalid={Boolean(errors.message)}
-            aria-describedby={messageDescribedBy}
-            className="min-h-36 w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-          />
-          <p id={MESSAGE_HINT_ID} className="text-sm text-muted-foreground">何をしようとして、何が起きたかを短く教えてください。（1〜4000文字）</p>
-          {errors.message && <p id={MESSAGE_ERROR_ID} className="text-sm text-destructive">{errors.message}</p>}
-        </div>
+        <fieldset disabled={isSending} className="flex flex-col gap-6 disabled:opacity-75">
+          <fieldset aria-describedby={categoryDescribedBy} className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-semibold text-ink">どんな内容ですか？</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {getFeedbackCategoryOptions().map((option, index) => (
+                <label
+                  key={option.value}
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-background px-3 py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-muted has-[:checked]:border-flag has-[:checked]:bg-flag-soft has-[:checked]:text-flag has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+                >
+                  <input
+                    ref={index === 0 ? categoryRef : undefined}
+                    type="radio"
+                    name="category"
+                    value={option.value}
+                    required
+                    checked={category === option.value}
+                    onChange={() => setCategory(option.value)}
+                    aria-invalid={Boolean(errors.category)}
+                    className="sr-only"
+                  />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+            {errors.category && <p id={CATEGORY_ERROR_ID} className="text-sm text-destructive">{errors.category}</p>}
+          </fieldset>
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="feedback-contact" className="text-sm font-medium">返信が必要な場合の連絡先（任意）</label>
-          <input
-            ref={contactRef}
-            id="feedback-contact"
-            name="contactEmail"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={contactEmail}
-            onChange={(event) => setContactEmail(event.target.value)}
-            aria-invalid={Boolean(errors.contactEmail)}
-            aria-describedby={contactDescribedBy}
-            className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-          />
-          {errors.contactEmail && <p id={CONTACT_ERROR_ID} className="text-sm text-destructive">{errors.contactEmail}</p>}
-        </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="feedback-message" className="text-sm font-semibold text-ink">内容を教えてください。</label>
+            <textarea
+              ref={messageRef}
+              id="feedback-message"
+              name="message"
+              required
+              maxLength={4000}
+              value={message}
+              placeholder={getFeedbackMessagePlaceholder(category)}
+              onChange={(event) => setMessage(event.target.value)}
+              aria-invalid={Boolean(errors.message)}
+              aria-describedby={messageDescribedBy}
+              className="min-h-36 w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-base outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            />
+            <div className="flex items-start justify-between gap-3">
+              <p id={MESSAGE_HINT_ID} className="text-xs text-muted-foreground">何をしようとして、何が起きたかを短く教えてください。</p>
+              <p aria-hidden="true" className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{messageLength} / 4000</p>
+            </div>
+            {errors.message && <p id={MESSAGE_ERROR_ID} className="text-sm text-destructive">{errors.message}</p>}
+          </div>
 
-        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-          <label htmlFor="feedback-website">Website</label>
-          <input ref={websiteRef} id="feedback-website" name="website" tabIndex={-1} aria-hidden="true" autoComplete="off" defaultValue="" />
-        </div>
-      </fieldset>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="feedback-contact" className="text-sm font-semibold text-ink">返信が必要な場合の連絡先（任意）</label>
+            <input
+              ref={contactRef}
+              id="feedback-contact"
+              name="contactEmail"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="メールアドレス"
+              value={contactEmail}
+              onChange={(event) => setContactEmail(event.target.value)}
+              aria-invalid={Boolean(errors.contactEmail)}
+              aria-describedby={contactDescribedBy}
+              className="min-h-11 w-full rounded-lg border border-input bg-background px-3 text-base outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            />
+            {errors.contactEmail && <p id={CONTACT_ERROR_ID} className="text-sm text-destructive">{errors.contactEmail}</p>}
+          </div>
 
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        このフォームは匿名で送信できます。入力したカテゴリー・内容と、問題の確認に必要な表示中の画面状態（大会・カテゴリー・AJOCCコード・表示指標・比較設定・画面サイズ・ブラウザ種別・アプリ版）を送信します。返信が必要な場合のみ連絡先を入力してください。個人を追跡するID、Cookie、広告ID、スクリーンショットは送信しません。匿名送信は後から特定・削除できない場合があります。
-      </p>
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label htmlFor="feedback-website">Website</label>
+            <input ref={websiteRef} id="feedback-website" name="website" tabIndex={-1} aria-hidden="true" autoComplete="off" defaultValue="" />
+          </div>
+        </fieldset>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <button type="submit" disabled={isSending} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50">
+        <details className="group rounded-lg bg-muted/60 px-3 py-1 text-sm">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium text-ink outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="text-muted-foreground">ⓘ</span>
+            一緒に送る情報
+            <span aria-hidden="true" className="ml-auto text-muted-foreground transition-transform group-open:rotate-90">▸</span>
+          </summary>
+          <p className="pb-2 leading-relaxed text-muted-foreground">
+            このフォームは匿名で送信できます。入力したカテゴリー・内容と、問題の確認に必要な表示中の画面状態（大会・カテゴリー・AJOCCコード・表示指標・比較設定・画面サイズ・ブラウザ種別・アプリ版）を送信します。返信が必要な場合のみ連絡先を入力してください。個人を追跡するID、Cookie、広告ID、スクリーンショットは送信しません。匿名送信は後から特定・削除できない場合があります。
+          </p>
+        </details>
+
+        <button type="submit" disabled={isSending} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-flag px-6 text-base font-semibold text-white outline-none transition-colors hover:bg-flag/85 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:w-auto sm:self-end">
           {isSending ? "送信中…" : "送信する"}
         </button>
-        <a href={formState.returnTo} onClick={handleReturn} className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 text-sm font-medium text-primary underline-offset-4 outline-none hover:bg-muted hover:underline focus-visible:ring-3 focus-visible:ring-ring/50">
-          戻る
-        </a>
-      </div>
-      <div aria-live="polite" className="sr-only">{isSending ? "送信中…" : submitError}</div>
-    </form>
+        <div aria-live="polite" className="sr-only">{isSending ? "送信中…" : submitError}</div>
+      </form>
+    </div>
   );
 }
