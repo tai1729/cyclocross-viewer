@@ -285,7 +285,7 @@ export function FeedbackForm() {
       </fieldset>
 
       <p className="text-sm leading-relaxed text-muted-foreground">
-        このフォームは匿名で送信できます。入力したカテゴリー・内容と、問題の確認に必要な表示中の画面状態（大会・カテゴリー・選手ID・表示指標・比較設定・画面サイズ・ブラウザ種別・アプリ版）を送信します。返信が必要な場合のみ連絡先を入力してください。個人を追跡するID、Cookie、広告ID、スクリーンショットは送信しません。匿名送信は後から特定・削除できない場合があります。
+        このフォームは匿名で送信できます。入力したカテゴリー・内容と、問題の確認に必要な表示中の画面状態（大会・カテゴリー・AJOCCコード・表示指標・比較設定・画面サイズ・ブラウザ種別・アプリ版）を送信します。返信が必要な場合のみ連絡先を入力してください。個人を追跡するID、Cookie、広告ID、スクリーンショットは送信しません。匿名送信は後から特定・削除できない場合があります。
       </p>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

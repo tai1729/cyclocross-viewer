@@ -103,7 +103,7 @@ test("RaceHeader omits the official result link when the race ID is not numeric"
 
 test("RaceHeader does not link to the GitHub data source", () => {
   const race: RaceResult = {
-    raceId: "KNS-267-004",
+    raceId: "29158",
     raceName: "Race",
     category: "C1",
     updatedAt: "2026-11-25",
@@ -120,4 +120,5 @@ test("RaceHeader does not link to the GitHub data source", () => {
   assert.doesNotMatch(html, /GitHub/);
   assert.doesNotMatch(html, /raw\.githubusercontent|github\.com/);
   assert.match(html, /公式リザルト/);
+  assert.doesNotMatch(html, /公式リザルトではありません/);
 });

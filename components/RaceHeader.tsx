@@ -91,9 +91,6 @@ export function RaceHeader({
               公式リザルト <span aria-hidden="true">↗</span>
             </a>
           ) : null}
-          <span className="hidden min-w-0 break-words sm:inline">
-            公式リザルトではありません
-          </span>
         </div>
       </div>
     </>

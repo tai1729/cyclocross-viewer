@@ -130,7 +130,7 @@ export function RaceResultsTable({
         </CardDescription>
         <div className="mt-2 flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`results-rider-filter-${race.raceId}`} className="text-sm font-medium text-foreground">
-            結果表を名前・IDで絞り込む
+            結果表を名前・AJOCCコードで絞り込む
           </label>
           <input
             id={`results-rider-filter-${race.raceId}`}
@@ -138,7 +138,7 @@ export function RaceResultsTable({
             type="search"
             value={filterText}
             onChange={(event) => setFilterText(event.target.value)}
-            placeholder="選手名または選手ID"
+            placeholder="選手名またはAJOCCコード"
             className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           />
           {filterText.trim() ? (
