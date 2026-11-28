@@ -9,7 +9,7 @@ historical records, not an indication that the public release is pending.
 
 ## Current design — StartLoop as lap 1 and a lap-1 toggle (STARTLOOP-1)
 
-Status: APPROVED（2026-11-28、利用者と相談して決定）。collector は `fix/start-loop-first-lap`、viewer は `fix/rider-search-collapsed-status` で実装（2026-11-28）。collector test 75・typecheck、viewer test 335・typecheck・lint・build が通過。StartLoop のある今季 45 レースを公式ページから読み直し、StartLoop に計測値がある 26 レースの先頭選手の累計が公式の完走タイムと 0.3 秒以内（1 周ごとのタイムの丸めの積み重ね）で一致することを確認（FUKAYA の 19 レースは公式のラップ表自体が完走タイムより 12〜14 秒短く、これは変えない）。
+Status: APPROVED（2026-11-28、利用者と相談して決定）。collector は `fix/start-loop-first-lap`、viewer は `fix/rider-search-collapsed-status` で実装（2026-11-28）。collector test 75・typecheck、viewer test 335・typecheck・lint・build が通過。StartLoop のある今季 45 レースを公式ページから読み直し、StartLoop に計測値がある 26 レースの先頭選手の累計が公式の完走タイムと 0.3 秒以内（1 周ごとのタイムの丸めの積み重ね）で一致することを確認（FUKAYA の 19 レースは公式のラップ表自体が完走タイムより 12〜14 秒短く、これは変えない）。利用者の承認を得て collector `main` に反映し（2026-11-28、1f96a2c2）、4 大会 25 レースを取り直した（28561 は完走者なし、29108 は出走者なしで変化なし）。
 
 背景: 公式のラップ表に `StartLoop` 列があるレースがある。スタート地点とゴール（計測）地点が大きく離れているコースで起き、公式の周回数（`距離・周回数` の ×N Lap）には StartLoop も含まれる。つまり StartLoop は 1 周目である。collector はこれまで StartLoop 列を捨てていたため、2026-27 の 26 レースで次の不具合があった（利用者からの不具合報告。2026-11-28 に今季 434 レースを公式ページで調べた）。
 
