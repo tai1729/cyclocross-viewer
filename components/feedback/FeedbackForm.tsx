@@ -82,7 +82,7 @@ const MESSAGE_PLACEHOLDERS: Readonly<Record<FeedbackCategory | "", string>> = {
   usability: "例: スマホで比較する選手を選ぶ操作がしにくい",
   understanding: "例: 「周回差」のグラフの見方が分からない",
   display: "例: ラップのグラフで線が途中で切れて表示される",
-  data: "例: 2026-11-15 もみじ第4戦 ME1 のラップが1周少ない",
+  data: "例: ある大会のラップタイムが公式の結果と違う",
   feature: "例: 選手ごとにシーズンの成績をまとめて見られる機能が欲しい",
   other: "例: 気づいたことを自由に書いてください",
 };
