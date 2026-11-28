@@ -106,14 +106,14 @@ test("normalization resolves category order, stale riders, fixed IDs, and limits
   assert.deepEqual(state.fixed, ["r2", "r3", "r4", "r5"]);
 });
 
-test("all falls back above the graphable limit while pinned may have no fixed riders", () => {
+test("all stays available for any field size while pinned may have no fixed riders", () => {
   const all = normalizeRaceUrlState(parseRaceUrlState("compare=all"), {
     categories,
     riders: Array.from({ length: 9 }, (_, index) => rider(`r${index}`)),
     graphableRiderIds: Array.from({ length: 9 }, (_, index) => `r${index}`),
     lapNumbers: [1],
   });
-  assert.equal(all.compare, 2);
+  assert.equal(all.compare, "all");
 
   const pinned = normalizeRaceUrlState(
     parseRaceUrlState("compare=pinned&fixed=stale"),

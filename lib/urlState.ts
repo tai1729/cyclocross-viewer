@@ -1,7 +1,6 @@
 import type { MeetCategory, MeetEntry, Rider } from "@/lib/types";
 
 export const MAX_FIXED_RIDERS = 4;
-export const MAX_ALL_RIDERS = 8;
 
 export type ComparisonMode = 0 | 1 | 2 | 3 | 4 | 5 | "pinned" | "all";
 export type ChartTab = "rank" | "gap" | "pace" | "lap" | "lap-rank";
@@ -430,10 +429,7 @@ export function normalizeRaceUrlState(
           .filter((id) => graphable.has(id) && id !== rider)
           .slice(0, MAX_FIXED_RIDERS)
       : [];
-  const compare =
-    state.compare === "all" && graphable.size > MAX_ALL_RIDERS
-      ? 2
-      : state.compare;
+  const compare = state.compare;
   const lapAxis = new Set(
     snapshot.lapNumbers.filter((lap) => Number.isSafeInteger(lap) && lap > 0),
   );

@@ -79,7 +79,7 @@ interface ChartTabsProps {
   onLapSelect: (lapNumber: number) => void;
   onLapChange: (lapNumber: number) => void;
   onClearPin: () => void;
-  tabsAccessory?: ReactNode;
+  comparisonControl?: ReactNode;
 }
 
 export function ChartTabs({
@@ -97,7 +97,7 @@ export function ChartTabs({
   onLapSelect,
   onLapChange,
   onClearPin,
-  tabsAccessory,
+  comparisonControl,
 }: ChartTabsProps) {
   const raceLapNumbers = useMemo(() => getRaceLapNumbers(race), [race]);
   const lapTimeChartPresentation = useMemo(
@@ -184,6 +184,7 @@ export function ChartTabs({
               </span>
             </p>
           </div>
+          {comparisonControl}
           <div className="flex min-w-0 items-end gap-3 border-b border-paper-line">
             <TabsList
               variant="line"
@@ -204,9 +205,6 @@ export function ChartTabs({
                 </TabsTrigger>
               ))}
             </TabsList>
-            {tabsAccessory ? (
-              <div className="mb-1.5 shrink-0">{tabsAccessory}</div>
-            ) : null}
           </div>
         </CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-2 px-3 pt-1 pb-3 sm:px-4 sm:pb-4">

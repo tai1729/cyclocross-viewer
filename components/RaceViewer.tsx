@@ -13,7 +13,6 @@ import {
 import { useRaceData } from "@/hooks/useRaceData";
 import { DATA_BASE_URL, describeDataLoadError } from "@/lib/dataSource";
 import {
-  MAX_ALL_COMPARISON_RIDERS,
   MAX_PINNED_FIXED_RIDERS,
   useComparisonRiders,
 } from "@/hooks/useComparisonRiders";
@@ -54,7 +53,7 @@ import { RaceHeader } from "@/components/RaceHeader";
 import { MobileRaceTabBar } from "@/components/MobileRaceTabBar";
 import { RiderHeadlineCard } from "@/components/RiderHeadlineCard";
 import { RaceSkeleton } from "@/components/RaceSkeleton";
-import { DesktopComparisonMenu } from "@/components/DesktopComparisonMenu";
+import { ComparisonRangeBar } from "@/components/ComparisonRangeBar";
 import { ShareRaceLink } from "@/components/ShareRaceLink";
 import { RaceResultsTable } from "@/components/RaceResultsTable";
 import { AnalysisControlDeck } from "@/components/AnalysisControlDeck";
@@ -535,8 +534,6 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   }
 
   function changeComparisonMode(mode: ComparisonMode) {
-    if (mode === "all" && graphableRiders.length > MAX_ALL_COMPARISON_RIDERS)
-      return;
     const nextPinnedRiderIds = mode === "pinned" ? pinnedRiderIds : [];
     updateRaceState({ compare: mode, fixed: nextPinnedRiderIds }, "comparison");
   }
@@ -672,22 +669,13 @@ export function RaceViewer({ meet }: RaceViewerProps) {
           onLapSelect={selectLap}
           onLapChange={selectLap}
           onClearPin={clearLap}
-          tabsAccessory={
-            isDesktop ? (
-              <DesktopComparisonMenu
-                mode={comparisonMode}
-                displayedCount={comparisonRiders.length}
-                totalRiderCount={graphableRiders.length}
-                pinnedCount={pinnedRiderIds.length}
-                riders={graphableRiders}
-                primaryRiderId={selfRiderId}
-                pinnedRiderIds={pinnedRiderIds}
-                closeKey={selfRiderId ?? ""}
-                onChange={changeComparisonMode}
-                onAdd={addPinnedRider}
-                onRemove={removePinnedRider}
-              />
-            ) : null
+          comparisonControl={
+            <ComparisonRangeBar
+              mode={comparisonMode}
+              displayedCount={comparisonRiders.length}
+              pinnedCount={pinnedRiderIds.length}
+              onChange={changeComparisonMode}
+            />
           }
         />
       </div>
