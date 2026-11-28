@@ -499,24 +499,6 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     // 初回表示とカテゴリー変更のときだけ、選択行を結果表の中で見せる
   }, [isDesktop, race]);
 
-  function addPinnedRider(riderId: string) {
-    if (
-      riderId === selfRiderId ||
-      pinnedRiderIds.includes(riderId) ||
-      pinnedRiderIds.length >= MAX_PINNED_FIXED_RIDERS
-    )
-      return;
-    const nextPinnedRiderIds = [...pinnedRiderIds, riderId];
-    updateRaceState({ fixed: nextPinnedRiderIds }, "comparison");
-  }
-
-  function removePinnedRider(riderId: string) {
-    const nextPinnedRiderIds = pinnedRiderIds.filter(
-      (pinnedId) => pinnedId !== riderId,
-    );
-    updateRaceState({ fixed: nextPinnedRiderIds }, "comparison");
-  }
-
   function changeCategory(value: string) {
     const nextCategoryId = resolveCategoryId(categories, value);
     if (!nextCategoryId) return;
@@ -783,19 +765,12 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     isAnalysisState && selfRider ? (
       <AnalysisControlDeck
         riders={race.riders}
-        graphableRiders={graphableRiders}
         categoryName={race.category}
         selectedRiderId={selfRiderId}
         comparisonRiders={comparisonRiders}
         comparisonMode={comparisonMode}
-        displayedCount={comparisonRiders.length}
-        pinnedCount={pinnedRiderIds.length}
-        pinnedRiderIds={pinnedRiderIds}
         isDesktop={isDesktop}
         onSelectRider={selectPrimaryRider}
-        onChangeComparisonMode={changeComparisonMode}
-        onAddPinnedRider={addPinnedRider}
-        onRemovePinnedRider={removePinnedRider}
         onRequestRiderChange={() => changeMobileTab("results")}
       />
     ) : null;

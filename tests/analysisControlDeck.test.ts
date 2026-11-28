@@ -32,19 +32,12 @@ test("analysis control deck exposes current rider and comparison identity", () =
   const html = renderToStaticMarkup(
     createElement(AnalysisControlDeck, {
       riders,
-      graphableRiders: riders,
       categoryName: "ME1",
       selectedRiderId: "primary",
       comparisonRiders: riders,
       comparisonMode: 2,
-      displayedCount: 3,
-      pinnedCount: 0,
-      pinnedRiderIds: [],
       isDesktop: true,
       onSelectRider: () => undefined,
-      onChangeComparisonMode: () => undefined,
-      onAddPinnedRider: () => undefined,
-      onRemovePinnedRider: () => undefined,
     }),
   );
 

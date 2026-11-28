@@ -34,3 +34,10 @@ test("range bar renders a labelled group of pressed-state buttons", () => {
   assert.match(html, /現在5名/);
   assert.match(html, /結果表の『＋比較』で選べます/);
 });
+
+test("old comparison menus are gone", async () => {
+  const { existsSync } = await import("node:fs");
+  for (const file of ["MobileComparisonDisclosure", "ComparisonRiderPicker", "ComparisonAdjuster", "DesktopComparisonMenu"]) {
+    assert.equal(existsSync(`components/${file}.tsx`), false, file);
+  }
+});

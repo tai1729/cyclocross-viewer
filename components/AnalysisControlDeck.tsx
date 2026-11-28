@@ -2,7 +2,6 @@
 
 import type { ComparisonMode } from "@/hooks/useComparisonRiders";
 import type { Rider } from "@/lib/types";
-import { MobileComparisonDisclosure } from "@/components/MobileComparisonDisclosure";
 import { RiderSelector } from "@/components/RiderSelector";
 import {
   getAnalysisComparisonIdentityLabel,
@@ -11,37 +10,23 @@ import {
 
 interface AnalysisControlDeckProps {
   riders: Rider[];
-  graphableRiders: Rider[];
   categoryName: string;
   selectedRiderId: string | null;
   comparisonRiders: Rider[];
   comparisonMode: ComparisonMode;
-  displayedCount: number;
-  pinnedCount: number;
-  pinnedRiderIds: readonly string[];
   isDesktop: boolean;
   onSelectRider: (riderId: string) => void;
-  onChangeComparisonMode: (mode: ComparisonMode) => void;
-  onAddPinnedRider: (riderId: string) => void;
-  onRemovePinnedRider: (riderId: string) => void;
   onRequestRiderChange?: () => void;
 }
 
 export function AnalysisControlDeck({
   riders,
-  graphableRiders,
   categoryName,
   selectedRiderId,
   comparisonRiders,
   comparisonMode,
-  displayedCount,
-  pinnedCount,
-  pinnedRiderIds,
   isDesktop,
   onSelectRider,
-  onChangeComparisonMode,
-  onAddPinnedRider,
-  onRemovePinnedRider,
   onRequestRiderChange,
 }: AnalysisControlDeckProps) {
   const selectedRider = riders.find((rider) => rider.riderId === selectedRiderId);
@@ -85,22 +70,6 @@ export function AnalysisControlDeck({
           />
         </div>
 
-        <div className="min-w-0">
-          {isDesktop ? null : (
-            <MobileComparisonDisclosure
-              mode={comparisonMode}
-              displayedCount={displayedCount}
-              totalRiderCount={graphableRiders.length}
-              pinnedCount={pinnedCount}
-              onChange={onChangeComparisonMode}
-              riders={graphableRiders}
-              primaryRiderId={selectedRiderId}
-              pinnedRiderIds={pinnedRiderIds}
-              onAdd={onAddPinnedRider}
-              onRemove={onRemovePinnedRider}
-            />
-          )}
-        </div>
       </div>
     </div>
   );
