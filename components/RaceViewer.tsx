@@ -53,6 +53,7 @@ import {
 import { RaceHeader } from "@/components/RaceHeader";
 import { MobileRaceTabBar } from "@/components/MobileRaceTabBar";
 import { RiderHeadlineCard } from "@/components/RiderHeadlineCard";
+import { DesktopComparisonMenu } from "@/components/DesktopComparisonMenu";
 import { ShareRaceLink } from "@/components/ShareRaceLink";
 import { RaceResultsTable } from "@/components/RaceResultsTable";
 import { AnalysisControlDeck } from "@/components/AnalysisControlDeck";
@@ -672,6 +673,23 @@ export function RaceViewer({ meet }: RaceViewerProps) {
           onLapSelect={selectLap}
           onLapChange={selectLap}
           onClearPin={clearLap}
+          tabsAccessory={
+            isDesktop ? (
+              <DesktopComparisonMenu
+                mode={comparisonMode}
+                displayedCount={comparisonRiders.length}
+                totalRiderCount={graphableRiders.length}
+                pinnedCount={pinnedRiderIds.length}
+                riders={graphableRiders}
+                primaryRiderId={selfRiderId}
+                pinnedRiderIds={pinnedRiderIds}
+                closeKey={selfRiderId ?? ""}
+                onChange={changeComparisonMode}
+                onAdd={addPinnedRider}
+                onRemove={removePinnedRider}
+              />
+            ) : null
+          }
         />
       </div>
     ) : null;

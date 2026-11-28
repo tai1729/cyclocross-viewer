@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { RaceResult, Rider } from "@/lib/types";
 import {
   getLapTimeChartPresentation,
@@ -76,6 +76,7 @@ interface ChartTabsProps {
   onLapSelect: (lapNumber: number) => void;
   onLapChange: (lapNumber: number) => void;
   onClearPin: () => void;
+  tabsAccessory?: ReactNode;
 }
 
 export function ChartTabs({
@@ -93,6 +94,7 @@ export function ChartTabs({
   onLapSelect,
   onLapChange,
   onClearPin,
+  tabsAccessory,
 }: ChartTabsProps) {
   const raceLapNumbers = useMemo(() => getRaceLapNumbers(race), [race]);
   const lapTimeChartPresentation = useMemo(
@@ -165,25 +167,30 @@ export function ChartTabs({
               </span>
             </p>
           </div>
-          <TabsList
-            variant="line"
-            className="w-full min-w-0 border-b border-paper-line pb-1"
-            aria-describedby={CHART_READING_GUIDE_ID}
-          >
-            {TABS.map((tab) => (
-              <TabsTrigger
-                key={tab.key}
-                value={tab.key}
-                aria-label={tab.label}
-                className="min-h-11 min-w-0 px-1 font-semibold text-muted-foreground data-active:!bg-transparent data-active:!font-extrabold data-active:!text-ink data-active:after:!h-[3px] data-active:after:!bg-flag lg:min-h-8 lg:px-1.5"
-              >
-                <span aria-hidden="true" className="lg:hidden">
-                  {tab.mobileLabel}
-                </span>
-                <span className="hidden lg:inline">{tab.label}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <div className="flex min-w-0 items-end gap-3 border-b border-paper-line">
+            <TabsList
+              variant="line"
+              className="w-full min-w-0 flex-1 pb-1"
+              aria-describedby={CHART_READING_GUIDE_ID}
+            >
+              {TABS.map((tab) => (
+                <TabsTrigger
+                  key={tab.key}
+                  value={tab.key}
+                  aria-label={tab.label}
+                  className="min-h-11 min-w-0 px-1 font-semibold text-muted-foreground data-active:!bg-transparent data-active:!font-extrabold data-active:!text-ink data-active:after:!h-[3px] data-active:after:!bg-flag lg:min-h-8 lg:px-1.5"
+                >
+                  <span aria-hidden="true" className="lg:hidden">
+                    {tab.mobileLabel}
+                  </span>
+                  <span className="hidden lg:inline">{tab.label}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            {tabsAccessory ? (
+              <div className="mb-1.5 shrink-0">{tabsAccessory}</div>
+            ) : null}
+          </div>
         </CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-2 px-3 pt-1 pb-3 sm:px-4 sm:pb-4">
           <p

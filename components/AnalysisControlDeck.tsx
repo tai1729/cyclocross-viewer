@@ -2,11 +2,8 @@
 
 import type { ComparisonMode } from "@/hooks/useComparisonRiders";
 import type { Rider } from "@/lib/types";
-import { ComparisonAdjuster } from "@/components/ComparisonAdjuster";
-import { ComparisonRiderPicker } from "@/components/ComparisonRiderPicker";
 import { MobileComparisonDisclosure } from "@/components/MobileComparisonDisclosure";
 import { RiderSelector } from "@/components/RiderSelector";
-import { Disclosure } from "@/components/Disclosure";
 import {
   getAnalysisComparisonIdentityLabel,
   getAnalysisComparisonLabel,
@@ -76,7 +73,7 @@ export function AnalysisControlDeck({
         </p>
       </div>
 
-      <div className="grid min-w-0 gap-2 max-[359px]:gap-1 lg:grid-cols-[minmax(260px,0.9fr)_minmax(0,1.1fr)] lg:gap-4">
+      <div className="grid min-w-0 gap-2 max-[359px]:gap-1">
         <div className="min-w-0">
           <RiderSelector
             riders={riders}
@@ -89,47 +86,7 @@ export function AnalysisControlDeck({
         </div>
 
         <div className="min-w-0">
-          {isDesktop ? (
-            <div className="min-w-0">
-              <p
-                data-desktop-comparison-label
-                className="mb-1 text-xs font-medium text-muted-foreground"
-              >
-                比較する選手
-              </p>
-              <Disclosure
-                data-desktop-comparison-disclosure
-                summary={(
-                  <>
-                    <span className="sr-only">比較する選手:</span>
-                    <span className="min-w-0 break-words text-right text-sm font-normal">
-                      {getAnalysisComparisonLabel(comparisonMode)}・現在{displayedCount}名
-                    </span>
-                  </>
-                )}
-                contentClassName="flex min-w-0 flex-col gap-3 p-3"
-              >
-                <ComparisonAdjuster
-                  mode={comparisonMode}
-                  displayedCount={displayedCount}
-                  totalRiderCount={graphableRiders.length}
-                  pinnedCount={pinnedCount}
-                  onChange={onChangeComparisonMode}
-                />
-                {comparisonMode === "pinned" ? (
-                  <div className="min-w-0">
-                    <ComparisonRiderPicker
-                      riders={graphableRiders}
-                      primaryRiderId={selectedRiderId}
-                      pinnedRiderIds={pinnedRiderIds}
-                      onAdd={onAddPinnedRider}
-                      onRemove={onRemovePinnedRider}
-                    />
-                  </div>
-                ) : null}
-              </Disclosure>
-            </div>
-          ) : (
+          {isDesktop ? null : (
             <MobileComparisonDisclosure
               mode={comparisonMode}
               displayedCount={displayedCount}
