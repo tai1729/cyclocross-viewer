@@ -283,12 +283,14 @@ test("uses the enlarged no-comparison frame", () => {
   assert.match(html, /h-72[^\"]*sm:h-\[22rem\][^\"]*lg:h-\[30rem\]/);
 });
 
-test("bounds an oversized all-mode key with a context aggregate", () => {
+test("all-mode key lists nearby riders and summarizes far riders as background", () => {
   const riders = Array.from({ length: 9 }, (_, index) =>
     rider(`rider-${index}`, `選手${index}`, index + 1),
   );
   const html = renderChartTabs(riders, "rank", true);
 
-  assert.match(html, /参考選手・ほか8名（全9名）/);
-  assert.doesNotMatch(html, /参考選手・選手8/);
+  assert.match(html, /ほか6名（灰色の細い線・全9名）/);
+  assert.match(html, /参考選手・選手2/);
+  assert.doesNotMatch(html, /参考選手・選手3/);
+  assert.doesNotMatch(html, /選手8/);
 });

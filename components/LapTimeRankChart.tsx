@@ -14,6 +14,7 @@ import type { MouseHandlerDataParam } from "recharts";
 import type { Rider } from "@/lib/types";
 import { buildLapTimeRankSeries } from "@/lib/dataTransform";
 import type { RiderSeriesStyle } from "@/lib/chartSeriesStyles";
+import { isBackgroundStyle } from "@/lib/chartSeriesStyles";
 import { SeriesMarkerDot } from "@/components/SeriesMarkerDot";
 import {
   formatLapTooltipLabel,
@@ -138,6 +139,23 @@ export function LapTimeRankChart({
           )}
           {riders.map((rider) => {
             const style = seriesStyles[rider.riderId];
+            if (isBackgroundStyle(style)) {
+              return (
+                <Line
+                  key={rider.riderId}
+                  type="stepAfter"
+                  dataKey={rider.riderId}
+                  name={`${style.roleLabel}・${rider.name}`}
+                  stroke={style.color}
+                  strokeOpacity={style.opacity}
+                  strokeWidth={style.strokeWidth}
+                  dot={false}
+                  activeDot={false}
+                  isAnimationActive={false}
+                  connectNulls={false}
+                />
+              );
+            }
             return (
               <Line
                 key={rider.riderId}

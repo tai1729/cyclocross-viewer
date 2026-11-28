@@ -1,6 +1,6 @@
 import type { Rider } from "@/lib/types";
 
-export type RiderSeriesRole = "primary" | "fixed" | "context";
+export type RiderSeriesRole = "primary" | "fixed" | "context" | "background";
 export type RiderSeriesMarker =
   | "circle"
   | "square"
@@ -107,11 +107,26 @@ export const CONTEXT_RIDER_COLORS = [
   "#245a2a",
 ] as const;
 
+export const BACKGROUND_RIDER_STYLE = {
+  role: "background",
+  color: "#c9c2b0",
+  opacity: 0.7,
+  strokeWidth: 1,
+  marker: "circle",
+  roleLabel: "ほかの選手",
+} satisfies RiderSeriesStyle;
+
+export function isBackgroundStyle(style: RiderSeriesStyle | undefined): boolean {
+  return style?.role === "background";
+}
+
 export function buildRiderSeriesStyles(
   riders: Rider[],
   primaryRiderId: string,
   activeFixedRiderIds: readonly string[],
+  backgroundRiderIds: readonly string[] = [],
 ): Record<string, RiderSeriesStyle> {
+  const backgroundRiderIdSet = new Set(backgroundRiderIds);
   const displayedRiderIds = new Set<string>();
   for (const rider of riders) {
     displayedRiderIds.add(rider.riderId);
@@ -142,6 +157,11 @@ export function buildRiderSeriesStyles(
 
     if (riderId === primaryRiderId) {
       styles[riderId] = { ...PRIMARY_RIDER_STYLE };
+      continue;
+    }
+
+    if (backgroundRiderIdSet.has(riderId)) {
+      styles[riderId] = { ...BACKGROUND_RIDER_STYLE };
       continue;
     }
 

@@ -24,6 +24,7 @@ import { ChartDetailPanel } from "@/components/ChartDetailPanel";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MAX_ALL_COMPARISON_RIDERS } from "@/hooks/useComparisonRiders";
+import { getBackgroundRiderIds } from "@/lib/comparisonBackground";
 
 type TabKey = ChartTab;
 
@@ -119,10 +120,24 @@ export function ChartTabs({
     (r) => r.riderId !== selfRider.riderId,
   );
   const readingGuide = getChartReadingGuide(activeTab);
+  const backgroundRiderIds = getBackgroundRiderIds(
+    comparisonRiders,
+    selfRider.riderId,
+    fixedRiderIds,
+    isAllMode,
+  );
   const seriesStyles = buildRiderSeriesStyles(
     comparisonRiders,
     selfRider.riderId,
     fixedRiderIds,
+    backgroundRiderIds,
+  );
+  const backgroundRiderIdSet = new Set(backgroundRiderIds);
+  const detailComparisonRiders = comparisonRiders.filter(
+    (rider) => !backgroundRiderIdSet.has(rider.riderId),
+  );
+  const detailOtherRiders = otherRiders.filter(
+    (rider) => !backgroundRiderIdSet.has(rider.riderId),
   );
   const riderNames = Object.fromEntries(
     comparisonRiders.map((rider) => [rider.riderId, rider.name]),
@@ -236,7 +251,7 @@ export function ChartTabs({
               metricKind="rank"
               race={race}
               primaryRider={selfRider}
-              riders={comparisonRiders}
+              riders={detailComparisonRiders}
               seriesStyles={seriesStyles}
               raceLapNumbers={raceLapNumbers}
               activeLapNumber={activeLapNumber}
@@ -283,7 +298,7 @@ export function ChartTabs({
               metricKind="gap"
               race={race}
               primaryRider={selfRider}
-              riders={otherRiders}
+              riders={detailOtherRiders}
               seriesStyles={seriesStyles}
               raceLapNumbers={raceLapNumbers}
               activeLapNumber={activeLapNumber}
@@ -330,7 +345,7 @@ export function ChartTabs({
               metricKind="pace"
               race={race}
               primaryRider={selfRider}
-              riders={otherRiders}
+              riders={detailOtherRiders}
               seriesStyles={seriesStyles}
               raceLapNumbers={raceLapNumbers}
               activeLapNumber={activeLapNumber}
@@ -371,7 +386,7 @@ export function ChartTabs({
               metricKind="lap"
               race={race}
               primaryRider={selfRider}
-              riders={comparisonRiders}
+              riders={detailComparisonRiders}
               seriesStyles={seriesStyles}
               raceLapNumbers={raceLapNumbers}
               activeLapNumber={activeLapNumber}
@@ -412,7 +427,7 @@ export function ChartTabs({
               metricKind="lap-rank"
               race={race}
               primaryRider={selfRider}
-              riders={comparisonRiders}
+              riders={detailComparisonRiders}
               seriesStyles={seriesStyles}
               raceLapNumbers={raceLapNumbers}
               activeLapNumber={activeLapNumber}
@@ -446,11 +461,11 @@ function ChartSeriesKey({
     isAllMode && uniqueRiders.length > MAX_ALL_COMPARISON_RIDERS;
   const visibleRiders = shouldSummarize
     ? uniqueRiders.filter(
-        (rider) => seriesStyles[rider.riderId]?.role !== "context",
+        (rider) => seriesStyles[rider.riderId]?.role !== "background",
       )
     : uniqueRiders;
   const contextRiderCount = uniqueRiders.filter(
-    (rider) => seriesStyles[rider.riderId]?.role === "context",
+    (rider) => seriesStyles[rider.riderId]?.role === "background",
   ).length;
 
   return (
@@ -543,7 +558,7 @@ function ChartSeriesKey({
             </svg>
           </span>
           <span className="min-w-0 break-words">
-            参考選手・ほか{contextRiderCount}名（全{uniqueRiders.length}名）
+            ほか{contextRiderCount}名（灰色の細い線・全{uniqueRiders.length}名）
           </span>
         </li>
       ) : null}
