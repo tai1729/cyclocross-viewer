@@ -1,5 +1,6 @@
 "use client";
 
+import { splitOfficialPositionLabel } from "@/lib/officialPositionLabel";
 import { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import type { RaceResult, Rider } from "@/lib/types";
@@ -35,7 +36,8 @@ interface RaceResultsTableProps {
 
 function positionLabel(rider: Rider, result: RiderResult | null): string {
   if (rider.status === "annotated-rank") {
-    return rider.officialPositionLabel ?? "—";
+    if (!rider.officialPositionLabel) return "—";
+    return splitOfficialPositionLabel(rider.officialPositionLabel).position ?? "—";
   }
   return result?.kind === "finished" || result?.kind === "lapped"
     ? String(result.position)
@@ -73,7 +75,9 @@ function resultLabel(result: RiderResult | null): string {
 
 function statusLabel(rider: Rider, result: RiderResult | null): string {
   if (rider.status === "annotated-rank") {
-    return rider.officialPositionLabel ?? "順位確認不可";
+    if (!rider.officialPositionLabel) return "順位確認不可";
+    const { note } = splitOfficialPositionLabel(rider.officialPositionLabel);
+    return note ?? rider.officialPositionLabel;
   }
   if (result?.kind === "dnf") {
     return result.finalCheckpointRank === null

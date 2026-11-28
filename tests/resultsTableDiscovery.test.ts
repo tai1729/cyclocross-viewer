@@ -27,7 +27,7 @@ test("result-table rider filter matches normalized names and IDs without changin
   assert.equal(matchesRiderSearch(rider, "別の選手"), false);
 });
 
-test("annotated rank keeps the official label in the result table without status reinterpretation", () => {
+test("annotated rank shows its number as the rank and its note as the status", () => {
   const lap = {
     lapNumber: 1,
     lapTimeSec: 60,
@@ -59,7 +59,9 @@ test("annotated rank keeps the official label in the result table without status
     }),
   );
 
-  assert.equal((html.match(/15 \(LapOut\)/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /15 \(LapOut\)/);
+  assert.match(html, /<td[^>]*text-right[^>]*>15<\/td>/);
+  assert.match(html, />LapOut</);
   assert.match(html, /w-\[4rem\]/);
   assert.match(html, /w-\[3\.25rem\]/);
   assert.match(html, /w-\[3\.75rem\]/);
@@ -123,6 +125,11 @@ test("result table shows source-style rank percentages and omits them for DNF", 
   assert.match(html, /<td[^>]*text-right[^>]*>1<\/td>/);
   assert.match(html, />25%</);
   assert.match(html, />75%</);
+  const cutoffIndex = html.indexOf(">80%Out<");
+  const cutoffRow = html.slice(html.lastIndexOf("<tr", cutoffIndex), html.indexOf("</tr>", cutoffIndex));
+  assert.match(cutoffRow, /<td[^>]*text-right[^>]*>3<\/td>/);
+  assert.match(cutoffRow, />80%Out</);
+  assert.doesNotMatch(cutoffRow, /3 \(80%Out\)/);
   const dnfNameIndex = html.indexOf("DNF Rider");
   const dnfRowStart = html.lastIndexOf("<tr", dnfNameIndex);
   const dnfRowEnd = html.indexOf("</tr>", dnfNameIndex);
