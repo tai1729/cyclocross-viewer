@@ -297,7 +297,6 @@ export function FeedbackForm() {
                     required
                     checked={category === option.value}
                     onChange={() => setCategory(option.value)}
-                    aria-invalid={Boolean(errors.category)}
                     className="sr-only"
                   />
                   {option.label}
