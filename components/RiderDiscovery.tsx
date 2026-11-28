@@ -153,6 +153,67 @@ export function RiderDiscovery() {
   );
 }
 
-function DiscoveryResults({ response }: { response: RiderDiscoveryResponse }) {
-  return <div className="mt-3 grid min-w-0 gap-3">{response.results.map((match) => <article key={match.riderId} className="min-w-0 rounded-lg border border-paper-line p-3"><h3 className="break-words font-medium text-ink">{match.name || "名前未登録"}</h3><p className="break-all font-mono text-xs text-muted-foreground">{match.riderId}</p><p className="mt-1 text-xs text-muted-foreground">{match.totalAppearances}回の出場{match.dataQuality === "error" ? "・分析データは利用できない場合があります" : ""}</p><div className="mt-3 grid min-w-0 gap-2">{match.appearances.map((appearance) => <Link key={`${appearance.meetId}-${appearance.categoryId}`} href={appearanceHref(match, appearance)} className="flex min-h-11 min-w-0 flex-col justify-center rounded-md border border-paper-line px-3 py-2 text-sm hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"><span className="break-words font-medium text-ink">{appearance.meetName}</span><span className="break-words text-xs text-muted-foreground">{appearance.meetDate} · {appearance.categoryName} · {appearance.season}{appearance.series ? ` · ${appearance.series}` : ""}</span></Link>)}</div></article>)}</div>;
+export function DiscoveryResults({ response }: { response: RiderDiscoveryResponse }) {
+  const singleResult = response.results.length === 1;
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
+
+  function toggle(riderId: string) {
+    setOpenIds((current) => {
+      const next = new Set(current);
+      if (next.has(riderId)) next.delete(riderId);
+      else next.add(riderId);
+      return next;
+    });
+  }
+
+  return (
+    <div className="mt-3 grid min-w-0 gap-2">
+      {response.results.map((match) => {
+        const isOpen = singleResult || openIds.has(match.riderId);
+        const listId = `rider-appearances-${match.riderId.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+        return (
+          <article key={match.riderId} className="min-w-0 rounded-lg border border-paper-line">
+            <h3 className="min-w-0">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={listId}
+                onClick={() => toggle(match.riderId)}
+                disabled={singleResult}
+                className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left outline-none transition-colors hover:bg-muted active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default disabled:hover:bg-transparent"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words font-medium text-ink">{match.name || "名前未登録"}</span>
+                  <span className="block break-all font-mono text-xs text-muted-foreground">{match.riderId}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {match.totalAppearances}回の出場{match.dataQuality === "error" ? "・分析データは利用できない場合があります" : ""}
+                  </span>
+                </span>
+                {singleResult ? null : (
+                  <span aria-hidden="true" className="shrink-0 text-muted-foreground">{isOpen ? "▴" : "▾"}</span>
+                )}
+              </button>
+            </h3>
+            {isOpen ? (
+              <div id={listId} className="grid min-w-0 gap-2 border-t border-paper-line p-3">
+                {match.appearances.map((appearance) => (
+                  <Link
+                    key={`${appearance.meetId}-${appearance.categoryId}`}
+                    href={appearanceHref(match, appearance)}
+                    className="flex min-h-11 min-w-0 flex-col justify-center rounded-md border border-paper-line px-3 py-2 text-sm hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                  >
+                    <span className="break-words font-medium text-ink">{appearance.meetName}</span>
+                    <span className="break-words text-xs text-muted-foreground">
+                      {appearance.meetDate} · {appearance.categoryName} · {appearance.season}
+                      {appearance.series ? ` · ${appearance.series}` : ""}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </article>
+        );
+      })}
+    </div>
+  );
 }
