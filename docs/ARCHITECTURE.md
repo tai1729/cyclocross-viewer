@@ -92,6 +92,7 @@ flowchart TB
 3. `dataSource.ts` が外部JSONの形を検証（不正なら `invalid-data`）。
 4. `dataTransform.ts` が「有効チェックポイント」だけを使って各種系列を計算。欠損は補完しない。
 5. 選手選択・比較範囲・タブは React の state で持ち、操作中は URL を書き換えない（UI-DEVICE-1）。初回だけクエリを読み取って `history.replaceState` で消す。共有は「共有」ボタンが `lib/shareLink.ts` でクエリ付きリンクを作る。トップの絞り込みは `sessionStorage`（`lib/homeFilterStorage.ts`）。
+6. 1024px 未満では、レース画面を下部タブ（結果 / グラフ / まとめ、`components/MobileRaceTabBar.tsx`）で切り替え、選んだタブのパネルだけを描画する。タブとタブごとのスクロール位置はメモリ上だけで持つ。選手の「変更」は結果タブへ移る（選手選択のシートは廃止）。1024px 以上の構成は従来どおり。
 
 ### 主要ファイルの役割早見表
 

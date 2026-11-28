@@ -118,7 +118,7 @@ Status: APPROVED（2026-11-27）
 
 ## Current design — Device-optimized UI: mobile tabs and desktop two-column (UI-DEVICE-1)
 
-Status: APPROVED（2026-11-27）。Phase 0（URL 書き換えの廃止・共有ボタン・トップ絞り込みの sessionStorage 化）を `feature/ui-device-phase0` で実装（2026-11-28）。test 257・typecheck・lint・build が通過。Preview で、グラフ種別タブの反応が約 280〜330ms → 32〜47ms になり `_rsc` 通信が 0 件になったこと、クエリ付き URL の再現とアドレスバーのクリア、カテゴリー変更時の既定選手の自動選択、共有パネル（既定オフ／オンでクエリ付き）、一覧へ戻ったときの絞り込みの保持、not-found 表示を確認。アプリ内ブラウザは clipboard-write が拒否されるため、コピー失敗時の代替表示のみ確認（実ブラウザでのコピーは実機確認で行う）。Phase 1 以降は未着手。
+Status: APPROVED（2026-11-27）。Phase 0（URL 書き換えの廃止・共有ボタン・トップ絞り込みの sessionStorage 化）を `feature/ui-device-phase0` で実装（2026-11-28）。test 257・typecheck・lint・build が通過。Preview で、グラフ種別タブの反応が約 280〜330ms → 32〜47ms になり `_rsc` 通信が 0 件になったこと、クエリ付き URL の再現とアドレスバーのクリア、カテゴリー変更時の既定選手の自動選択、共有パネル（既定オフ／オンでクエリ付き）、一覧へ戻ったときの絞り込みの保持、not-found 表示を確認。アプリ内ブラウザは clipboard-write が拒否されるため、コピー失敗時の代替表示のみ確認（実ブラウザでのコピーは実機確認で行う）。Phase 1（スマホの下部タブ、選手カード・成績カード、下線タブ、GitHub リンク削除、選手選択シートの廃止）を `feature/ui-device-phase1` で実装（2026-11-28）。test 283・typecheck・lint・build が通過。320px / 390px / 1366px で、初期タブがグラフ・テキスト入力へのフォーカスなし・結果の行タップでグラフタブの先頭へ・タブ往復でスクロール位置の復元・「変更」で結果タブ・横スクロールなし・PC 構成が変わらないことを確認。Phase 2 以降は未着手。
 
 ### 目的と背景
 
