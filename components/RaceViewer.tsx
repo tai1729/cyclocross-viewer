@@ -936,7 +936,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       />
       {resultsPresentation === "full" ? resultsTable : null}
 
-      {!isDesktop && race.riders.length > 0 ? mobilePanel : null}
+      {isDesktop ? null : mobilePanel}
 
       {isDesktop && race.riders.length > 0 ? (
         <div className="flex min-w-0 flex-col gap-4">

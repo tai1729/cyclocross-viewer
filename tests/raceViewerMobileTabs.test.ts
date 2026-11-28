@@ -37,3 +37,8 @@ test("selecting a rider from mobile results opens the graph tab at the top", () 
 test("mobile focus moves never target text inputs", () => {
   assert.match(source, /function focusCurrentAnalysisControl\(includeInputs: boolean\)/);
 });
+
+test("mobile panels render even when the category has no riders", () => {
+  assert.match(source, /\{isDesktop \? null : mobilePanel\}/);
+  assert.doesNotMatch(source, /!isDesktop && race\.riders\.length > 0 \? mobilePanel/);
+});
