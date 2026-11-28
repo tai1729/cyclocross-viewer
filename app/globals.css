@@ -229,3 +229,18 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.mobile-race-tabbar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--border);
+  background: var(--card);
+}
+
+@media (max-width: 1023px) {
+  .has-mobile-race-tabbar {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom) + 0.75rem);
+  }
+}
