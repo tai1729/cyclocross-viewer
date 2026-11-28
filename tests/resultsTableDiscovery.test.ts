@@ -129,3 +129,31 @@ test("result table shows source-style rank percentages and omits them for DNF", 
   assert.ok(dnfRowStart >= 0 && dnfRowEnd > dnfRowStart);
   assert.doesNotMatch(html.slice(dnfRowStart, dnfRowEnd), /%/);
 });
+
+test("the whole result row is a tap target for selecting the rider", () => {
+  const race: RaceResult = {
+    raceId: "row-tap",
+    raceName: "Race",
+    category: "C1",
+    updatedAt: "2026-11-28",
+    riders: [
+      {
+        riderId: "a",
+        name: "Rider A",
+        finalPosition: 1,
+        status: "finished",
+        dataQuality: "ok",
+        laps: [{ lapNumber: 1, lapTimeSec: 300, cumulativeTimeSec: 300, rankAtLap: 1 }],
+      },
+    ],
+  };
+  const html = renderToStaticMarkup(
+    createElement(RaceResultsTable, {
+      race,
+      selectedRiderId: null,
+      onSelect: () => {},
+    }),
+  );
+  assert.match(html, /<tr[^>]*class="[^"]*\brelative\b/);
+  assert.match(html, /<button[^>]*class="[^"]*after:absolute[^"]*after:inset-0/);
+});

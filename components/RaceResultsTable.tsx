@@ -178,8 +178,8 @@ export function RaceResultsTable({
                     <tr
                       key={rider.riderId}
                       className={cn(
-                        "border-b border-border last:border-b-0",
-                        isSelected && "bg-accent/70",
+                        "relative border-b border-border transition-colors last:border-b-0 hover:bg-muted active:bg-muted",
+                        isSelected && "bg-accent/70 hover:bg-accent/70",
                       )}
                     >
                       <td className="min-w-0 break-words px-2 py-1 text-right font-mono tabular-nums text-foreground sm:px-3">
@@ -194,7 +194,7 @@ export function RaceResultsTable({
                           aria-pressed={isSelected}
                           aria-label={`${rider.name}を注目選手として分析${isSelected ? "中" : "する"}`}
                           onClick={() => onSelect(rider.riderId)}
-                          className="flex min-h-11 w-full items-center gap-1.5 px-1 py-2 text-left font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring sm:px-3"
+                          className="flex min-h-11 w-full cursor-pointer items-center gap-1.5 px-1 py-2 text-left font-medium text-foreground outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:px-3"
                         >
                           {isSelected ? <Check aria-hidden="true" data-icon="inline-start" /> : null}
                           <span className="min-w-0 break-words">
