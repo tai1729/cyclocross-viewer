@@ -27,7 +27,7 @@ test("analysis context labels preserve the visible metric and comparison vocabul
   assert.equal(getAnalysisMetricLabel("pace"), "周回差");
   assert.equal(getAnalysisMetricLabel("lap"), "ラップ");
   assert.equal(getAnalysisComparisonLabel(2), "±2");
-  assert.equal(getAnalysisComparisonLabel("pinned"), "固定比較");
+  assert.equal(getAnalysisComparisonLabel("pinned"), "指名");
   assert.equal(getAnalysisComparisonLabel("all"), "全員");
 });
 
@@ -37,7 +37,7 @@ test("analysis context summarizes comparison names without hiding pinned riders"
     "A、B、C、D、ほか1名",
   );
   assert.equal(
-    getAnalysisComparisonNamesLabel(["A", "B", "C", "D"], "固定比較"),
+    getAnalysisComparisonNamesLabel(["A", "B", "C", "D"], "指名"),
     "A、B、C、D",
   );
 });

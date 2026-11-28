@@ -418,7 +418,11 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   }, [mobileTab]);
 
   const selfRiderId = currentViewState.selfRiderId;
-  const pinnedRiderIds = currentViewState.pinnedRiderIds;
+  const pinnedRiderIdsKey = currentViewState.pinnedRiderIds.join("\u0000");
+  const pinnedRiderIds = useMemo(
+    () => (pinnedRiderIdsKey ? pinnedRiderIdsKey.split("\u0000") : []),
+    [pinnedRiderIdsKey],
+  );
   const comparisonMode = currentViewState.comparisonMode;
   const comparisonRiders = useComparisonRiders(
     graphableRiders,

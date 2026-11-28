@@ -203,7 +203,7 @@ export function LapTimeChart({
       )}
       {isCrowded && (
         <p className="mt-1 text-center text-xs text-muted-foreground">
-          全{riders.length}名を表示中（注目選手の線のみ強調表示）
+          全{riders.length}名を表示中（遠い順位の選手は灰色の細い線）
         </p>
       )}
     </div>

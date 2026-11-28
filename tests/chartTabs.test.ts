@@ -71,7 +71,7 @@ test("renders one shared rider key for the active metric with role and name text
 
   assert.equal((html.match(/data-chart-series-key/g) ?? []).length, 1);
   assert.match(html, /注目選手・注目太郎/);
-  assert.match(html, /固定比較・固定花子/);
+  assert.match(html, /指名・固定花子/);
   assert.match(html, /参考選手・参考次郎/);
 });
 
@@ -193,7 +193,7 @@ test("lap-rank keeps the displayed comparison lines but describes their race-wid
   assert.match(html, /レース全員で順位付けし、表示中の選手の全体順位/);
   assert.match(html, /data-chart-series-key/);
   assert.match(html, /注目選手・注目選手/);
-  assert.match(html, /固定比較・比較選手/);
+  assert.match(html, /指名・比較選手/);
   assert.doesNotMatch(html, /レース先頭/);
 });
 

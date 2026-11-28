@@ -9,6 +9,7 @@ import {
   getRaceLapNumbers,
 } from "@/lib/dataTransform";
 import {
+  BACKGROUND_RIDER_STYLE,
   buildRiderSeriesStyles,
   type RiderSeriesStyle,
 } from "@/lib/chartSeriesStyles";
@@ -520,38 +521,21 @@ function ChartSeriesKey({
       })}
       {shouldSummarize && contextRiderCount > 0 ? (
         <li
-          data-chart-series-role="context-summary"
-          data-chart-series-marker="ring"
-          data-chart-series-dasharray="5 4"
+          data-chart-series-role="background-summary"
           className="flex min-w-0 max-w-full items-center gap-1.5"
         >
           <span
             aria-hidden="true"
-            className="inline-flex w-8 shrink-0 items-center justify-between"
-            style={{
-              color: "currentColor",
-            }}
+            className="inline-flex w-8 shrink-0 items-center"
           >
-            <svg aria-hidden="true" className="h-3 w-3" viewBox="0 0 12 12">
-              <SeriesMarkerDot
-                marker="ring"
-                cx={6}
-                cy={6}
-                size={3.5}
-                fill="currentColor"
-                stroke="currentColor"
-                strokeWidth={1.25}
-              />
-            </svg>
-            <svg aria-hidden="true" className="h-3 w-4" viewBox="0 0 16 4">
+            <svg aria-hidden="true" className="h-3 w-8" viewBox="0 0 32 4">
               <line
                 x1="0"
                 y1="2"
-                x2="16"
+                x2="32"
                 y2="2"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeDasharray="5 4"
+                stroke={BACKGROUND_RIDER_STYLE.color}
+                strokeWidth={BACKGROUND_RIDER_STYLE.strokeWidth}
               />
             </svg>
           </span>

@@ -60,3 +60,24 @@ test("tooltip leaves background riders out", async () => {
   assert.match(html, /Rider 6/);
   assert.doesNotMatch(html, /Rider 12/);
 });
+
+test("background summary in the key looks like the grey background line", () => {
+  const source = readFileSync(new URL("../components/ChartTabs.tsx", import.meta.url), "utf8");
+  assert.match(source, /data-chart-series-role="background-summary"/);
+  assert.match(source, /stroke=\{BACKGROUND_RIDER_STYLE\.color\}/);
+});
+
+test("picked riders are called 指名 everywhere and crowded notes match nearby colouring", () => {
+  const styles = readFileSync(new URL("../lib/chartSeriesStyles.ts", import.meta.url), "utf8");
+  const context = readFileSync(new URL("../components/AnalysisContextBar.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(styles + context, /固定比較/);
+  for (const file of ["RankBumpChart", "LapTimeChart", "LapTimeRankChart"]) {
+    const source = readFileSync(new URL(`../components/${file}.tsx`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /注目選手の線のみ強調表示/, file);
+  }
+});
+
+test("pinned rider ids stay referentially stable between renders", () => {
+  const viewer = readFileSync(new URL("../components/RaceViewer.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /const pinnedRiderIdsKey = /);
+});

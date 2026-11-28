@@ -30,7 +30,7 @@ export function getAnalysisMetricLabel(tab: ChartTab): string {
 }
 
 export function getAnalysisComparisonLabel(mode: ComparisonMode): string {
-  if (mode === "pinned") return "固定比較";
+  if (mode === "pinned") return "指名";
   if (mode === "all") return "全員";
   return `±${mode}`;
 }
@@ -39,9 +39,9 @@ export function getAnalysisComparisonNamesLabel(
   names: readonly string[],
   comparisonMode: string,
 ): string {
-  if (names.length === 0) return comparisonMode === "固定比較" ? "選択なし" : "なし";
+  if (names.length === 0) return comparisonMode === "指名" ? "選択なし" : "なし";
 
-  const visibleNames = comparisonMode === "固定比較" ? names : names.slice(0, 4);
+  const visibleNames = comparisonMode === "指名" ? names : names.slice(0, 4);
   const remainingCount = names.length - visibleNames.length;
   return remainingCount > 0
     ? `${visibleNames.join("、")}、ほか${remainingCount}名`

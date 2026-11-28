@@ -58,7 +58,7 @@ export const FIXED_RIDER_STYLE = {
   opacity: 0.95,
   strokeWidth: 2.5,
   marker: "square",
-  roleLabel: "固定比較",
+  roleLabel: "指名",
 } as const;
 
 export const CONTEXT_RIDER_DASH_PATTERNS = [
