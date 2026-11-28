@@ -139,7 +139,7 @@ export function ChartTabs({
       data-chart-stage
       role="region"
       aria-label={comparisonIdentity}
-      className="w-full min-w-0 border border-foreground/15 shadow-sm"
+      className="w-full min-w-0 overflow-visible border border-foreground/15 shadow-sm"
     >
       <Tabs
         value={activeTab}

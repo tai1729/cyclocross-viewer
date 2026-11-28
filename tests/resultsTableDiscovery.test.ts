@@ -176,6 +176,7 @@ test("selected rider row has a flag band and compared riders carry a 比較 tag"
       selectedRiderId: "a",
       comparisonRiderIds: ["a", "b"],
       onSelect: () => {},
+      density: "compact",
     }),
   );
   const rows = html.split("<tr").slice(2);
@@ -206,4 +207,28 @@ test("compact results table keeps the narrow column widths so names have room", 
   );
   const colgroup = html.match(/<colgroup>.*?<\/colgroup>/)?.[0] ?? "";
   assert.doesNotMatch(colgroup, /sm:w-/);
+});
+
+test("default (mobile) results table keeps its existing selected style without compare tags", () => {
+  const lap = { lapNumber: 1, lapTimeSec: 300, cumulativeTimeSec: 300, rankAtLap: 1 };
+  const race: RaceResult = {
+    raceId: "default-marks",
+    raceName: "Race",
+    category: "C1",
+    updatedAt: "2026-11-28",
+    riders: [
+      { riderId: "a", name: "Rider A", finalPosition: 1, status: "finished", dataQuality: "ok", laps: [lap] },
+      { riderId: "b", name: "Rider B", finalPosition: 2, status: "finished", dataQuality: "ok", laps: [{ ...lap, rankAtLap: 2, cumulativeTimeSec: 310, lapTimeSec: 310 }] },
+    ],
+  };
+  const html = renderToStaticMarkup(
+    createElement(RaceResultsTable, {
+      race,
+      selectedRiderId: "a",
+      comparisonRiderIds: ["a", "b"],
+      onSelect: () => {},
+    }),
+  );
+  assert.match(html, /bg-accent\/70/);
+  assert.doesNotMatch(html, /bg-flag-soft|>比較</);
 });

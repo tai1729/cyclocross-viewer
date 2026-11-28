@@ -54,3 +54,11 @@ test("ChartTabs renders an accessory beside the chart tabs", () => {
   const viewer = readFileSync(new URL("../components/RaceViewer.tsx", import.meta.url), "utf8");
   assert.match(viewer, /tabsAccessory=\{\s*isDesktop/);
 });
+
+test("comparison dropdown is not clipped by the chart card and scrolls when tall", () => {
+  const menu = readFileSync(new URL("../components/DesktopComparisonMenu.tsx", import.meta.url), "utf8");
+  assert.match(menu, /max-h-\[/);
+  assert.match(menu, /overflow-y-auto/);
+  const tabs = readFileSync(new URL("../components/ChartTabs.tsx", import.meta.url), "utf8");
+  assert.match(tabs, /<Card[^>]*overflow-visible/);
+});

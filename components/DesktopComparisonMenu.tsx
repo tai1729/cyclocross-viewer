@@ -84,7 +84,7 @@ export function DesktopComparisonMenu({
         </span>
         <ChevronDown aria-hidden="true" className="size-3.5" />
       </summary>
-      <div className="absolute right-0 z-20 mt-1 flex w-[22rem] flex-col gap-3 rounded-lg border border-border bg-card p-3 shadow-lg">
+      <div className="absolute right-0 z-10 mt-1 flex max-h-[min(32rem,calc(100dvh-var(--race-header-height,0px)-6rem))] w-[22rem] flex-col gap-3 overflow-y-auto overscroll-contain rounded-lg border border-border bg-card p-3 shadow-lg">
         <ComparisonAdjuster
           mode={mode}
           displayedCount={displayedCount}

@@ -186,8 +186,11 @@ export function RaceResultsTable({
               <tbody>
                 {visibleRows.map(({ rider, result }) => {
                   const isSelected = rider.riderId === selectedRiderId;
+                  const isCompact = density === "compact";
                   const isCompared =
-                    !isSelected && comparisonRiderIds.includes(rider.riderId);
+                    isCompact &&
+                    !isSelected &&
+                    comparisonRiderIds.includes(rider.riderId);
                   const rankPercent = positionPercentLabel(race, rider, result);
 
                   return (
@@ -195,13 +198,18 @@ export function RaceResultsTable({
                       key={rider.riderId}
                       className={cn(
                         "relative border-b border-border transition-colors last:border-b-0 hover:bg-muted active:bg-muted",
-                        isSelected && "bg-flag-soft hover:bg-flag-soft",
+                        isSelected &&
+                          (isCompact
+                            ? "bg-flag-soft hover:bg-flag-soft"
+                            : "bg-accent/70 hover:bg-accent/70"),
                       )}
                     >
                       <td
                         className={cn(
                           "min-w-0 break-words px-2 py-1 text-right font-mono tabular-nums text-foreground sm:px-3",
-                          isSelected && "shadow-[inset_3px_0_0_var(--color-flag)]",
+                          isSelected &&
+                            isCompact &&
+                            "shadow-[inset_3px_0_0_var(--color-flag)]",
                         )}
                       >
                         {positionLabel(rider, result)}

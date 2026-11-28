@@ -363,11 +363,14 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     const frameId = window.requestAnimationFrame(() => {
       const action = lastActionRef.current;
       lastActionRef.current = null;
+      const active = document.activeElement;
       const focusInDesktopResults =
         isDesktop &&
         action === "rider" &&
-        document.activeElement instanceof HTMLElement &&
-        document.activeElement.closest(".race-desktop-results") !== null;
+        // Safari はクリックでボタンにフォーカスを移さないため body のままになる
+        (active === document.body ||
+          (active instanceof HTMLElement &&
+            active.closest(".race-desktop-results") !== null));
       if (focusInDesktopResults) {
         // 結果表で選んだときは、フォーカスもスクロール位置も結果表に残す
       } else if (previousCategoryIdRef.current !== resolvedCategoryId) {
