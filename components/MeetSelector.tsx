@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { sortSeriesOptions } from "@/lib/seriesOrder";
 import type { MeetEntry, SiteMetadata } from "@/lib/types";
 import { formatRaceUpdatedAt } from "@/lib/raceMetadata";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Field,
   FieldDescription,
@@ -26,6 +26,11 @@ import {
   serializeHomeUrlState,
 } from "@/lib/urlState";
 import { setCurrentViewQuery } from "@/lib/currentViewQuery";
+import {
+  formatMeetDateParts,
+  getVisibleMeetCount,
+  HOME_MEET_PAGE_SIZE,
+} from "@/lib/homeMeetList";
 import {
   HOME_FILTER_CHANGE_EVENT,
   parseHomeFilter,
@@ -109,6 +114,23 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
   const filtered = filteredBySeason
     .filter((meet) => !series || meet.series === series)
     .sort((a, b) => b.meetDate.localeCompare(a.meetDate));
+  const filterKey = `${season}|${series}`;
+  const [paging, setPaging] = useState({
+    key: filterKey,
+    count: HOME_MEET_PAGE_SIZE,
+  });
+  const requestedCount =
+    paging.key === filterKey ? paging.count : HOME_MEET_PAGE_SIZE;
+  const { shown, remaining } = getVisibleMeetCount(
+    filtered.length,
+    requestedCount,
+  );
+  const visibleMeets = filtered.slice(0, shown);
+
+  function showMore() {
+    setPaging({ key: filterKey, count: requestedCount + HOME_MEET_PAGE_SIZE });
+  }
+
   const seasonItems = [
     { label: "すべてのシーズン", value: null },
     ...seasons.map((value) => ({ label: value, value })),
@@ -213,40 +235,84 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="border-b">
-          <span className="text-sm text-muted-foreground">
-            {filtered.length}大会
+      <Card className="min-w-0 gap-0 py-0">
+        <div className="flex items-baseline justify-between gap-3 border-b border-paper-line px-4 py-2.5 text-sm text-muted-foreground">
+          <span>
+            <span className="font-semibold text-ink tabular-nums">
+              {filtered.length}
+            </span>{" "}
+            大会<span className="hidden lg:inline">（新しい順）</span>
           </span>
-        </CardHeader>
+          {filtered.length > 0 ? (
+            <span className="hidden text-xs tabular-nums lg:inline">
+              1〜{shown}件
+            </span>
+          ) : null}
+        </div>
         {filtered.length > 0 ? (
-          <div className="divide-y divide-paper-line">
-            {filtered.map((meet) => (
-              <Link
-                key={meet.meetId}
-                href={`/race/${encodeURIComponent(meet.meetId)}`}
-                className="flex min-w-0 flex-col gap-1 px-3 py-3 text-sm transition-colors hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring sm:grid sm:grid-cols-[8rem_7rem_minmax(0,1fr)] sm:gap-2"
-              >
-                <span className="flex min-w-0 items-center gap-3 sm:contents">
-                  <time
-                    dateTime={meet.meetDate}
-                    className="font-mono text-muted-foreground"
+          <ul className="divide-y divide-paper-line">
+            {visibleMeets.map((meet) => {
+              const dateParts = formatMeetDateParts(meet.meetDate);
+              return (
+                <li key={meet.meetId}>
+                  <Link
+                    href={`/race/${encodeURIComponent(meet.meetId)}`}
+                    className="flex min-h-14 min-w-0 items-center gap-3 px-3 py-2.5 text-sm outline-none transition-colors hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring active:bg-flag-soft lg:grid lg:grid-cols-[6.5rem_9rem_minmax(0,1fr)_1rem] lg:px-4"
                   >
-                    {meet.meetDate}
-                  </time>
-                  <span className="text-flag">{meet.series || "—"}</span>
-                </span>
-                <span className="min-w-0 break-words font-medium text-ink sm:truncate">
-                  {meet.meetName}
-                </span>
-              </Link>
-            ))}
-          </div>
+                    <time
+                      dateTime={meet.meetDate}
+                      className="w-12 shrink-0 border-r border-paper-line pr-2 text-center lg:hidden"
+                    >
+                      {dateParts ? (
+                        <>
+                          <span className="block font-mono text-[15px] leading-tight font-bold text-ink tabular-nums">
+                            {dateParts.monthDay}
+                          </span>
+                          <span className="block text-[10px] text-muted-foreground">
+                            {dateParts.yearWeekday}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="block font-mono text-xs break-all text-muted-foreground">
+                          {meet.meetDate || "—"}
+                        </span>
+                      )}
+                    </time>
+                    <span className="hidden font-mono text-muted-foreground tabular-nums lg:inline">
+                      {meet.meetDate || "—"}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 lg:contents">
+                      <span className="inline-block max-w-full truncate rounded border border-accent-bar px-1 text-[10px] leading-4 font-semibold text-accent-bar lg:justify-self-start">
+                        {meet.series || "—"}
+                      </span>
+                      <span className="min-w-0 break-words font-semibold text-ink lg:truncate">
+                        {meet.meetName}
+                      </span>
+                    </span>
+                    <span aria-hidden="true" className="ml-auto text-lg text-paper-line lg:ml-0">
+                      ›
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         ) : (
           <p className="px-3 py-8 text-center text-sm text-muted-foreground">
             条件に一致する大会がありません。
           </p>
         )}
+        {remaining > 0 ? (
+          <div className="border-t border-paper-line p-3">
+            <button
+              type="button"
+              onClick={showMore}
+              className="min-h-11 w-full rounded-lg border border-border bg-card text-sm font-semibold text-foreground outline-none transition-colors hover:bg-muted active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              さらに表示（残り {remaining} 件）
+            </button>
+          </div>
+        ) : null}
       </Card>
     </section>
   );
