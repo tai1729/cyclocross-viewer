@@ -6,6 +6,7 @@ import {
   createRiderDiscoverySources,
   isRiderDiscoveryIndex,
   isRiderDiscoveryQueryUsable,
+  RIDER_DISCOVERY_APPEARANCE_LIMIT,
   searchRiderDiscoveryIndex,
   type RiderDiscoverySource,
 } from "../lib/riderDiscovery";
@@ -160,7 +161,7 @@ test("groups strictly by rider ID, matches normalized names/IDs, and preserves q
   assert.equal("href" in (results[0]?.appearances[0] ?? {}), false);
 });
 
-test("rejects mismatched race/category payloads and limits appearances to six newest", async () => {
+test("rejects mismatched race/category payloads and keeps every newer appearance", async () => {
   const meets = Array.from({ length: 8 }, (_, index) =>
     meet(`meet-${index}`, `2026-03-${String(8 - index).padStart(2, "0")}`),
   );
@@ -174,14 +175,27 @@ test("rejects mismatched race/category payloads and limits appearances to six ne
 
   assert.equal(scan.failedSources, 1);
   assert.equal(scan.index.riders[0]?.totalAppearances, 7);
-  assert.equal(scan.index.riders[0]?.appearances.length, 6);
+  assert.equal(scan.index.riders[0]?.appearances.length, 7);
   assert.deepEqual(
     scan.index.riders[0]?.appearances.map((appearance) => appearance.meetId),
-    ["meet-1", "meet-2", "meet-3", "meet-4", "meet-5", "meet-6"],
+    ["meet-1", "meet-2", "meet-3", "meet-4", "meet-5", "meet-6", "meet-7"],
   );
 });
 
-test("keeps the six newest appearances when fetches resolve out of order", async () => {
+test("caps appearances at the newest RIDER_DISCOVERY_APPEARANCE_LIMIT", async () => {
+  assert.equal(RIDER_DISCOVERY_APPEARANCE_LIMIT, 200);
+  const meets = Array.from({ length: RIDER_DISCOVERY_APPEARANCE_LIMIT + 2 }, (_, index) =>
+    meet(`cap-${String(index).padStart(3, "0")}`, `2026-01-01`),
+  );
+  const sources = createRiderDiscoverySources(meets);
+  const scan = await buildRiderDiscoveryIndex(sources, async (source) =>
+    race(source, [rider("veteran", "Veteran")]),
+  );
+  assert.equal(scan.index.riders[0]?.totalAppearances, RIDER_DISCOVERY_APPEARANCE_LIMIT + 2);
+  assert.equal(scan.index.riders[0]?.appearances.length, RIDER_DISCOVERY_APPEARANCE_LIMIT);
+});
+
+test("keeps appearances newest first when fetches resolve out of order", async () => {
   const meets = Array.from({ length: 8 }, (_, index) =>
     meet(`ordered-${index}`, `2026-04-${String(8 - index).padStart(2, "0")}`),
   );
@@ -195,7 +209,7 @@ test("keeps the six newest appearances when fetches resolve out of order", async
 
   assert.deepEqual(
     scan.index.riders[0]?.appearances.map((appearance) => appearance.meetId),
-    ["ordered-0", "ordered-1", "ordered-2", "ordered-3", "ordered-4", "ordered-5"],
+    ["ordered-0", "ordered-1", "ordered-2", "ordered-3", "ordered-4", "ordered-5", "ordered-6", "ordered-7"],
   );
 });
 

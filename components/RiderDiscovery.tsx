@@ -153,9 +153,21 @@ export function RiderDiscovery() {
   );
 }
 
+const INITIAL_VISIBLE_APPEARANCES = 6;
+const MORE_APPEARANCES_STEP = 10;
+
 export function DiscoveryResults({ response }: { response: RiderDiscoveryResponse }) {
   const singleResult = response.results.length === 1;
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [visibleCounts, setVisibleCounts] = useState<ReadonlyMap<string, number>>(() => new Map());
+
+  function showMore(riderId: string) {
+    setVisibleCounts((current) => {
+      const next = new Map(current);
+      next.set(riderId, (current.get(riderId) ?? INITIAL_VISIBLE_APPEARANCES) + MORE_APPEARANCES_STEP);
+      return next;
+    });
+  }
 
   function toggle(riderId: string) {
     setOpenIds((current) => {
@@ -171,6 +183,10 @@ export function DiscoveryResults({ response }: { response: RiderDiscoveryRespons
       {response.results.map((match) => {
         const isOpen = singleResult || openIds.has(match.riderId);
         const listId = `rider-appearances-${match.riderId.replace(/[^A-Za-z0-9_-]/g, "_")}`;
+        const visibleCount = visibleCounts.get(match.riderId) ?? INITIAL_VISIBLE_APPEARANCES;
+        const visibleAppearances = match.appearances.slice(0, visibleCount);
+        const hiddenCount = match.appearances.length - visibleAppearances.length;
+        const truncatedByServer = match.totalAppearances > match.appearances.length;
         return (
           <article key={match.riderId} className="min-w-0 rounded-lg border border-paper-line">
             <h3 className="min-w-0">
@@ -196,7 +212,7 @@ export function DiscoveryResults({ response }: { response: RiderDiscoveryRespons
             </h3>
             {isOpen ? (
               <div id={listId} className="grid min-w-0 gap-2 border-t border-paper-line p-3">
-                {match.appearances.map((appearance) => (
+                {visibleAppearances.map((appearance) => (
                   <Link
                     key={`${appearance.meetId}-${appearance.categoryId}`}
                     href={appearanceHref(match, appearance)}
@@ -209,6 +225,13 @@ export function DiscoveryResults({ response }: { response: RiderDiscoveryRespons
                     </span>
                   </Link>
                 ))}
+                {hiddenCount > 0 ? (
+                  <Button type="button" variant="outline" className="min-h-11 w-full" onClick={() => showMore(match.riderId)}>
+                    さらに表示（残り{hiddenCount}件）
+                  </Button>
+                ) : truncatedByServer ? (
+                  <p className="text-xs text-muted-foreground">新しい順に{match.appearances.length}件まで表示しています。</p>
+                ) : null}
               </div>
             ) : null}
           </article>

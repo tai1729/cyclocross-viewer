@@ -7,6 +7,15 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
+## Current design — Rider search and wording polish (SEARCH-POLISH-1)
+
+Status: APPROVED（2026-11-28、利用者の依頼による小さな変更）。`fix/rider-search-collapsed-status` で実装。
+
+- スマホで折りたたんだ「選手から探す」のボタンに、検索の状態（検索中… / 結果 N件 / 一致なし / 検索できませんでした）を出す。
+- 大会ヘッダーの「公式リザルトではありません」を消す。画面上の「選手ID」はすべて「AJOCCコード」と呼ぶ。
+- 選手検索の結果は選手ごとに開閉する。複数の選手が見つかったときは名前・AJOCCコード・出場回数だけを並べ、選手を押すと出場レースの一覧が開く。1 人だけのときは最初から開く。
+- 出場レースは新しい順に 6 件を出し、残りがあれば「さらに表示（残りN件）」で 10 件ずつ足す。API が選手ごとに返す出場レースは新しい順に最大 200 件（以前は 6 件）。200 件を超える選手は、全部出したあとに「新しい順に200件まで表示しています。」と出す。
+
 ## Current design — Comparison controls: always-visible range and picking from results (COMPARE-2)
 
 Status: APPROVED（2026-11-28）。`feature/compare-2` で実装（2026-11-28）。test 320・typecheck・lint・build が通過。1366px で 26 名のカテゴリーの「全員」（近い順位 2 名が色付き・ほか 21 名が灰色）、結果表の「＋比較」で指名モードになりスクロールと注目選手が変わらないこと、320px でボタン列が 1 行に収まり「＋比較」で結果タブに留まることを確認。実装者の判断: グラフにできない選手には「＋比較」を出さない。指名が 0 名になる操作と、有効な指名の無い共有リンクは ±2 に戻す。指名した選手は凡例でも「指名」と呼ぶ（以前の「固定比較」）。320px では「＋比較」を選手名の下に置く。

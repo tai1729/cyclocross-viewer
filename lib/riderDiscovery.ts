@@ -7,7 +7,7 @@ export const RIDER_DISCOVERY_BUDGET_MS = 20_000;
 export const RIDER_DISCOVERY_CACHE_TTL_MS = 10 * 60 * 1000;
 export const RIDER_DISCOVERY_TTL_MS = RIDER_DISCOVERY_CACHE_TTL_MS;
 export const RIDER_DISCOVERY_RESULT_LIMIT = 20;
-export const RIDER_DISCOVERY_APPEARANCE_LIMIT = 6;
+export const RIDER_DISCOVERY_APPEARANCE_LIMIT = 200;
 
 export interface RiderDiscoveryAppearance {
   meetId: string;
