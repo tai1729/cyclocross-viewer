@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Share, Share2 } from "lucide-react";
+import { Check, Copy, Share, Share2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { buildRaceShareUrl } from "@/lib/shareLink";
@@ -195,11 +195,13 @@ export function ShareRaceLink({ meetId, state }: ShareRaceLinkProps) {
             </h2>
             <Button
               type="button"
-              variant="outline"
-              className="min-h-11 px-3 text-xs text-muted-foreground"
+              variant="ghost"
+              size="icon"
+              className="size-11 rounded-full text-muted-foreground"
+              aria-label="閉じる"
               onClick={() => setOpen(false)}
             >
-              × 閉じる
+              <X aria-hidden="true" className="size-5" />
             </Button>
           </div>
           <ShareRaceLinkPanel

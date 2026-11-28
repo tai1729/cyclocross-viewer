@@ -74,7 +74,8 @@ test("share trigger is an icon button with an accessible name and a desktop labe
   assert.match(html, /aria-label="共有"/);
   assert.match(html, /<svg/);
   assert.match(html, /hidden lg:inline[^>]*>共有</);
-  assert.match(html, /× 閉じる|閉じる/);
+  assert.match(html, /aria-label="閉じる"/);
+  assert.doesNotMatch(html, />[^<]*閉じる[^<]*</, "close button shows only the × icon");
 });
 
 test("share sheet has no inner dialog padding that counts as a backdrop tap", () => {
