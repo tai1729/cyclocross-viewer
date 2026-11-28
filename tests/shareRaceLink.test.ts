@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ShareRaceLinkPanel } from "../components/ShareRaceLink";
+import { ShareRaceLink, ShareRaceLinkPanel } from "../components/ShareRaceLink";
 
 const noop = () => {};
 
@@ -38,8 +38,8 @@ test("share panel shows the generated link in a read-only field without autofocu
 });
 
 test("share panel offers native share only when available", () => {
-  assert.doesNotMatch(renderPanel({ canNativeShare: false }), /共有…/);
-  assert.match(renderPanel({ canNativeShare: true }), /共有…/);
+  assert.doesNotMatch(renderPanel({ canNativeShare: false }), /ほかのアプリで共有…/);
+  assert.match(renderPanel({ canNativeShare: true }), /ほかのアプリで共有…/);
 });
 
 test("share panel announces copy results in text", () => {
@@ -51,9 +51,30 @@ test("share panel announces copy results in text", () => {
   assert.match(renderPanel(), /aria-live="polite"/);
 });
 
-test("share panel copy button is touch sized", () => {
-  assert.match(renderPanel(), /リンクをコピー/);
-  assert.match(renderPanel(), /min-h-11/);
+test("share panel copy button sits beside the visible link and is touch sized", () => {
+  const html = renderPanel();
+  const field = html.indexOf('value="https://x.test/race/KNS-267-004"');
+  const copy = html.indexOf(">コピー<");
+  const checkbox = html.indexOf('type="checkbox"');
+  assert.ok(field >= 0 && copy > field, "copy button follows the link field");
+  assert.ok(checkbox > copy, "the include-view option comes after the link row");
+  assert.match(html, /min-h-11/);
+  assert.match(html, /title="https:\/\/x\.test\/race\/KNS-267-004"/);
+});
+
+test("share panel copy button confirms success in its own label", () => {
+  assert.match(renderPanel({ status: "copied" }), /コピーしました ✓/);
+  assert.doesNotMatch(renderPanel(), /コピーしました ✓/);
+});
+
+test("share trigger is an icon button with an accessible name and a desktop label", () => {
+  const html = renderToStaticMarkup(
+    createElement(ShareRaceLink, { meetId: "KNS-267-004", state: null }),
+  );
+  assert.match(html, /aria-label="共有"/);
+  assert.match(html, /<svg/);
+  assert.match(html, /hidden lg:inline[^>]*>共有</);
+  assert.match(html, /× 閉じる|閉じる/);
 });
 
 test("share sheet has no inner dialog padding that counts as a backdrop tap", () => {
