@@ -103,7 +103,7 @@ test("normalization resolves category order, stale riders, fixed IDs, and limits
   assert.equal(state.category, "");
   assert.equal(state.selectedCategoryId, "cat-1");
   assert.equal(state.rider, "unavailable");
-  assert.deepEqual(state.fixed, ["r2", "r3", "r4", "r5"]);
+  assert.deepEqual(state.fixed, ["r2", "r3", "r4", "r5", "r6"]);
 });
 
 test("all stays available for any field size and pinned without valid picks falls back to ±2", () => {

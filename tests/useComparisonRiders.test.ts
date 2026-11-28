@@ -40,8 +40,8 @@ test("numeric presets preserve rank-neighbor selection", () => {
 
 test("pinned mode returns the primary first", () => {
   assert.deepEqual(ids(getComparisonRiders(riders, "r3", "pinned", [])), ["r3"]);
-  assert.equal(MAX_PINNED_COMPARISON_RIDERS, 5);
-  assert.equal(MAX_PINNED_FIXED_RIDERS, 4);
+  assert.equal(MAX_PINNED_COMPARISON_RIDERS, 9);
+  assert.equal(MAX_PINNED_FIXED_RIDERS, 8);
 });
 
 test("pinned mode filters, sorts, deduplicates, and caps fixed riders", () => {
@@ -59,7 +59,17 @@ test("pinned mode filters, sorts, deduplicates, and caps fixed riders", () => {
         "",
       ]),
     ),
-    ["r3", "r1", "r2", "r4", "r5"],
+    ["r3", "r1", "r2", "r4", "r5", "r6"],
+  );
+  const many = Array.from({ length: 12 }, (_, index) => rider(`m${index + 1}`, index + 1));
+  assert.equal(
+    getComparisonRiders(
+      many,
+      "m1",
+      "pinned",
+      many.slice(1).map((entry) => entry.riderId),
+    ).length,
+    9,
   );
 });
 

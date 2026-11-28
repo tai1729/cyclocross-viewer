@@ -131,12 +131,14 @@ test("covers every supported fixed and context marker and dash assignment withou
     ["fixed-3", "fixed-1", "fixed-0", "fixed-2"],
   );
 
-  assert.equal(FIXED_RIDER_DASH_PATTERNS.length, 4);
-  assert.equal(FIXED_RIDER_MARKERS.length, 4);
+  assert.equal(FIXED_RIDER_COLORS.length, 8);
+  assert.equal(FIXED_RIDER_DASH_PATTERNS.length, 8);
+  assert.equal(FIXED_RIDER_MARKERS.length, 8);
+  assert.equal(new Set(FIXED_RIDER_COLORS).size, 8);
   assert.equal(CONTEXT_RIDER_DASH_PATTERNS.length, 10);
   assert.equal(CONTEXT_RIDER_MARKERS.length, 10);
-  assert.equal(new Set(FIXED_RIDER_DASH_PATTERNS).size, 4);
-  assert.equal(new Set(FIXED_RIDER_MARKERS).size, 4);
+  assert.equal(new Set(FIXED_RIDER_DASH_PATTERNS).size, 8);
+  assert.equal(new Set(FIXED_RIDER_MARKERS).size, 8);
   assert.equal(new Set(CONTEXT_RIDER_DASH_PATTERNS).size, 10);
   assert.equal(new Set(CONTEXT_RIDER_MARKERS).size, 10);
   assert.equal((CONTEXT_RIDER_MARKERS as readonly string[]).includes("circle"), false);
@@ -145,13 +147,13 @@ test("covers every supported fixed and context marker and dash assignment withou
     ["fixed-3", "fixed-1", "fixed-0", "fixed-2"].map(
       (riderId) => styles[riderId].strokeDasharray,
     ),
-    [...FIXED_RIDER_DASH_PATTERNS],
+    FIXED_RIDER_DASH_PATTERNS.slice(0, 4),
   );
   assert.deepEqual(
     ["fixed-3", "fixed-1", "fixed-0", "fixed-2"].map(
       (riderId) => styles[riderId].marker,
     ),
-    [...FIXED_RIDER_MARKERS],
+    FIXED_RIDER_MARKERS.slice(0, 4),
   );
   assert.deepEqual(
     contextIds.map((riderId) => styles[riderId].strokeDasharray),

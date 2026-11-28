@@ -29,6 +29,10 @@ export const FIXED_RIDER_COLORS = [
   "#b33a00",
   "#007a5e",
   "#7a4e00",
+  "#7a1f5b",
+  "#4b3f8f",
+  "#3d6b00",
+  "#a3123a",
 ] as const;
 
 export const FIXED_RIDER_DASH_PATTERNS = [
@@ -36,12 +40,20 @@ export const FIXED_RIDER_DASH_PATTERNS = [
   "2 3 9 3",
   "11 3",
   "4 2 1 2",
+  "6 2 2 2",
+  "3 3",
+  "9 2 2 2 2 2",
+  "1 2",
 ] as const;
 export const FIXED_RIDER_MARKERS = [
   "square",
   "diamond",
   "triangle",
   "pentagon",
+  "hexagon",
+  "star",
+  "octagon",
+  "cross",
 ] as const;
 
 export const PRIMARY_RIDER_STYLE = {

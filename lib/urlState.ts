@@ -1,6 +1,6 @@
 import type { MeetCategory, MeetEntry, Rider } from "@/lib/types";
 
-export const MAX_FIXED_RIDERS = 4;
+export const MAX_FIXED_RIDERS = 8;
 
 export type ComparisonMode = 0 | 1 | 2 | 3 | 4 | 5 | "pinned" | "all";
 export type ChartTab = "rank" | "gap" | "pace" | "lap" | "lap-rank";

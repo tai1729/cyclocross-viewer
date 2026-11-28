@@ -6,7 +6,7 @@ export type ComparisonMode = 0 | 1 | 2 | 3 | 4 | 5 | "pinned" | "all";
 
 /** 全員比較でこの人数を超えると、遠い順位の選手を灰色の背景線にまとめる。 */
 export const MAX_ALL_COMPARISON_RIDERS = 8;
-export const MAX_PINNED_COMPARISON_RIDERS = 5;
+export const MAX_PINNED_COMPARISON_RIDERS = 9;
 export const MAX_PINNED_FIXED_RIDERS = MAX_PINNED_COMPARISON_RIDERS - 1;
 
 function compareByFinalPosition(a: Rider, b: Rider): number {
