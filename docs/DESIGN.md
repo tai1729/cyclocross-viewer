@@ -145,7 +145,7 @@ Status: APPROVED（2026-11-28）
 
 ## Current design — Official category tab order (CAT-ORDER-1)
 
-Status: APPROVED（2026-11-27）
+Status: APPROVED（2026-11-27）。collector の `fix/official-category-tab-order` で実装し、`main` に反映（2026-11-28、merge ea1a8d3d）。`#cat_tab` を文書順に読む `parseCategoryTabs` に置き換え、優先リストを削除（collector test 70・typecheck 通過）。全シーズンの discovery を `--force` で取り直し、229 大会中 21 大会の order が変わり、先頭が CK の大会は 0 件。本番で `KNS-267-004` の初期カテゴリーが E1 になることを確認。取り直しの途中で、2026-27 の 7 大会（TKI-267-001/002、CCM-267-001/003、KNS-267-001、SHN-267-001、CXK-267-003）の raceId が公式側で振り直されていた（旧 ID は 404）ことが分かり、利用者の判断で 7 大会のレースデータを新しい ID で取り直した（64 件）。races.json には参照されない旧 ID が 87 件残る（以前からの状態、今回は対応しない）
 
 対象リポジトリ: `cyclocross-data-collector`（主）、viewer（本書の更新のみ）。
 
