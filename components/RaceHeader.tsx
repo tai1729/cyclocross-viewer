@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import Link from "next/link";
 import type { RaceResult } from "@/lib/types";
 import {
@@ -13,6 +13,7 @@ interface RaceHeaderProps {
   categorySelector: ReactNode;
   resultsAction?: ReactNode;
   shareAction?: ReactNode;
+  headerRef?: Ref<HTMLElement>;
 }
 
 export function RaceHeader({
@@ -22,6 +23,7 @@ export function RaceHeader({
   categorySelector,
   resultsAction,
   shareAction,
+  headerRef,
 }: RaceHeaderProps) {
   const finishedCount = race.riders.filter(
     (rider) => rider.status === "finished",
@@ -32,6 +34,7 @@ export function RaceHeader({
   return (
     <>
       <header
+        ref={headerRef}
         data-race-header
         className="sticky top-0 z-20 -mx-1 flex min-w-0 flex-col gap-1.5 border-b border-border bg-background/95 px-2 py-1.5 backdrop-blur"
       >

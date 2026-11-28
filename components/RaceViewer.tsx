@@ -42,15 +42,8 @@ import {
   getRaceNavigationOptions,
   type RaceNavigationAction,
 } from "@/lib/raceNavigation";
-import {
-  classifyResultsPresentation,
-  getResultsDisclosureOpen,
-} from "@/lib/resultsPresentation";
-import {
-  getSupportingDisclosureLifecycleDecision,
-  isResultsRiderSelectionNavigation,
-  shouldRevealAnalysisRegion,
-} from "@/lib/resultsInteraction";
+import { classifyResultsPresentation } from "@/lib/resultsPresentation";
+import { getSupportingDisclosureLifecycleDecision } from "@/lib/resultsInteraction";
 import {
   INITIAL_MOBILE_RACE_TAB,
   mobileRaceTabId,
@@ -68,11 +61,7 @@ import { SummaryCard } from "@/components/SummaryCard";
 import { LapSummaryCard } from "@/components/LapSummaryCard";
 import { LapDetailDisclosure } from "@/components/LapDetailDisclosure";
 import { ChartTabs } from "@/components/ChartTabs";
-import { Disclosure } from "@/components/Disclosure";
-import {
-  getRaceAnalysisAdjustmentMessage,
-  getResultsDisclosureLabel,
-} from "@/lib/supportingPresentation";
+import { getRaceAnalysisAdjustmentMessage } from "@/lib/supportingPresentation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -252,9 +241,10 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   } | null>(null);
   const lastActionRef = useRef<RaceNavigationAction | null>(null);
   const previousCategoryIdRef = useRef(resolvedCategoryId);
-  const resultsSelectionNavigationRef = useRef<string | null>(null);
-  const [desktopResultsOpen, setDesktopResultsOpen] = useState(false);
-  const desktopResultsRef = useRef<HTMLDetailsElement | null>(null);
+  const [headerElement, setHeaderElement] = useState<HTMLElement | null>(
+    null,
+  );
+  const desktopResultsRef = useRef<HTMLElement | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileRaceTab>(
     INITIAL_MOBILE_RACE_TAB,
   );
@@ -262,7 +252,6 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     Partial<Record<MobileRaceTab, number>>
   >({});
   const previousMobileTabRef = useRef<MobileRaceTab>(mobileTab);
-  const shouldRevealResultsRef = useRef(false);
   const [lapDetailOpen, setLapDetailOpen] = useState(false);
   const wasAnalyzingRef = useRef(urlViewState.selfRiderId !== null);
 
@@ -371,17 +360,15 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     if (!race || isLoading || error || !normalizedUrlState) return;
 
     const frameId = window.requestAnimationFrame(() => {
+      const action = lastActionRef.current;
       lastActionRef.current = null;
-      if (resultsSelectionNavigationRef.current !== null) {
-        const analysisRegion = document.getElementById(ANALYSIS_REGION_ID);
-        if (analysisRegion instanceof HTMLElement) {
-          const rect = analysisRegion.getBoundingClientRect();
-          if (shouldRevealAnalysisRegion(rect, window.innerHeight)) {
-            analysisRegion.scrollIntoView({ block: "start" });
-          }
-        }
-        focusCurrentAnalysisControl(isDesktop);
-        resultsSelectionNavigationRef.current = null;
+      const focusInDesktopResults =
+        isDesktop &&
+        action === "rider" &&
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement.closest(".race-desktop-results") !== null;
+      if (focusInDesktopResults) {
+        // 結果表で選んだときは、フォーカスもスクロール位置も結果表に残す
       } else if (previousCategoryIdRef.current !== resolvedCategoryId) {
         document
           .querySelector<HTMLElement>("[data-race-category-trigger]")
@@ -401,6 +388,23 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     resolvedCategoryId,
     viewKey,
   ]);
+
+  useEffect(() => {
+    if (!headerElement) return;
+    const root = document.documentElement;
+    const update = () =>
+      root.style.setProperty(
+        "--race-header-height",
+        `${Math.round(headerElement.getBoundingClientRect().height)}px`,
+      );
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(headerElement);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--race-header-height");
+    };
+  }, [headerElement]);
 
   useLayoutEffect(() => {
     if (previousMobileTabRef.current === mobileTab) return;
@@ -429,7 +433,6 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         wasAnalyzing: wasAnalyzingRef.current,
       }) === "reset"
     ) {
-      setDesktopResultsOpen(false);
       setLapDetailOpen(false);
     }
     wasAnalyzingRef.current = isAnalyzing;
@@ -466,10 +469,6 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       window.scrollTo({ top: 0 });
       return;
     }
-    if (isResultsRiderSelectionNavigation(selfRiderId, riderId)) {
-      resultsSelectionNavigationRef.current = riderId;
-      setDesktopResultsOpen(false);
-    }
     selectPrimaryRider(riderId);
   }
 
@@ -479,20 +478,21 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     setMobileTab(nextTab);
   }
 
-  function openResultsDisclosure() {
-    shouldRevealResultsRef.current = true;
-    setDesktopResultsOpen(true);
-  }
-
   useEffect(() => {
-    if (!shouldRevealResultsRef.current) return;
-    const resultsElement = isDesktop ? desktopResultsRef.current : null;
-    if (!resultsElement) return;
-    shouldRevealResultsRef.current = false;
-    requestAnimationFrame(() => {
-      resultsElement.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
-  }, [desktopResultsOpen, isDesktop]);
+    if (!isDesktop || !race) return;
+    const container = desktopResultsRef.current;
+    const row = container?.querySelector<HTMLElement>(
+      'tbody button[aria-pressed="true"]',
+    );
+    if (!container || !row) return;
+    const containerRect = container.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    if (rowRect.top < containerRect.top || rowRect.bottom > containerRect.bottom) {
+      container.scrollTop +=
+        rowRect.top - containerRect.top - containerRect.height / 2;
+    }
+    // 初回表示とカテゴリー変更のときだけ、選択行を結果表の中で見せる
+  }, [isDesktop, race]);
 
   function addPinnedRider(riderId: string) {
     if (
@@ -642,17 +642,15 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       ? comparisonRiders.filter((rider) => rider.riderId !== selfRider?.riderId)
       : [];
   const isAnalysisState = selfRiderId !== null;
-  const resultsPresentation = classifyResultsPresentation(
-    isDesktop,
-    isAnalysisState,
-  );
+  const resultsPresentation = classifyResultsPresentation(isDesktop);
 
   const resultsTable = (
     <RaceResultsTable
       race={race}
       selectedRiderId={selfRiderId}
       onSelect={selectRiderFromResults}
-      embedded={isDesktop && isAnalysisState}
+      comparisonRiderIds={comparisonRiders.map((rider) => rider.riderId)}
+      density={isDesktop ? "compact" : "default"}
     />
   );
 
@@ -795,20 +793,6 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       />
     ) : null;
 
-  const activeDesktopResultsDisclosure = isAnalysisState ? (
-    <Disclosure
-      ref={desktopResultsRef}
-      id="active-results-disclosure-desktop"
-      open={getResultsDisclosureOpen(resultsPresentation, desktopResultsOpen)}
-      className="min-w-0 scroll-mt-28 sm:scroll-mt-24"
-      onOpenChange={setDesktopResultsOpen}
-      summary={getResultsDisclosureLabel(race.riders.length)}
-      contentClassName="min-w-0 p-3"
-    >
-      {resultsTable}
-    </Disclosure>
-  ) : null;
-
   const mobileGraphContent = (
     <div data-analysis-content className="flex min-w-0 flex-col gap-3">
       {summary && selfRider ? (
@@ -872,6 +856,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       }`}
     >
       <RaceHeader
+        headerRef={setHeaderElement}
         race={race}
         listHref={listHref}
         meetName={meet.meetName}
@@ -919,57 +904,40 @@ export function RaceViewer({ meet }: RaceViewerProps) {
             </FieldDescription>
           </Field>
         }
-        resultsAction={
-          isDesktop && isAnalysisState ? (
-            <Button
-              type="button"
-              variant="outline"
-              aria-controls="active-results-disclosure-desktop"
-              aria-expanded={desktopResultsOpen}
-              onClick={openResultsDisclosure}
-              className="min-h-11"
-            >
-              {getResultsDisclosureLabel(race.riders.length)}
-            </Button>
-          ) : undefined
-        }
       />
-      {resultsPresentation === "full" ? resultsTable : null}
 
       {isDesktop ? null : mobilePanel}
 
-      {isDesktop && race.riders.length > 0 ? (
-        <div className="flex min-w-0 flex-col gap-4">
-          <section
-            id={ANALYSIS_REGION_ID}
-            data-race-analysis-region
-            tabIndex={-1}
-            aria-labelledby="race-analysis-heading"
-            className="scroll-mt-56 flex flex-col gap-3 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:scroll-mt-40 lg:scroll-mt-32"
-          >
-            <h2
-              id="race-analysis-heading"
-              tabIndex={-1}
-              className="sr-only lg:col-span-2"
+      {resultsPresentation === "desktop-columns" ? (
+        race.riders.length > 0 ? (
+          <div className="grid min-w-0 grid-cols-[340px_minmax(0,1fr)] items-start gap-4 xl:grid-cols-[400px_minmax(0,1fr)] 2xl:grid-cols-[420px_minmax(0,1fr)]">
+            <aside
+              ref={desktopResultsRef}
+              aria-label="レース結果"
+              className="race-desktop-results min-w-0"
             >
-              周回分析
-            </h2>
-            {isAnalysisState && selfRider ? (
-              <>
-                {analysisControlDeck}
-                {analysisMain}
-              </>
-            ) : (
-              <>
-                {browseRiderSelector}
-                {analysisMain}
-              </>
-            )}
-          </section>
-          {resultsPresentation === "desktop-disclosure"
-            ? activeDesktopResultsDisclosure
-            : null}
-        </div>
+              {resultsTable}
+            </aside>
+            <section
+              id={ANALYSIS_REGION_ID}
+              data-race-analysis-region
+              tabIndex={-1}
+              aria-labelledby="race-analysis-heading"
+              className="flex min-w-0 flex-col gap-3 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <h2 id="race-analysis-heading" tabIndex={-1} className="sr-only">
+                周回分析
+              </h2>
+              {summary && selfRider ? (
+                <RiderHeadlineCard rider={selfRider} summary={summary} />
+              ) : null}
+              {isAnalysisState && selfRider ? analysisControlDeck : browseRiderSelector}
+              {analysisMain}
+            </section>
+          </div>
+        ) : (
+          resultsTable
+        )
       ) : null}
       {isDesktop ? null : (
         <MobileRaceTabBar activeTab={mobileTab} onChange={changeMobileTab} />

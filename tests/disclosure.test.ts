@@ -44,6 +44,5 @@ test("analysis disclosure surfaces use one shared component and remove internal 
   assert.doesNotMatch(chartDetail, /max-h-24|overflow-y-auto/);
   assert.doesNotMatch(results, /max-h-\[32rem\]|overflow-y-auto|analysisRegionId/);
   assert.doesNotMatch(results, /結果表を飛ばして分析操作へ/);
-  assert.match(viewer, /<Disclosure/);
   assert.doesNotMatch(viewer, /analysisRegionId=/);
 });

@@ -1,10 +1,3 @@
-export function isResultsRiderSelectionNavigation(
-  selectedRiderId: string | null,
-  nextRiderId: string,
-): boolean {
-  return selectedRiderId !== null && selectedRiderId !== nextRiderId;
-}
-
 export interface ResultsSelectionNavigationInput {
   pendingRiderId: string | null;
   currentUrlRiderId: string | null;
@@ -31,13 +24,6 @@ export function getResultsSelectionNavigationDecision({
     canConsumePending: pendingMatchesUrl && queryChanged,
     shouldClearPending: pendingRiderId !== null && !pendingMatchesUrl && hasUrlTransition,
   };
-}
-
-export function shouldRevealAnalysisRegion(
-  rect: { top: number; bottom: number },
-  innerHeight: number,
-): boolean {
-  return rect.top >= innerHeight || rect.bottom <= 0;
 }
 
 export interface SupportingDisclosureLifecycleInput {

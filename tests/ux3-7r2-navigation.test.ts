@@ -44,24 +44,13 @@ test("RaceHeader owns the single sticky context navigation layer", () => {
   assert.match(header, /data-race-header-category/);
   assert.match(viewer, /<RaceHeader[\s\S]*listHref=\{listHref\}[\s\S]*categorySelector=/);
   assert.match(viewer, /data-race-category-trigger/);
-  assert.match(viewer, /scroll-mt-56[\s\S]*sm:scroll-mt-40[\s\S]*lg:scroll-mt-32/);
   assert.doesNotMatch(viewer, /<div className="flex items-start justify-between gap-3 text-sm">/);
   assert.doesNotMatch(viewer, /<Field className="gap-1">[\s\S]*<RaceHeader/);
 });
 
-test("Desktop results reveal scrolls the disclosure clear of the sticky header", () => {
+test("Desktop results stay beside the analysis instead of a reveal disclosure", () => {
   const viewer = read("components/RaceViewer.tsx");
 
-  assert.equal(
-    (viewer.match(/className="min-w-0 scroll-mt-28 sm:scroll-mt-24"/g) ?? []).length,
-    1,
-  );
-  assert.match(
-    viewer,
-    /resultsElement\.scrollIntoView\(\{ block: "start", behavior: "smooth" \}\)/,
-  );
-  assert.match(
-    viewer,
-    /function openResultsDisclosure\(\)[\s\S]*setDesktopResultsOpen\(true\);/,
-  );
+  assert.doesNotMatch(viewer, /active-results-disclosure-desktop|openResultsDisclosure/);
+  assert.match(viewer, /race-desktop-results/);
 });

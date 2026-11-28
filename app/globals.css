@@ -211,3 +211,11 @@ body {
     padding-bottom: calc(3.5rem + env(safe-area-inset-bottom) + 0.75rem);
   }
 }
+
+.race-desktop-results {
+  position: sticky;
+  top: calc(var(--race-header-height, 0px) + 0.75rem);
+  max-height: calc(100dvh - var(--race-header-height, 0px) - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

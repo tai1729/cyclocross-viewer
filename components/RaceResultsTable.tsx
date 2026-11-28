@@ -26,6 +26,7 @@ interface RaceResultsTableProps {
   onSelect: (riderId: string) => void;
   embedded?: boolean;
   comparisonRiderIds?: readonly string[];
+  density?: "default" | "compact";
 }
 
 function positionLabel(rider: Rider, result: RiderResult | null): string {
@@ -94,6 +95,7 @@ export function RaceResultsTable({
   onSelect,
   embedded = false,
   comparisonRiderIds = [],
+  density = "default",
 }: RaceResultsTableProps) {
   const [filterText, setFilterText] = useState("");
   const resultRows = useMemo(
@@ -145,13 +147,23 @@ export function RaceResultsTable({
               <caption className="sr-only">
                 {race.category}の順位、順位%、選手、結果、ステータス
               </caption>
-              <colgroup>
-                <col className="w-[4rem] sm:w-20" />
-                <col className="w-[3.25rem] sm:w-20" />
-                <col />
-                <col className="w-[3.75rem] sm:w-28" />
-                <col className="w-[4rem] sm:w-36" />
-              </colgroup>
+              {density === "compact" ? (
+                <colgroup>
+                  <col className="w-[3.25rem]" />
+                  <col className="w-[3.25rem]" />
+                  <col />
+                  <col className="w-[4.5rem]" />
+                  <col className="w-[3.5rem]" />
+                </colgroup>
+              ) : (
+                <colgroup>
+                  <col className="w-[4rem] sm:w-20" />
+                  <col className="w-[3.25rem] sm:w-20" />
+                  <col />
+                  <col className="w-[3.75rem] sm:w-28" />
+                  <col className="w-[4rem] sm:w-36" />
+                </colgroup>
+              )}
               <thead className="bg-card">
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   <th scope="col" className="px-2 py-2 text-right font-medium sm:px-3">

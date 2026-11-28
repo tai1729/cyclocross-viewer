@@ -185,3 +185,25 @@ test("selected rider row has a flag band and compared riders carry a 比較 tag"
   assert.match(rows[1], />比較</);
   assert.doesNotMatch(rows[1], /bg-flag-soft/);
 });
+
+test("compact results table keeps the narrow column widths so names have room", () => {
+  const race: RaceResult = {
+    raceId: "compact",
+    raceName: "Race",
+    category: "C1",
+    updatedAt: "2026-11-28",
+    riders: [
+      { riderId: "a", name: "Rider A", finalPosition: 1, status: "finished", dataQuality: "ok", laps: [] },
+    ],
+  };
+  const html = renderToStaticMarkup(
+    createElement(RaceResultsTable, {
+      race,
+      selectedRiderId: null,
+      onSelect: () => {},
+      density: "compact",
+    }),
+  );
+  const colgroup = html.match(/<colgroup>.*?<\/colgroup>/)?.[0] ?? "";
+  assert.doesNotMatch(colgroup, /sm:w-/);
+});
