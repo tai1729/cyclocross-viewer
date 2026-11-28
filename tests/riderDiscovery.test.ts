@@ -6,6 +6,7 @@ import {
   createRiderDiscoverySources,
   isRiderDiscoveryIndex,
   isRiderDiscoveryQueryUsable,
+  mergeRiderDiscoveryIndexes,
   RIDER_DISCOVERY_APPEARANCE_LIMIT,
   searchRiderDiscoveryIndex,
   type RiderDiscoverySource,
@@ -445,4 +446,65 @@ test("rider discovery collapses to a one-line button on mobile without focusing 
   assert.match(html, /<button[^>]*aria-expanded="false"[^>]*>[\s\S]*選手名から探す/);
   assert.match(html, /hidden lg:block/);
   assert.doesNotMatch(html, /autofocus/i);
+});
+
+function seasonIndex(season: string, riders: Array<{ id: string; name: string; meets: string[] }>, totalSources = 2) {
+  return {
+    version: 1,
+    scannedSources: totalSources,
+    failedSources: 0,
+    totalSources,
+    riders: riders.map(({ id, name, meets }) => ({
+      riderId: id,
+      name,
+      dataQuality: "ok",
+      totalAppearances: meets.length,
+      appearances: meets.map((meetId, index) => ({
+        meetId,
+        meetName: `大会 ${meetId}`,
+        meetDate: `${season.slice(0, 4)}-12-${String(20 - index).padStart(2, "0")}`,
+        season,
+        series: "AJOCC",
+        raceId: `race-${meetId}`,
+        categoryId: `race-${meetId}`,
+        categoryName: "ME1",
+      })),
+    })),
+  };
+}
+
+test("merges per-season rider indexes newest season first", () => {
+  const merged = mergeRiderDiscoveryIndexes([
+    seasonIndex("2025-26", [{ id: "r-1", name: "New Name", meets: ["n1", "n2"] }]),
+    seasonIndex("2024-25", [{ id: "r-1", name: "Old Name", meets: ["o1"] }, { id: "r-2", name: "Only Old", meets: ["o2"] }], 3),
+  ] as never);
+
+  assert.equal(merged.totalSources, 5);
+  assert.equal(merged.scannedSources, 5);
+  const first = merged.riders.find((rider) => rider.riderId === "r-1");
+  assert.equal(first?.name, "New Name");
+  assert.equal(first?.totalAppearances, 3);
+  assert.deepEqual(first?.appearances.map(({ meetId }) => meetId), ["n1", "n2", "o1"]);
+  assert.equal(merged.riders.length, 2);
+  assert.equal(isRiderDiscoveryIndex(merged), true);
+});
+
+test("route reads the per-season rider index files before the legacy index", async () => {
+  const requested: string[] = [];
+  await withFetch(async (input) => {
+    const url = String(input);
+    requested.push(url);
+    if (url.endsWith("/rider-index/manifest.json")) return Response.json({ version: 1, seasons: ["2025-26", "2024-25", "2017-18"] });
+    if (url.endsWith("/rider-index/2025-26.json")) return Response.json(seasonIndex("2025-26", [{ id: "split-rider", name: "Split Rider", meets: ["a"] }]));
+    if (url.endsWith("/rider-index/2024-25.json")) return Response.json(seasonIndex("2024-25", [{ id: "split-rider", name: "Split Old", meets: ["b"] }]));
+    if (url.endsWith("/rider-index/2017-18.json")) return Response.json({ version: 1, scannedSources: 0, failedSources: 0, totalSources: 0, riders: [] });
+    throw new Error(`unexpected request: ${url}`);
+  }, async () => {
+    const response = await GET(new Request("https://example.test/api/riders/search?q=split"));
+    const body = await response.json();
+    assert.equal(body.status, "complete");
+    assert.equal(body.results[0].totalAppearances, 2);
+    assert.deepEqual(body.results[0].appearances.map(({ meetId }: { meetId: string }) => meetId), ["a", "b"]);
+    assert.equal(requested.some((url) => url.endsWith("/rider-index.json")), false);
+  });
 });

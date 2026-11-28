@@ -6,6 +6,9 @@ import {
   scanRiderDiscoverySources,
   searchRiderDiscoveryIndex,
   isRiderDiscoveryIndex,
+  isRiderIndexManifest,
+  isRiderIndexSeasonFile,
+  mergeRiderDiscoveryIndexes,
   type RiderDiscoveryIndex,
   type RiderDiscoveryRaceLoader,
   type RiderDiscoveryResponse,
@@ -14,6 +17,8 @@ import {
   fetchMeets,
   fetchRaceResult,
   fetchRiderDiscoveryIndex,
+  fetchRiderIndexManifest,
+  fetchRiderIndexSeason,
 } from "../../../../lib/dataSource";
 
 export const runtime = "nodejs";
@@ -70,6 +75,28 @@ function responseFromIndex(
   };
 }
 
+/** シーズンごとの索引を全部読んで1つにまとめる。1つでも読めなければ使わない。 */
+async function loadSeasonSplitIndex(signal: AbortSignal): Promise<RiderDiscoveryIndex> {
+  const manifest = await fetchRiderIndexManifest(signal);
+  if (!isRiderIndexManifest(manifest)) throw new Error("invalid-rider-index-manifest");
+  const seasons = await Promise.all(manifest.seasons.map((season) => fetchRiderIndexSeason(season, signal)));
+  if (!seasons.every(isRiderIndexSeasonFile)) throw new Error("invalid-rider-index-season");
+  const index = mergeRiderDiscoveryIndexes(seasons);
+  if (!isRiderDiscoveryIndex(index)) throw new Error("invalid-merged-rider-index");
+  return index;
+}
+
+async function loadGeneratedIndex(signal: AbortSignal): Promise<RiderDiscoveryIndex> {
+  try {
+    return await loadSeasonSplitIndex(signal);
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    const rawIndex = await fetchRiderDiscoveryIndex(signal);
+    if (!isRiderDiscoveryIndex(rawIndex)) throw new Error("invalid-rider-index");
+    return rawIndex;
+  }
+}
+
 const loadRace: RiderDiscoveryRaceLoader = (source, signal) =>
   fetchRaceResult(source.url, signal);
 
@@ -95,9 +122,7 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     try {
-      const rawIndex = await fetchRiderDiscoveryIndex(request.signal);
-      if (!isRiderDiscoveryIndex(rawIndex)) throw new Error("invalid-rider-index");
-      const index = rawIndex;
+      const index = await loadGeneratedIndex(request.signal);
       completedIndexCache = {
         expiresAt: Date.now() + RIDER_DISCOVERY_CACHE_TTL_MS,
         index,

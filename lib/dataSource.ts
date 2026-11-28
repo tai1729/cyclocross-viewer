@@ -9,6 +9,7 @@ export const DATA_BASE_URL =
   "https://raw.githubusercontent.com/tai1729/cyclocross-data-collector/main";
 
 export const RIDER_INDEX_URL = `${DATA_BASE_URL}/rider-index.json`;
+export const RIDER_INDEX_MANIFEST_URL = `${DATA_BASE_URL}/rider-index/manifest.json`;
 export const SITE_METADATA_URL = `${DATA_BASE_URL}/site-metadata.json`;
 
 export type DataLoadErrorKind =
@@ -201,6 +202,14 @@ export async function fetchRaceResult(
  * validated by the rider-discovery boundary because it is not part of the
  * race result contract.
  */
+export async function fetchRiderIndexManifest(signal?: AbortSignal): Promise<unknown> {
+  return fetchJson(RIDER_INDEX_MANIFEST_URL, signal);
+}
+
+export async function fetchRiderIndexSeason(season: string, signal?: AbortSignal): Promise<unknown> {
+  return fetchJson(`${DATA_BASE_URL}/rider-index/${encodeURIComponent(season)}.json`, signal);
+}
+
 export async function fetchRiderDiscoveryIndex(
   signal?: AbortSignal,
 ): Promise<unknown> {

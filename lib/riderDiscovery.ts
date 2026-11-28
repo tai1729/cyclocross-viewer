@@ -123,6 +123,66 @@ function isRiderDiscoveryMatch(value: unknown): value is RiderDiscoveryMatch {
 }
 
 /** Validate the collector-generated additive index without accepting unknown shapes. */
+export interface RiderIndexManifest {
+  version: 1;
+  /** 新しい順。各シーズンの索引は rider-index/{season}.json にある */
+  seasons: string[];
+}
+
+export function isRiderIndexManifest(value: unknown): value is RiderIndexManifest {
+  if (!value || typeof value !== "object") return false;
+  const manifest = value as Partial<RiderIndexManifest>;
+  return (
+    manifest.version === 1 &&
+    Array.isArray(manifest.seasons) &&
+    manifest.seasons.length > 0 &&
+    manifest.seasons.every((season) => typeof season === "string" && /^\d{4}-\d{2}$/u.test(season)) &&
+    new Set(manifest.seasons).size === manifest.seasons.length
+  );
+}
+
+/** シーズンの索引。まだ出走のないシーズンは riders が空でもよい。 */
+export function isRiderIndexSeasonFile(value: unknown): value is RiderDiscoveryIndex {
+  if (isRiderDiscoveryIndex(value)) return true;
+  if (!value || typeof value !== "object") return false;
+  const index = value as Record<string, unknown>;
+  return index.version === 1 && Array.isArray(index.riders) && index.riders.length === 0 && hasValidSourceCounters(index);
+}
+
+/** 新しいシーズン順に並んだシーズンごとの索引を、1つの索引にまとめる。 */
+export function mergeRiderDiscoveryIndexes(indexes: readonly RiderDiscoveryIndex[]): RiderDiscoveryIndex {
+  const merged = new Map<string, RiderDiscoveryMatch>();
+  let scannedSources = 0;
+  let failedSources = 0;
+  let totalSources = 0;
+  for (const index of indexes) {
+    scannedSources += index.scannedSources ?? 0;
+    failedSources += index.failedSources ?? 0;
+    totalSources += index.totalSources ?? 0;
+    for (const rider of index.riders) {
+      const current = merged.get(rider.riderId);
+      if (!current) {
+        merged.set(rider.riderId, { ...rider, appearances: [...rider.appearances] });
+      } else {
+        current.totalAppearances += rider.totalAppearances;
+        current.appearances.push(...rider.appearances);
+      }
+    }
+  }
+  return {
+    version: 1,
+    scannedSources,
+    failedSources,
+    totalSources,
+    riders: [...merged.values()]
+      .sort((left, right) => left.riderId.localeCompare(right.riderId))
+      .map((rider) => ({
+        ...rider,
+        appearances: rider.appearances.slice(0, RIDER_DISCOVERY_APPEARANCE_LIMIT),
+      })),
+  };
+}
+
 export function isRiderDiscoveryIndex(value: unknown): value is RiderDiscoveryIndex {
   if (!value || typeof value !== "object") return false;
   const index = value as Partial<RiderDiscoveryIndex> & { version?: unknown } & Record<string, unknown>;
