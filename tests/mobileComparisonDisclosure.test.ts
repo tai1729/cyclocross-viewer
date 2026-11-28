@@ -41,14 +41,13 @@ test("mobile comparison uses a native closed disclosure with visible mode and co
   assert.doesNotMatch(html, /比較する選手を追加/);
 });
 
-test("mobile comparison renders the pinned picker in its bounded panel", () => {
+test("mobile comparison renders the pinned picker inline with the page scroll", () => {
   const html = renderDisclosure({
     mode: "pinned",
     displayedCount: 1,
     pinnedCount: 0,
   });
 
-  assert.match(html, /overscroll-contain/);
-  assert.match(html, /max-h-\[min\(70dvh,32rem\)\]/);
+  assert.doesNotMatch(html, /overflow-y-auto|max-h-\[min\(70dvh,32rem\)\]/);
   assert.match(html, /比較する選手を追加/);
 });

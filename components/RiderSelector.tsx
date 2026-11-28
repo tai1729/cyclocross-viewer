@@ -8,9 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { normalizeSearchText } from "@/lib/search";
-import { MobileRiderPickerDialog } from "@/components/MobileRiderPickerDialog";
 
-type RiderSelectorPresentation = "inline" | "mobile-modal";
+type RiderSelectorPresentation = "inline" | "mobile-link";
 
 interface RiderSelectorProps {
   riders: Rider[];
@@ -18,7 +17,7 @@ interface RiderSelectorProps {
   selectedRiderId: string | null;
   onSelect: (riderId: string) => void;
   presentation?: RiderSelectorPresentation;
-  closeKey?: string | number;
+  onRequestChange?: () => void;
 }
 
 interface RiderSelectorCloseActions {
@@ -50,11 +49,10 @@ export function RiderSelector({
   selectedRiderId,
   onSelect,
   presentation = "inline",
-  closeKey,
+  onRequestChange,
 }: RiderSelectorProps) {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(selectedRiderId === null);
-  const [isMobileDialogOpen, setIsMobileDialogOpen] = useState(false);
   const [shouldFocusSearch, setShouldFocusSearch] = useState(false);
   const riderListInstanceId = useId();
   const riderListId = `rider-list-${riderListInstanceId.replaceAll(":", "")}`;
@@ -99,8 +97,8 @@ export function RiderSelector({
   }
 
   function openSelector() {
-    if (presentation === "mobile-modal") {
-      setIsMobileDialogOpen(true);
+    if (presentation === "mobile-link") {
+      onRequestChange?.();
       return;
     }
 
@@ -140,7 +138,7 @@ export function RiderSelector({
     previousSelectedRiderIdRef.current = selectedRiderId;
   }, [selectedRiderId]);
 
-  if ((!isOpen || presentation === "mobile-modal") && selectedRider) {
+  if ((!isOpen || presentation === "mobile-link") && selectedRider) {
     return (
       <div className="flex items-end gap-2">
         <Button
@@ -161,7 +159,7 @@ export function RiderSelector({
             onClick={openSelector}
             variant="outline"
             aria-label={`注目選手を変更: ${positionLabel(selectedRider)} ${selectedRider.name}`}
-            aria-expanded={presentation === "inline" ? isOpen : isMobileDialogOpen}
+            aria-expanded={presentation === "inline" ? isOpen : undefined}
             aria-controls={presentation === "inline" ? riderListId : undefined}
             className={cn(
               "min-h-11 w-full min-w-0 justify-between lg:h-[46px] lg:min-h-[46px]",
@@ -192,18 +190,6 @@ export function RiderSelector({
         >
           ▼
         </Button>
-        {presentation === "mobile-modal" && (
-          <MobileRiderPickerDialog
-            riders={riders}
-            categoryName={categoryName}
-            selectedRiderId={selectedRiderId}
-            open={isMobileDialogOpen}
-            closeKey={closeKey}
-            triggerRef={selectedControlRef}
-            onSelect={onSelect}
-            onClose={() => setIsMobileDialogOpen(false)}
-          />
-        )}
       </div>
     );
   }

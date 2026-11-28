@@ -40,7 +40,6 @@ test("analysis control deck exposes current rider and comparison identity", () =
       displayedCount: 3,
       pinnedCount: 0,
       pinnedRiderIds: [],
-      closeKey: "rider=primary",
       isDesktop: true,
       onSelectRider: () => undefined,
       onChangeComparisonMode: () => undefined,

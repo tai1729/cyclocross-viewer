@@ -22,12 +22,12 @@ interface AnalysisControlDeckProps {
   displayedCount: number;
   pinnedCount: number;
   pinnedRiderIds: readonly string[];
-  closeKey: string;
   isDesktop: boolean;
   onSelectRider: (riderId: string) => void;
   onChangeComparisonMode: (mode: ComparisonMode) => void;
   onAddPinnedRider: (riderId: string) => void;
   onRemovePinnedRider: (riderId: string) => void;
+  onRequestRiderChange?: () => void;
 }
 
 export function AnalysisControlDeck({
@@ -40,12 +40,12 @@ export function AnalysisControlDeck({
   displayedCount,
   pinnedCount,
   pinnedRiderIds,
-  closeKey,
   isDesktop,
   onSelectRider,
   onChangeComparisonMode,
   onAddPinnedRider,
   onRemovePinnedRider,
+  onRequestRiderChange,
 }: AnalysisControlDeckProps) {
   const selectedRider = riders.find((rider) => rider.riderId === selectedRiderId);
   const comparisonNames = comparisonRiders
@@ -83,8 +83,8 @@ export function AnalysisControlDeck({
             categoryName={categoryName}
             selectedRiderId={selectedRiderId}
             onSelect={onSelectRider}
-            presentation={isDesktop ? "inline" : "mobile-modal"}
-            closeKey={closeKey}
+            presentation={isDesktop ? "inline" : "mobile-link"}
+            onRequestChange={onRequestRiderChange}
           />
         </div>
 

@@ -9,6 +9,7 @@ import {
   isRiderSelectorCloseKey,
   RiderSelector,
 } from "@/components/RiderSelector";
+import fs from "node:fs";
 import { SummaryCard } from "@/components/SummaryCard";
 import { getRiderSummary } from "@/lib/dataTransform";
 import type { Rider } from "@/lib/types";
@@ -40,7 +41,7 @@ function renderComparison(presentation?: "desktop" | "mobile") {
   );
 }
 
-function renderRiderSelector(presentation?: "inline" | "mobile-modal") {
+function renderRiderSelector(presentation?: "inline" | "mobile-link") {
   return renderToStaticMarkup(
     createElement(RiderSelector, {
       riders: [rider],
@@ -96,7 +97,7 @@ test("mobile comparison controls retain 44px classes while desktop keeps compact
 });
 
 test("rider selector arrows retain 44px controls in both presentations", () => {
-  const mobileHtml = renderRiderSelector("mobile-modal");
+  const mobileHtml = renderRiderSelector("mobile-link");
   const inlineHtml = renderRiderSelector();
 
   assert.match(mobileHtml, /size-11/);
@@ -117,8 +118,8 @@ test("rider selector links the desktop trigger and list with expanded state", ()
   assert.doesNotMatch(closedHtml, /data-race-rider-close/);
 });
 
-test("mobile rider selector keeps dialog presentation without desktop close controls", () => {
-  const mobileHtml = renderRiderSelector("mobile-modal");
+test("mobile rider selector has no desktop close controls", () => {
+  const mobileHtml = renderRiderSelector("mobile-link");
 
   assert.doesNotMatch(mobileHtml, /data-race-rider-close/);
   assert.doesNotMatch(mobileHtml, /aria-controls="rider-list-/);
@@ -159,7 +160,7 @@ test("rider selector close interactions reset search and restore focus for point
 });
 
 test("desktop and mobile rider selectors expose the annotated official rank label", () => {
-  const render = (presentation: "inline" | "mobile-modal") =>
+  const render = (presentation: "inline" | "mobile-link") =>
     renderToStaticMarkup(
       createElement(RiderSelector, {
         riders: [annotatedRider],
@@ -171,7 +172,7 @@ test("desktop and mobile rider selectors expose the annotated official rank labe
     );
 
   const desktopHtml = render("inline");
-  const mobileHtml = render("mobile-modal");
+  const mobileHtml = render("mobile-link");
   assert.match(desktopHtml, /15 \(LapOut\)/);
   assert.match(desktopHtml, /注目選手を変更: 15 \(LapOut\) A Very Long Annotated Rider Name For Narrow Screens/);
   assert.match(mobileHtml, /15 \(LapOut\)/);
@@ -179,7 +180,6 @@ test("desktop and mobile rider selectors expose the annotated official rank labe
   assert.match(desktopHtml, /break-words/);
   assert.match(mobileHtml, /break-words/);
   assert.match(desktopHtml, /flex min-w-0 flex-wrap[^\"]*break-words/);
-  assert.match(mobileHtml, /min-w-0 max-w-full break-words font-mono/);
   assert.doesNotMatch(desktopHtml, /w-8 shrink-0/);
   assert.doesNotMatch(mobileHtml, /w-8 shrink-0/);
   assert.doesNotMatch(desktopHtml, /truncate/);
@@ -223,4 +223,31 @@ test("comparison rider picker keeps mobile touch targets through tablet widths",
     2,
   );
   assert.doesNotMatch(html, /sm:min-h-8/);
+});
+
+test("mobile rider change goes to the results tab instead of a picker dialog", () => {
+  assert.equal(fs.existsSync("components/MobileRiderPickerDialog.tsx"), false);
+  let requested = 0;
+  const html = renderToStaticMarkup(
+    createElement(RiderSelector, {
+      riders: [rider],
+      categoryName: "Test Category",
+      selectedRiderId: rider.riderId,
+      onSelect: () => undefined,
+      presentation: "mobile-link",
+      onRequestChange: () => {
+        requested += 1;
+      },
+    }),
+  );
+  assert.match(html, /変更/);
+  assert.doesNotMatch(html, /<dialog/);
+  assert.equal(requested, 0);
+  const source = fs.readFileSync("components/RiderSelector.tsx", "utf8");
+  assert.doesNotMatch(source, /mobile-modal|MobileRiderPickerDialog/);
+});
+
+test("mobile comparison picker scrolls with the page, not inside its own box", () => {
+  const source = fs.readFileSync("components/MobileComparisonDisclosure.tsx", "utf8");
+  assert.doesNotMatch(source, /overflow-y-auto/);
 });

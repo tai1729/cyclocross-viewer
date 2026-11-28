@@ -94,7 +94,7 @@ export function MobileComparisonDisclosure({
         />
 
         {mode === "pinned" ? (
-          <div className="mt-3 max-h-[min(70dvh,32rem)] min-w-0 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+          <div className="mt-3 min-w-0">
             <ComparisonRiderPicker
               riders={riders}
               primaryRiderId={primaryRiderId}

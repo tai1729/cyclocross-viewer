@@ -713,7 +713,6 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         displayedCount={comparisonRiders.length}
         pinnedCount={pinnedRiderIds.length}
         pinnedRiderIds={pinnedRiderIds}
-        closeKey={viewKey}
         isDesktop={isDesktop}
         onSelectRider={selectPrimaryRider}
         onChangeComparisonMode={changeComparisonMode}
