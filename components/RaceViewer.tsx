@@ -53,6 +53,7 @@ import {
 import { RaceHeader } from "@/components/RaceHeader";
 import { MobileRaceTabBar } from "@/components/MobileRaceTabBar";
 import { RiderHeadlineCard } from "@/components/RiderHeadlineCard";
+import { RaceSkeleton } from "@/components/RaceSkeleton";
 import { DesktopComparisonMenu } from "@/components/DesktopComparisonMenu";
 import { ShareRaceLink } from "@/components/ShareRaceLink";
 import { RaceResultsTable } from "@/components/RaceResultsTable";
@@ -575,12 +576,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     );
   }
 
-  if (isLoading && !error)
-    return (
-      <div className="p-4 text-center text-muted-foreground" role="status">
-        リザルトを読み込み中…
-      </div>
-    );
+  if (isLoading && !error) return <RaceSkeleton />;
   if (error || !race) {
     return (
       <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6">

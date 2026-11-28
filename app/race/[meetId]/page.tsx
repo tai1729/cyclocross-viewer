@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { RaceViewer } from "@/components/RaceViewer";
 import { fetchMeetById } from "@/lib/dataSource";
 import { getMeetPageMetadata } from "@/lib/seoMetadata";
+import { RaceSkeleton } from "@/components/RaceSkeleton";
 
 interface RacePageProps {
   params: Promise<{ meetId: string }>;
@@ -30,11 +31,7 @@ export default async function RacePage({ params }: RacePageProps) {
 
   return (
     <Suspense
-      fallback={
-        <div className="p-4 text-center text-muted-foreground" role="status">
-          リザルトを読み込み中…
-        </div>
-      }
+      fallback={<RaceSkeleton />}
     >
       <RaceViewer meet={meet} />
     </Suspense>

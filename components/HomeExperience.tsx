@@ -9,19 +9,36 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useMeetData } from "@/hooks/useMeetData";
 import { describeDataLoadError } from "@/lib/dataSource";
 
+function HomeSkeleton() {
+  return (
+    <div
+      role="status"
+      className="flex flex-col gap-3 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-4"
+    >
+      <span className="sr-only">大会一覧を読み込み中…</span>
+      <div className="flex flex-col gap-3">
+        <div className="flex gap-2 lg:flex-col">
+          <Skeleton className="h-11 w-28 rounded-full motion-reduce:animate-none lg:h-28 lg:w-full lg:rounded-xl" />
+          <Skeleton className="h-11 w-36 rounded-full motion-reduce:animate-none lg:h-32 lg:w-full lg:rounded-xl" />
+        </div>
+        <Skeleton className="h-11 w-full rounded-xl motion-reduce:animate-none lg:hidden" />
+      </div>
+      <div className="flex flex-col gap-px overflow-hidden rounded-xl border border-paper-line bg-card">
+        {Array.from({ length: 8 }, (_, index) => (
+          <Skeleton
+            key={index}
+            className="h-14 w-full rounded-none motion-reduce:animate-none"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function HomeExperience() {
   const { meets, isLoading, error, siteMetadata, retry } = useMeetData();
 
-  if (isLoading && !error) {
-    return (
-      <div className="flex flex-col gap-4" role="status">
-        <span className="sr-only">大会一覧を読み込み中…</span>
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-80 w-full" />
-      </div>
-    );
-  }
+  if (isLoading && !error) return <HomeSkeleton />;
 
   if (error) {
     return (
@@ -47,13 +64,7 @@ export function HomeExperience() {
 
   return (
     <Suspense
-      fallback={
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-80 w-full" />
-        </div>
-      }
+      fallback={<HomeSkeleton />}
     >
       <MeetSelector
         meets={meets}
