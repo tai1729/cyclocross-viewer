@@ -94,6 +94,7 @@ flowchart TB
 5. 選手選択・比較範囲・タブは React の state で持ち、操作中は URL を書き換えない（UI-DEVICE-1）。初回だけクエリを読み取って `history.replaceState` で消す。共有は「共有」ボタンが `lib/shareLink.ts` でクエリ付きリンクを作る。トップの絞り込みは `sessionStorage`（`lib/homeFilterStorage.ts`）。
 6. 1024px 未満では、レース画面を下部タブ（結果 / グラフ / まとめ、`components/MobileRaceTabBar.tsx`）で切り替え、選んだタブのパネルだけを描画する。タブとタブごとのスクロール位置はメモリ上だけで持つ。選手の「変更」は結果タブへ移る（選手選択のシートは廃止）。1024px 以上では 2 カラムにし、左に sticky の結果表（`.race-desktop-results`、ヘッダーの高さは `--race-header-height` で追従）、右に分析を置く。行をクリックしても右側だけが切り替わり、ページはスクロールしない。比較範囲はグラフ種別タブ右端の `DesktopComparisonMenu`。
 7. トップページの大会一覧は 40 件ずつ表示する（`lib/homeMeetList.ts`、表示件数は絞り込みごとに 40 件へ戻り、URL には保存しない）。スマホは絞り込みバーを上端に固定し、選手検索は 1 行のボタンにたたむ。PC は左に絞り込みと選手検索、右に一覧の 2 カラム。
+8. 主な入力が指かどうか（`(pointer: coarse)`）は `hooks/useCoarsePointer.ts` で判定し、グラフの操作説明を「タップ」か「クリック」に出し分ける（`lib/inputWording.ts`）。読み込み中はレース画面が `components/RaceSkeleton.tsx`、トップが `HomeExperience` 内の骨組み表示。
 
 ### 主要ファイルの役割早見表
 
