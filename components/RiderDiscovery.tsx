@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { Search } from "lucide-react";
+import { useId, useState, type FormEvent } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -44,6 +45,8 @@ function isResponse(value: unknown): value is RiderDiscoveryResponse {
 }
 
 export function RiderDiscovery() {
+  const [expanded, setExpanded] = useState(false);
+  const panelId = `rider-discovery-${useId().replaceAll(":", "")}`;
   const [query, setQuery] = useState("");
   const [state, setState] = useState<DiscoveryState>("idle");
   const [response, setResponse] = useState<RiderDiscoveryResponse | null>(null);
@@ -81,7 +84,23 @@ export function RiderDiscovery() {
   }
 
   return (
-    <Card data-rider-discovery-state={state} className="min-w-0">
+    <div className="min-w-0">
+    <button
+      type="button"
+      aria-expanded={expanded}
+      aria-controls={panelId}
+      onClick={() => setExpanded((value) => !value)}
+      className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-dashed border-paper-line bg-card px-3 text-left text-sm text-muted-foreground outline-none transition-colors hover:bg-muted active:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
+    >
+      <Search aria-hidden="true" className="size-4 shrink-0" />
+      <span className="min-w-0 flex-1">選手名から探す（大会をまたいで検索）</span>
+      <span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
+    </button>
+    <Card
+      id={panelId}
+      data-rider-discovery-state={state}
+      className={`min-w-0 ${expanded ? "mt-2 block lg:mt-0" : "hidden lg:block"}`}
+    >
       <CardHeader className="border-b">
         <CardTitle>選手から探す</CardTitle>
         <CardDescription>大会やカテゴリーをまたいで、選手名または選手IDから探します。</CardDescription>
@@ -108,6 +127,7 @@ export function RiderDiscovery() {
         </div>
       </CardContent>
     </Card>
+    </div>
   );
 }
 

@@ -22,7 +22,7 @@ export default function Home() {
         </p>
         <h1
           id="home-page-heading"
-          className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl"
+          className="mt-1 text-lg font-semibold tracking-tight text-ink sm:text-2xl"
         >
           AJOCCシクロクロスの大会結果をラップグラフで比較
         </h1>

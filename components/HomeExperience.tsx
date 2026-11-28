@@ -55,10 +55,11 @@ export function HomeExperience() {
         </div>
       }
     >
-      <div className="flex flex-col gap-4">
-        <RiderDiscovery />
-        <MeetSelector meets={meets} siteMetadata={siteMetadata} />
-      </div>
+      <MeetSelector
+        meets={meets}
+        siteMetadata={siteMetadata}
+        sidePanel={<RiderDiscovery />}
+      />
     </Suspense>
   );
 }

@@ -1,11 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { sortSeriesOptions } from "@/lib/seriesOrder";
 import type { MeetEntry, SiteMetadata } from "@/lib/types";
 import { formatRaceUpdatedAt } from "@/lib/raceMetadata";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   Field,
   FieldDescription,
@@ -41,6 +48,7 @@ import {
 interface MeetSelectorProps {
   meets: MeetEntry[];
   siteMetadata: SiteMetadata | null;
+  sidePanel?: ReactNode;
 }
 
 function subscribeHomeFilter(onChange: () => void): () => void {
@@ -61,7 +69,11 @@ function saveHomeFilter(value: { season: string; series: string }): void {
   window.dispatchEvent(new Event(HOME_FILTER_CHANGE_EVENT));
 }
 
-export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
+export function MeetSelector({
+  meets,
+  siteMetadata,
+  sidePanel,
+}: MeetSelectorProps) {
   const seasons = useMemo(
     () => [...new Set(meets.map((meet) => meet.season))].sort().reverse(),
     [meets],
@@ -158,23 +170,21 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-flag">
-          AJOCC results
-        </p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-ink">大会を選ぶ</h2>
-        <p className="mt-1 text-sm text-muted-foreground">シーズンとシリーズから大会を絞り込み、大会を選ぶと分析を始められます。</p>
-        <p className="mt-2 text-xs text-muted-foreground">
-          データ更新: {formatRaceUpdatedAt(siteMetadata?.updatedAt)}
-        </p>
-      </div>
-
-      <Card size="sm">
-        <CardContent>
-          <FieldGroup className="sm:flex-row">
-            <Field>
-              <FieldLabel htmlFor="season-filter">シーズン</FieldLabel>
+    <section
+      aria-labelledby="meet-list-heading"
+      className="flex flex-col gap-3 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-4"
+    >
+      <h2 id="meet-list-heading" className="sr-only">大会を選ぶ</h2>
+      <div className="contents lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-contain">
+        <div
+          data-home-filter-bar
+          className="sticky top-0 z-10 -mx-4 border-b border-paper-line bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:rounded-xl lg:border lg:bg-card lg:p-3 lg:backdrop-blur-none"
+        >
+          <FieldGroup className="flex-row gap-2 lg:flex-col lg:gap-3">
+            <Field className="w-auto gap-1 lg:w-full">
+              <FieldLabel htmlFor="season-filter" className="sr-only lg:not-sr-only">
+                シーズン
+              </FieldLabel>
               <Select
                 items={seasonItems}
                 value={season || null}
@@ -183,7 +193,10 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
                 <SelectTrigger
                   id="season-filter"
                   aria-describedby="season-filter-description"
-                  className="min-h-11 w-full sm:min-h-8"
+                  className={cn(
+                    "min-h-11 w-auto max-w-[11rem] rounded-full px-3.5 text-xs font-semibold lg:w-full lg:max-w-none lg:rounded-lg lg:text-sm lg:font-normal",
+                    season && "border-transparent bg-flag-soft text-flag lg:border-input lg:bg-transparent lg:text-foreground",
+                  )}
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -198,12 +211,14 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription id="season-filter-description">
+              <FieldDescription id="season-filter-description" className="sr-only lg:not-sr-only">
                 大会のシーズンを絞り込みます。
               </FieldDescription>
             </Field>
-            <Field>
-              <FieldLabel htmlFor="series-filter">シリーズ</FieldLabel>
+            <Field className="w-auto min-w-0 gap-1 lg:w-full">
+              <FieldLabel htmlFor="series-filter" className="sr-only lg:not-sr-only">
+                シリーズ
+              </FieldLabel>
               <Select
                 items={seriesItems}
                 value={series || null}
@@ -212,7 +227,10 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
                 <SelectTrigger
                   id="series-filter"
                   aria-describedby="series-filter-description"
-                  className="min-h-11 w-full sm:min-h-8"
+                  className={cn(
+                    "min-h-11 w-auto max-w-[11rem] rounded-full px-3.5 text-xs font-semibold lg:w-full lg:max-w-none lg:rounded-lg lg:text-sm lg:font-normal",
+                    series && "border-transparent bg-flag-soft text-flag lg:border-input lg:bg-transparent lg:text-foreground",
+                  )}
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -227,14 +245,16 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription id="series-filter-description">
+              <FieldDescription id="series-filter-description" className="sr-only lg:not-sr-only">
                 選択中シーズン内のシリーズを絞り込みます。
               </FieldDescription>
             </Field>
           </FieldGroup>
-        </CardContent>
-      </Card>
+        </div>
+        {sidePanel}
+      </div>
 
+      <div className="min-w-0">
       <Card className="min-w-0 gap-0 py-0">
         <div className="flex items-baseline justify-between gap-3 border-b border-paper-line px-4 py-2.5 text-sm text-muted-foreground">
           <span>
@@ -243,11 +263,12 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
             </span>{" "}
             大会<span className="hidden lg:inline">（新しい順）</span>
           </span>
-          {filtered.length > 0 ? (
-            <span className="hidden text-xs tabular-nums lg:inline">
-              1〜{shown}件
-            </span>
-          ) : null}
+          <span className="text-xs">
+            {filtered.length > 0 ? (
+              <span className="hidden tabular-nums lg:inline">1〜{shown}件・</span>
+            ) : null}
+            データ更新: {formatRaceUpdatedAt(siteMetadata?.updatedAt)}
+          </span>
         </div>
         {filtered.length > 0 ? (
           <ul className="divide-y divide-paper-line">
@@ -314,6 +335,7 @@ export function MeetSelector({ meets, siteMetadata }: MeetSelectorProps) {
           </div>
         ) : null}
       </Card>
+      </div>
     </section>
   );
 }

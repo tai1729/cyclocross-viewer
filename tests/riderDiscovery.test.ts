@@ -422,3 +422,13 @@ test("route returns retryable 503 when every race source fails", async () => {
     assert.deepEqual(await response.json(), { error: "source-unavailable", retryable: true });
   });
 });
+
+test("rider discovery collapses to a one-line button on mobile without focusing the input", async () => {
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const { RiderDiscovery } = await import("../components/RiderDiscovery");
+  const html = renderToStaticMarkup(createElement(RiderDiscovery));
+  assert.match(html, /<button[^>]*aria-expanded="false"[^>]*>[\s\S]*選手名から探す/);
+  assert.match(html, /hidden lg:block/);
+  assert.doesNotMatch(html, /autofocus/i);
+});

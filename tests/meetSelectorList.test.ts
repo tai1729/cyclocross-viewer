@@ -49,3 +49,19 @@ test("paging resets per filter without setting state in an effect", () => {
   assert.match(source, /paging\.key === filterKey/);
   assert.doesNotMatch(source, /useEffect\([\s\S]{0,200}setPaging/);
 });
+
+test("home layout pins the filters on mobile and puts the side panel in a desktop column", () => {
+  const html = renderToStaticMarkup(
+    createElement(MeetSelector, {
+      meets: meets(3),
+      siteMetadata: null,
+      sidePanel: createElement("div", { "data-test-side": true }, "SIDE"),
+    }),
+  );
+  assert.match(html, /data-test-side/);
+  assert.match(html, /lg:grid-cols-\[280px_minmax\(0,1fr\)\]/);
+  assert.match(html, /data-home-filter-bar[^>]*class="[^"]*sticky top-0/);
+  assert.match(html, /id="season-filter"/);
+  assert.match(html, /id="series-filter"/);
+  assert.match(html, /データ更新:/);
+});
