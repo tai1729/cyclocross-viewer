@@ -4,7 +4,6 @@ import type { RaceResult } from "@/lib/types";
 import {
   formatRaceUpdatedAt,
   getOfficialRaceResultUrl,
-  getRaceSourceUrl,
 } from "@/lib/raceMetadata";
 
 interface RaceHeaderProps {
@@ -28,7 +27,6 @@ export function RaceHeader({
     (rider) => rider.status === "finished",
   ).length;
   const dnfCount = race.riders.filter((rider) => rider.status === "dnf").length;
-  const sourceUrl = getRaceSourceUrl(race.raceId);
   const officialResultUrl = getOfficialRaceResultUrl(race.raceId);
 
   return (
@@ -79,14 +77,6 @@ export function RaceHeader({
           <span className="max-[359px]:hidden min-w-0 break-words">
             データ更新: {formatRaceUpdatedAt(race.updatedAt)}
           </span>
-          {sourceUrl ? (
-            <a
-              href={sourceUrl}
-              className="hidden min-w-0 break-words text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:inline"
-            >
-              取得元データ (GitHub)
-            </a>
-          ) : null}
           {officialResultUrl ? (
             <a
               href={officialResultUrl}

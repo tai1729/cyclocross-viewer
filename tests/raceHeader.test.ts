@@ -100,3 +100,24 @@ test("RaceHeader omits the official result link when the race ID is not numeric"
 
   assert.doesNotMatch(html, /data\.cyclocross\.jp\/race/);
 });
+
+test("RaceHeader does not link to the GitHub data source", () => {
+  const race: RaceResult = {
+    raceId: "KNS-267-004",
+    raceName: "Race",
+    category: "C1",
+    updatedAt: "2026-11-25",
+    riders: [],
+  };
+  const html = renderToStaticMarkup(
+    createElement(RaceHeader, {
+      race,
+      listHref: "/",
+      meetName: "Meet",
+      categorySelector: createElement("span", null, "Category selector"),
+    }),
+  );
+  assert.doesNotMatch(html, /GitHub/);
+  assert.doesNotMatch(html, /raw\.githubusercontent|github\.com/);
+  assert.match(html, /公式リザルト/);
+});
