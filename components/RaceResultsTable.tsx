@@ -27,6 +27,9 @@ interface RaceResultsTableProps {
   embedded?: boolean;
   comparisonRiderIds?: readonly string[];
   density?: "default" | "compact";
+  pinnedRiderIds?: readonly string[];
+  onTogglePinned?: (riderId: string) => void;
+  maxPinned?: number;
 }
 
 function positionLabel(rider: Rider, result: RiderResult | null): string {
@@ -96,6 +99,9 @@ export function RaceResultsTable({
   embedded = false,
   comparisonRiderIds = [],
   density = "default",
+  pinnedRiderIds = [],
+  onTogglePinned,
+  maxPinned = 4,
 }: RaceResultsTableProps) {
   const [filterText, setFilterText] = useState("");
   const resultRows = useMemo(
@@ -187,9 +193,13 @@ export function RaceResultsTable({
                 {visibleRows.map(({ rider, result }) => {
                   const isSelected = rider.riderId === selectedRiderId;
                   const isCompact = density === "compact";
+                  const isPinned = pinnedRiderIds.includes(rider.riderId);
+                  const pinLimitReached =
+                    !isPinned && pinnedRiderIds.length >= maxPinned;
                   const isCompared =
                     isCompact &&
                     !isSelected &&
+                    !isPinned &&
                     comparisonRiderIds.includes(rider.riderId);
                   const rankPercent = positionPercentLabel(race, rider, result);
 
@@ -218,12 +228,13 @@ export function RaceResultsTable({
                         {rankPercent ?? "—"}
                       </td>
                       <th scope="row" className="p-0 font-normal">
+                        <div className="flex min-w-0 items-center">
                         <button
                           type="button"
                           aria-pressed={isSelected}
                           aria-label={`${rider.name}を注目選手として分析${isSelected ? "中" : "する"}`}
                           onClick={() => onSelect(rider.riderId)}
-                          className="flex min-h-11 w-full cursor-pointer items-center gap-1.5 px-1 py-2 text-left font-medium text-foreground outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:px-3"
+                          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-1 py-2 text-left font-medium text-foreground outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:px-3"
                         >
                           {isSelected ? <Check aria-hidden="true" data-icon="inline-start" /> : null}
                           <span className="min-w-0 break-words">
@@ -240,6 +251,30 @@ export function RaceResultsTable({
                             ) : null}
                           </span>
                         </button>
+                        {onTogglePinned && !isSelected ? (
+                          <button
+                            type="button"
+                            aria-pressed={isPinned}
+                            aria-label={
+                              isPinned
+                                ? `${rider.name}を比較から外す`
+                                : pinLimitReached
+                                  ? `比較の指名は${maxPinned}名までです`
+                                  : `${rider.name}を比較に加える`
+                            }
+                            disabled={pinLimitReached}
+                            onClick={() => onTogglePinned(rider.riderId)}
+                            className={cn(
+                              "relative z-10 mr-1 inline-flex min-h-9 shrink-0 items-center rounded-md border px-1.5 text-[11px] font-bold whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 sm:mr-2",
+                              isPinned
+                                ? "border-accent-bar bg-accent-bar text-white"
+                                : "border-border bg-card text-muted-foreground hover:bg-muted active:bg-muted",
+                            )}
+                          >
+                            {isPinned ? "比較中 ✓" : pinLimitReached ? `上限${maxPinned}名` : "＋比較"}
+                          </button>
+                        ) : null}
+                        </div>
                       </th>
                       <td className="break-words px-1 py-2 text-right font-mono text-xs tabular-nums text-foreground sm:px-3 sm:text-sm">
                         {resultLabel(result)}

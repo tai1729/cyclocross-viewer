@@ -54,6 +54,7 @@ import { MobileRaceTabBar } from "@/components/MobileRaceTabBar";
 import { RiderHeadlineCard } from "@/components/RiderHeadlineCard";
 import { RaceSkeleton } from "@/components/RaceSkeleton";
 import { ComparisonRangeBar } from "@/components/ComparisonRangeBar";
+import { togglePinned } from "@/lib/comparisonRange";
 import { ShareRaceLink } from "@/components/ShareRaceLink";
 import { RaceResultsTable } from "@/components/RaceResultsTable";
 import { AnalysisControlDeck } from "@/components/AnalysisControlDeck";
@@ -533,6 +534,14 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     );
   }
 
+  function togglePinnedRider(riderId: string) {
+    if (riderId === selfRiderId) return;
+    const current = comparisonMode === "pinned" ? pinnedRiderIds : [];
+    const next = togglePinned(current, riderId, MAX_PINNED_FIXED_RIDERS);
+    if (!next) return;
+    updateRaceState({ compare: next.compare, fixed: next.fixed }, "comparison");
+  }
+
   function changeComparisonMode(mode: ComparisonMode) {
     const nextPinnedRiderIds = mode === "pinned" ? pinnedRiderIds : [];
     updateRaceState({ compare: mode, fixed: nextPinnedRiderIds }, "comparison");
@@ -648,6 +657,9 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       onSelect={selectRiderFromResults}
       comparisonRiderIds={comparisonRiders.map((rider) => rider.riderId)}
       density={isDesktop ? "compact" : "default"}
+      pinnedRiderIds={comparisonMode === "pinned" ? pinnedRiderIds : []}
+      onTogglePinned={togglePinnedRider}
+      maxPinned={MAX_PINNED_FIXED_RIDERS}
     />
   );
 
