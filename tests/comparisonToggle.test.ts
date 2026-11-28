@@ -51,3 +51,27 @@ test("picks stop at the limit with a visible reason", () => {
   assert.match(r[5], /上限4名/);
   assert.match(r[5], /<button[^>]*disabled/);
 });
+
+test("on the default (mobile) table the pick button sits under the name, not beside it", () => {
+  const html = renderToStaticMarkup(
+    createElement(RaceResultsTable, {
+      race,
+      selectedRiderId: "r3",
+      onSelect: () => {},
+      pinnedRiderIds: [],
+      onTogglePinned: () => {},
+    }),
+  );
+  assert.match(html, /<th scope="row"[^>]*><div class="flex min-w-0 flex-col items-start/);
+  const compact = renderToStaticMarkup(
+    createElement(RaceResultsTable, {
+      race,
+      selectedRiderId: "r3",
+      onSelect: () => {},
+      pinnedRiderIds: [],
+      onTogglePinned: () => {},
+      density: "compact",
+    }),
+  );
+  assert.match(compact, /<th scope="row"[^>]*><div class="flex min-w-0 items-center/);
+});

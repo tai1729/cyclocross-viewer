@@ -228,7 +228,14 @@ export function RaceResultsTable({
                         {rankPercent ?? "—"}
                       </td>
                       <th scope="row" className="p-0 font-normal">
-                        <div className="flex min-w-0 items-center">
+                        <div
+                          className={cn(
+                            "flex min-w-0",
+                            isCompact
+                              ? "items-center"
+                              : "flex-col items-start pb-1.5",
+                          )}
+                        >
                         <button
                           type="button"
                           aria-pressed={isSelected}
@@ -265,7 +272,7 @@ export function RaceResultsTable({
                             disabled={pinLimitReached}
                             onClick={() => onTogglePinned(rider.riderId)}
                             className={cn(
-                              "relative z-10 mr-1 inline-flex min-h-9 shrink-0 items-center rounded-md border px-1.5 text-[11px] font-bold whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 sm:mr-2",
+                              "relative z-10 mr-1 ml-1 inline-flex min-h-9 shrink-0 items-center rounded-md border px-1.5 text-[11px] font-bold whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 sm:mr-2",
                               isPinned
                                 ? "border-accent-bar bg-accent-bar text-white"
                                 : "border-border bg-card text-muted-foreground hover:bg-muted active:bg-muted",
