@@ -49,12 +49,12 @@ test("RaceHeader owns the single sticky context navigation layer", () => {
   assert.doesNotMatch(viewer, /<Field className="gap-1">[\s\S]*<RaceHeader/);
 });
 
-test("Results reveal scrolls both disclosures clear of the narrow sticky header", () => {
+test("Desktop results reveal scrolls the disclosure clear of the sticky header", () => {
   const viewer = read("components/RaceViewer.tsx");
 
   assert.equal(
     (viewer.match(/className="min-w-0 scroll-mt-28 sm:scroll-mt-24"/g) ?? []).length,
-    2,
+    1,
   );
   assert.match(
     viewer,
@@ -62,6 +62,6 @@ test("Results reveal scrolls both disclosures clear of the narrow sticky header"
   );
   assert.match(
     viewer,
-    /function openResultsDisclosure\(\)[\s\S]*setDesktopResultsOpen\(true\);[\s\S]*setMobileResultsOpen\(true\)/,
+    /function openResultsDisclosure\(\)[\s\S]*setDesktopResultsOpen\(true\);/,
   );
 });

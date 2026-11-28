@@ -1,7 +1,7 @@
 export type ResultsPresentation =
   | "full"
   | "desktop-disclosure"
-  | "mobile-disclosure";
+  | "mobile-tabs";
 
 export interface AnalysisPresentationOrder {
   mainBeforeRail: boolean;
@@ -12,15 +12,15 @@ export function classifyResultsPresentation(
   isDesktop: boolean,
   isAnalysisState: boolean,
 ): ResultsPresentation {
-  if (!isAnalysisState) return "full";
-  return isDesktop ? "desktop-disclosure" : "mobile-disclosure";
+  if (!isDesktop) return "mobile-tabs";
+  return isAnalysisState ? "desktop-disclosure" : "full";
 }
 
 export function getResultsDisclosureOpen(
   presentation: ResultsPresentation,
   userPreference: boolean,
 ): boolean {
-  return presentation !== "full" && userPreference;
+  return presentation === "desktop-disclosure" && userPreference;
 }
 
 export function getAnalysisPresentationOrder(isDesktop: boolean): AnalysisPresentationOrder {

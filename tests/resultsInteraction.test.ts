@@ -99,13 +99,13 @@ test("supporting disclosures reset for lifecycle boundaries and preserve same-wo
   );
 });
 
-test("Desktop and Mobile active Results share the handler while keeping presentation preferences separate", () => {
+test("Desktop and Mobile Results share the selection handler", () => {
   const source = readFileSync(new URL("../components/RaceViewer.tsx", import.meta.url), "utf8");
 
   assert.match(source, /const resultsTable = \(/);
   assert.equal((source.match(/onSelect=\{selectRiderFromResults\}/g) ?? []).length, 1);
   assert.match(source, /getResultsDisclosureOpen\(resultsPresentation, desktopResultsOpen\)/);
-  assert.match(source, /getResultsDisclosureOpen\(resultsPresentation, mobileResultsOpen\)/);
+  assert.doesNotMatch(source, /mobileResultsOpen/);
   assert.equal(getResultsDisclosureOpen(classifyResultsPresentation(true, true), false), false);
-  assert.equal(getResultsDisclosureOpen(classifyResultsPresentation(false, true), true), true);
+  assert.equal(getResultsDisclosureOpen(classifyResultsPresentation(false, true), true), false);
 });

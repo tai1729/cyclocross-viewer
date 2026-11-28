@@ -6,10 +6,11 @@ import {
   getResultsDisclosureOpen,
 } from "../lib/resultsPresentation";
 
-test("browse stays full while active Mobile uses its own disclosure presentation", () => {
-  assert.equal(classifyResultsPresentation(false, false), "full");
-  assert.equal(classifyResultsPresentation(false, true), "mobile-disclosure");
+test("mobile always uses the bottom tabs while Desktop keeps full and disclosure", () => {
+  assert.equal(classifyResultsPresentation(false, false), "mobile-tabs");
+  assert.equal(classifyResultsPresentation(false, true), "mobile-tabs");
   assert.equal(classifyResultsPresentation(true, false), "full");
+  assert.equal(classifyResultsPresentation(true, true), "desktop-disclosure");
 });
 
 test("active Desktop uses a closed disclosure by default and honors user preference", () => {
@@ -18,18 +19,7 @@ test("active Desktop uses a closed disclosure by default and honors user prefere
   assert.equal(presentation, "desktop-disclosure");
   assert.equal(getResultsDisclosureOpen(presentation, false), false);
   assert.equal(getResultsDisclosureOpen(presentation, true), true);
-});
-
-test("Desktop and Mobile disclosure preferences remain independent", () => {
-  const desktopPresentation = classifyResultsPresentation(true, true);
-  const mobilePresentation = classifyResultsPresentation(false, true);
-  const desktopPreference = false;
-  const mobilePreference = true;
-
-  assert.equal(getResultsDisclosureOpen(desktopPresentation, desktopPreference), false);
-  assert.equal(getResultsDisclosureOpen(mobilePresentation, false), false);
-  assert.equal(getResultsDisclosureOpen(mobilePresentation, mobilePreference), true);
-  assert.equal(getResultsDisclosureOpen(mobilePresentation, desktopPreference), false);
+  assert.equal(getResultsDisclosureOpen("mobile-tabs", true), false);
 });
 
 test("analysis DOM order follows the mobile vertical and Desktop workspace contracts", () => {
