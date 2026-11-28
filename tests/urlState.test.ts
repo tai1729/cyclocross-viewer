@@ -106,7 +106,7 @@ test("normalization resolves category order, stale riders, fixed IDs, and limits
   assert.deepEqual(state.fixed, ["r2", "r3", "r4", "r5"]);
 });
 
-test("all stays available for any field size while pinned may have no fixed riders", () => {
+test("all stays available for any field size and pinned without valid picks falls back to ±2", () => {
   const all = normalizeRaceUrlState(parseRaceUrlState("compare=all"), {
     categories,
     riders: Array.from({ length: 9 }, (_, index) => rider(`r${index}`)),
@@ -124,7 +124,7 @@ test("all stays available for any field size while pinned may have no fixed ride
       lapNumbers: [1],
     },
   );
-  assert.equal(pinned.compare, "pinned");
+  assert.equal(pinned.compare, 2);
   assert.deepEqual(pinned.fixed, []);
 });
 

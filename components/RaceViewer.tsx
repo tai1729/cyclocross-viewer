@@ -367,7 +367,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       const active = document.activeElement;
       const focusInDesktopResults =
         isDesktop &&
-        action === "rider" &&
+        (action === "rider" || action === "comparison") &&
         // Safari はクリックでボタンにフォーカスを移さないため body のままになる
         (active === document.body ||
           (active instanceof HTMLElement &&
@@ -535,6 +535,12 @@ export function RaceViewer({ meet }: RaceViewerProps) {
 
   function hoverLap(lapNumber: number) {
     if (
+      hoverState?.lapNumber === lapNumber &&
+      hoverState.viewKey === viewKey &&
+      hoverState.raceId === analysisRace?.raceId
+    )
+      return;
+    if (
       currentViewState.pinnedLapNumber === null &&
       analysisRace &&
       getRaceLapNumbers(analysisRace).includes(lapNumber)
@@ -642,6 +648,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       pinnedRiderIds={comparisonMode === "pinned" ? pinnedRiderIds : []}
       onTogglePinned={togglePinnedRider}
       maxPinned={MAX_PINNED_FIXED_RIDERS}
+      pinnableRiderIds={graphableRiders.map((rider) => rider.riderId)}
     />
   );
 

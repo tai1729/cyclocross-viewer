@@ -75,3 +75,27 @@ test("on the default (mobile) table the pick button sits under the name, not bes
   );
   assert.match(compact, /<th scope="row"[^>]*><div class="flex min-w-0 items-center/);
 });
+
+test("riders that cannot be graphed get no ＋比較 button", () => {
+  const html = renderToStaticMarkup(
+    createElement(RaceResultsTable, {
+      race,
+      selectedRiderId: "r3",
+      onSelect: () => {},
+      pinnedRiderIds: [],
+      onTogglePinned: () => {},
+      pinnableRiderIds: ["r1", "r2", "r3"],
+    }),
+  );
+  const r = html.split("<tr").slice(2);
+  assert.match(r[0], /＋比較/);
+  assert.doesNotMatch(r[3], /＋比較/);
+});
+
+test("comparison actions from the desktop results table keep focus there, and hover skips repeats", async () => {
+  const { readFileSync } = await import("node:fs");
+  const viewer = readFileSync("components/RaceViewer.tsx", "utf8");
+  assert.match(viewer, /\(action === "rider" \|\| action === "comparison"\)/);
+  assert.match(viewer, /hoverState\?\.lapNumber === lapNumber/);
+  assert.match(viewer, /pinnableRiderIds=/);
+});

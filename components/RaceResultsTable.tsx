@@ -30,6 +30,7 @@ interface RaceResultsTableProps {
   pinnedRiderIds?: readonly string[];
   onTogglePinned?: (riderId: string) => void;
   maxPinned?: number;
+  pinnableRiderIds?: readonly string[];
 }
 
 function positionLabel(rider: Rider, result: RiderResult | null): string {
@@ -102,6 +103,7 @@ export function RaceResultsTable({
   pinnedRiderIds = [],
   onTogglePinned,
   maxPinned = 4,
+  pinnableRiderIds,
 }: RaceResultsTableProps) {
   const [filterText, setFilterText] = useState("");
   const resultRows = useMemo(
@@ -258,7 +260,10 @@ export function RaceResultsTable({
                             ) : null}
                           </span>
                         </button>
-                        {onTogglePinned && !isSelected ? (
+                        {onTogglePinned &&
+                        !isSelected &&
+                        (!pinnableRiderIds ||
+                          pinnableRiderIds.includes(rider.riderId)) ? (
                           <button
                             type="button"
                             aria-pressed={isPinned}

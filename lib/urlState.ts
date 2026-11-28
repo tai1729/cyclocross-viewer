@@ -429,7 +429,8 @@ export function normalizeRaceUrlState(
           .filter((id) => graphable.has(id) && id !== rider)
           .slice(0, MAX_FIXED_RIDERS)
       : [];
-  const compare = state.compare;
+  const compare =
+    state.compare === "pinned" && fixed.length === 0 ? 2 : state.compare;
   const lapAxis = new Set(
     snapshot.lapNumbers.filter((lap) => Number.isSafeInteger(lap) && lap > 0),
   );
