@@ -46,7 +46,8 @@ test("home list keeps the empty message", () => {
 
 test("paging resets per filter without setting state in an effect", () => {
   const source = readFileSync(new URL("../components/MeetSelector.tsx", import.meta.url), "utf8");
-  assert.match(source, /paging\.key === filterKey/);
+  assert.match(source, /syncHomePaging\(paging, filterKey\)/);
+  assert.match(source, /if \(syncedPaging !== paging\) setPaging\(syncedPaging\)/);
   assert.doesNotMatch(source, /useEffect\([\s\S]{0,200}setPaging/);
 });
 

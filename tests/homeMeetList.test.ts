@@ -27,3 +27,13 @@ test("malformed meet dates are not given a weekday", () => {
   assert.equal(formatMeetDateParts("2026/11/23"), null);
   assert.equal(formatMeetDateParts("2026-02-30"), null);
 });
+
+test("paging resets to 40 whenever the filter differs, including A → B → A", async () => {
+  const { syncHomePaging } = await import("../lib/homeMeetList");
+  const expanded = { key: "|", count: 80 };
+  const onB = syncHomePaging(expanded, "2026-27|");
+  assert.deepEqual(onB, { key: "2026-27|", count: 40 });
+  const backToA = syncHomePaging(onB, "|");
+  assert.deepEqual(backToA, { key: "|", count: 40 });
+  assert.equal(syncHomePaging(expanded, "|"), expanded);
+});

@@ -37,6 +37,7 @@ import {
   formatMeetDateParts,
   getVisibleMeetCount,
   HOME_MEET_PAGE_SIZE,
+  syncHomePaging,
 } from "@/lib/homeMeetList";
 import {
   HOME_FILTER_CHANGE_EVENT,
@@ -131,8 +132,10 @@ export function MeetSelector({
     key: filterKey,
     count: HOME_MEET_PAGE_SIZE,
   });
-  const requestedCount =
-    paging.key === filterKey ? paging.count : HOME_MEET_PAGE_SIZE;
+  // 絞り込みが変わったら描画中に 40 件へ戻す（effect では setState しない）
+  const syncedPaging = syncHomePaging(paging, filterKey);
+  if (syncedPaging !== paging) setPaging(syncedPaging);
+  const requestedCount = syncedPaging.count;
   const { shown, remaining } = getVisibleMeetCount(
     filtered.length,
     requestedCount,
@@ -175,7 +178,7 @@ export function MeetSelector({
       className="flex flex-col gap-3 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-4"
     >
       <h2 id="meet-list-heading" className="sr-only">大会を選ぶ</h2>
-      <div className="contents lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-contain">
+      <div className="contents lg:sticky lg:top-4 lg:flex lg:p-px lg:max-h-[calc(100dvh-2rem)] lg:flex-col lg:gap-3 lg:overflow-y-auto lg:overscroll-contain">
         <div
           data-home-filter-bar
           className="sticky top-0 z-10 -mx-4 border-b border-paper-line bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:rounded-xl lg:border lg:bg-card lg:p-3 lg:backdrop-blur-none"
@@ -278,7 +281,7 @@ export function MeetSelector({
                 <li key={meet.meetId}>
                   <Link
                     href={`/race/${encodeURIComponent(meet.meetId)}`}
-                    className="flex min-h-14 min-w-0 items-center gap-3 px-3 py-2.5 text-sm outline-none transition-colors hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring active:bg-flag-soft lg:grid lg:grid-cols-[6.5rem_9rem_minmax(0,1fr)_1rem] lg:px-4"
+                    className="flex min-h-14 min-w-0 scroll-mt-20 items-center gap-3 px-3 py-2.5 text-sm outline-none transition-colors hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring active:bg-flag-soft lg:grid lg:grid-cols-[6.5rem_9rem_minmax(0,1fr)_1rem] lg:px-4"
                   >
                     <time
                       dateTime={meet.meetDate}

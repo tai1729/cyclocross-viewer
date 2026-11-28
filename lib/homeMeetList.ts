@@ -29,3 +29,14 @@ export function formatMeetDateParts(
     yearWeekday: `${year} ${WEEKDAYS[date.getUTCDay()]}`,
   };
 }
+
+export interface HomePaging {
+  key: string;
+  count: number;
+}
+
+export function syncHomePaging(paging: HomePaging, filterKey: string): HomePaging {
+  return paging.key === filterKey
+    ? paging
+    : { key: filterKey, count: HOME_MEET_PAGE_SIZE };
+}
