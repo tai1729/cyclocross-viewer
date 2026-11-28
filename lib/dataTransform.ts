@@ -706,21 +706,25 @@ export function getLapStatistics(rider: Rider): LapStatistics {
 }
 
 export interface LapTimeChartPresentation {
+  /** 既定で1周目をラップ系のグラフから隠すか（1周目が外れ値のとき） */
   excludeFirstLap: boolean;
+  /** 1周目と2周目以降の両方に計測値があり、表示・非表示を切り替えられるか */
+  firstLapToggleAvailable: boolean;
 }
 
 const MIN_FIRST_LAP_COMPARISON_RIDERS = 3;
-const FIRST_LAP_MEDIAN_RATIO_THRESHOLD = 1.6;
-const FIRST_LAP_SUPPORT_RATIO_THRESHOLD = 1.5;
+/** 1周目が2周目以降の中央値より、この割合以上長い・短いと外れ値とみなす（STARTLOOP-1） */
+const FIRST_LAP_OUTLIER_RATIO = 0.3;
 const FIRST_LAP_SUPPORT_FRACTION = 0.75;
 
 /**
- * Detect a race-wide start-loop effect for the lap-time chart only.
+ * Detect a race-wide start-loop effect for the lap-time and pace charts only.
  * Raw measurements and lap-detail values remain unchanged.
  */
 export function getLapTimeChartPresentation(
   race: RaceResult,
 ): LapTimeChartPresentation {
+  let firstLapToggleAvailable = false;
   const firstLapRatios = race.riders.flatMap((rider) => {
     if (rider.dataQuality !== "ok") return [];
 
@@ -729,6 +733,7 @@ export function getLapTimeChartPresentation(
     const laterLapTimes = timedLaps
       .filter((lap) => lap.lapNumber >= 2)
       .map((lap) => lap.lapTimeSec);
+    if (firstLap && laterLapTimes.length > 0) firstLapToggleAvailable = true;
     if (!firstLap || laterLapTimes.length < 2) return [];
 
     const typicalLaterLap = getMedian(laterLapTimes);
@@ -736,21 +741,20 @@ export function getLapTimeChartPresentation(
   });
 
   if (firstLapRatios.length < MIN_FIRST_LAP_COMPARISON_RIDERS) {
-    return { excludeFirstLap: false };
+    return { excludeFirstLap: false, firstLapToggleAvailable };
   }
 
-  const supportedRiders = firstLapRatios.filter(
-    (ratio) => ratio >= FIRST_LAP_SUPPORT_RATIO_THRESHOLD,
-  ).length;
   const requiredSupport = Math.ceil(
     firstLapRatios.length * FIRST_LAP_SUPPORT_FRACTION,
   );
+  const medianRatio = getMedian(firstLapRatios);
+  const isLong = (ratio: number) => ratio >= 1 + FIRST_LAP_OUTLIER_RATIO - 1e-9;
+  const isShort = (ratio: number) => ratio <= 1 - FIRST_LAP_OUTLIER_RATIO + 1e-9;
+  const excludeFirstLap =
+    (isLong(medianRatio) && firstLapRatios.filter(isLong).length >= requiredSupport) ||
+    (isShort(medianRatio) && firstLapRatios.filter(isShort).length >= requiredSupport);
 
-  return {
-    excludeFirstLap:
-      getMedian(firstLapRatios) >= FIRST_LAP_MEDIAN_RATIO_THRESHOLD &&
-      supportedRiders >= requiredSupport,
-  };
+  return { excludeFirstLap, firstLapToggleAvailable };
 }
 
 export type RaceStoryPaceTrend = "improved" | "maintained" | "declined";

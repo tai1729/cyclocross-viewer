@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
 import { getChartInteractionHint } from "@/lib/inputWording";
 import type { RaceResult, Rider } from "@/lib/types";
@@ -19,6 +19,7 @@ import { RankBumpChart } from "@/components/RankBumpChart";
 import { GapChart } from "@/components/GapChart";
 import { PaceChart } from "@/components/PaceChart";
 import { LapTimeChart } from "@/components/LapTimeChart";
+import { FirstLapToggle } from "@/components/FirstLapToggle";
 import { LapTimeRankChart } from "@/components/LapTimeRankChart";
 import { SeriesMarkerDot } from "@/components/SeriesMarkerDot";
 import { ChartDetailPanel } from "@/components/ChartDetailPanel";
@@ -105,6 +106,24 @@ export function ChartTabs({
     () => getLapTimeChartPresentation(sourceRace),
     [sourceRace],
   );
+  const [firstLapOverride, setFirstLapOverride] = useState<{
+    raceId: string;
+    hidden: boolean;
+  } | null>(null);
+  const firstLapHidden =
+    lapTimeChartPresentation.firstLapToggleAvailable &&
+    (firstLapOverride?.raceId === sourceRace.raceId
+      ? firstLapOverride.hidden
+      : lapTimeChartPresentation.excludeFirstLap);
+  const firstLapToggle = lapTimeChartPresentation.firstLapToggleAvailable ? (
+    <FirstLapToggle
+      hidden={firstLapHidden}
+      hiddenByDefault={lapTimeChartPresentation.excludeFirstLap}
+      onToggle={() =>
+        setFirstLapOverride({ raceId: sourceRace.raceId, hidden: !firstLapHidden })
+      }
+    />
+  ) : null;
 
   const handleLapHover = (lapNumber: number) => {
     if (pinnedLapNumber === null && raceLapNumbers.includes(lapNumber)) {
@@ -307,6 +326,7 @@ export function ChartTabs({
             />
           </TabsContent>
           <TabsContent value="pace" className={CHART_PANEL_MOTION}>
+            {otherRiders.length > 0 ? firstLapToggle : null}
             {otherRiders.length > 0 ? (
               <figure data-chart-plot className="min-w-0">
                 <figcaption className="sr-only">
@@ -322,6 +342,7 @@ export function ChartTabs({
                   isCrowded={isCrowded}
                   showContextDetails={showContextDetails}
                   raceLapNumbers={raceLapNumbers}
+                  excludeFirstLap={firstLapHidden}
                   activeLapNumber={activeLapNumber}
                   onLapHover={handleLapHover}
                   onLapSelect={handleLapSelect}
@@ -354,6 +375,7 @@ export function ChartTabs({
             />
           </TabsContent>
           <TabsContent value="lap" className={CHART_PANEL_MOTION}>
+            {firstLapToggle}
             <figure data-chart-plot className="min-w-0">
               <figcaption className="sr-only">
                 注目選手と比較する選手の、周回ごとの実測ラップタイム推移。下ほど速いです。
@@ -365,7 +387,7 @@ export function ChartTabs({
                 isCrowded={isCrowded}
                 showContextDetails={showContextDetails}
                 raceLapNumbers={raceLapNumbers}
-                excludeFirstLap={lapTimeChartPresentation.excludeFirstLap}
+                excludeFirstLap={firstLapHidden}
                 activeLapNumber={activeLapNumber}
                 onLapHover={handleLapHover}
                 onLapSelect={handleLapSelect}

@@ -192,15 +192,6 @@ export function LapTimeChart({
           </LineChart>
         </ResponsiveContainer>
       </div>
-      {excludeFirstLap && (
-        <p
-          data-lap-axis-adjustment="first-lap-excluded"
-          role="note"
-          className="mt-1 break-words text-xs text-muted-foreground"
-        >
-          1周目はスタート区間の影響が大きいため、ラップ比較の表示から外しています。実測値は周回詳細で確認できます。
-        </p>
-      )}
       {isCrowded && (
         <p className="mt-1 text-center text-xs text-muted-foreground">
           全{riders.length}名を表示中（遠い順位の選手は灰色の細い線）

@@ -87,10 +87,6 @@ test("removes only first-lap series values while preserving the official lap axi
   ]);
 });
 
-test("explains the first-lap display adjustment and keeps raw mode unchanged", () => {
-  const adjustedMarkup = JSON.stringify(renderChart(true));
-  const rawMarkup = JSON.stringify(renderChart(false));
-
-  assert.match(adjustedMarkup, /1周目はスタート区間の影響が大きいため/);
-  assert.doesNotMatch(rawMarkup, /1周目はスタート区間の影響が大きいため/);
+test("leaves the first-lap explanation to the toggle above the chart", () => {
+  assert.doesNotMatch(JSON.stringify(renderChart(true)), /1周目/);
 });

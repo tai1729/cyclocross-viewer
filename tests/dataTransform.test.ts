@@ -413,7 +413,29 @@ test("detects a race-wide inflated first lap for lap-chart presentation", () => 
 
   assert.deepEqual(getLapTimeChartPresentation(race(riders)), {
     excludeFirstLap: true,
+    firstLapToggleAvailable: true,
   });
+});
+
+function firstLapRace(firstLapSec: number) {
+  return race(
+    [1, 2, 3].map((position) =>
+      rider(`r-${position}`, position, [
+        lap(1, firstLapSec, firstLapSec),
+        lap(2, 100, firstLapSec + 100),
+        lap(3, 100, firstLapSec + 200),
+        lap(4, 100, firstLapSec + 300),
+      ]),
+    ),
+  );
+}
+
+test("hides lap 1 by default when it is 30% longer or shorter than later laps", () => {
+  assert.equal(getLapTimeChartPresentation(firstLapRace(130)).excludeFirstLap, true);
+  assert.equal(getLapTimeChartPresentation(firstLapRace(70)).excludeFirstLap, true);
+  assert.equal(getLapTimeChartPresentation(firstLapRace(125)).excludeFirstLap, false);
+  assert.equal(getLapTimeChartPresentation(firstLapRace(75)).excludeFirstLap, false);
+  assert.equal(getLapTimeChartPresentation(firstLapRace(125)).firstLapToggleAvailable, true);
 });
 
 test("keeps normal and isolated first-lap values in the lap chart", () => {
@@ -437,9 +459,11 @@ test("keeps normal and isolated first-lap values in the lap chart", () => {
 
   assert.deepEqual(getLapTimeChartPresentation(race(normalRiders)), {
     excludeFirstLap: false,
+    firstLapToggleAvailable: true,
   });
   assert.deepEqual(getLapTimeChartPresentation(race(oneOutlier)), {
     excludeFirstLap: false,
+    firstLapToggleAvailable: true,
   });
 });
 
@@ -451,7 +475,10 @@ test("does not classify a race with too little comparable data", () => {
 
   assert.deepEqual(getLapTimeChartPresentation(shortRace), {
     excludeFirstLap: false,
+    firstLapToggleAvailable: true,
   });
+  const lapOneOnly = race([rider("kid", 1, [lap(1, 120, 120)])]);
+  assert.equal(getLapTimeChartPresentation(lapOneOnly).firstLapToggleAvailable, false);
 });
 
 test("lap deltas are sparse and preserve primary rows around missing fixed data", () => {

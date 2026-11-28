@@ -38,6 +38,7 @@ interface PaceChartProps {
   activeLapNumber?: number | null;
   onLapHover?: (lapNumber: number) => void;
   onLapSelect?: (lapNumber: number) => void;
+  excludeFirstLap?: boolean;
 }
 
 export function PaceChart({
@@ -52,12 +53,13 @@ export function PaceChart({
   activeLapNumber = null,
   onLapHover,
   onLapSelect,
+  excludeFirstLap = false,
 }: PaceChartProps) {
   const data = buildPaceDeltaSeries(
     race,
     baseRider.riderId,
     otherRiders.map((r) => r.riderId),
-  );
+  ).map((point) => (excludeFirstLap && point.lapNumber === 1 ? { lapNumber: 1 } : point));
   const riderLapMaps = new Map(
     otherRiders.map((rider) => [rider.riderId, buildLapMap(rider, true)]),
   );
