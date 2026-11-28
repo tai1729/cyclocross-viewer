@@ -167,7 +167,7 @@ export function ChartTabs({
           </div>
           <TabsList
             variant="line"
-            className="w-full min-w-0 border-b border-border/60 pb-1"
+            className="w-full min-w-0 border-b border-paper-line pb-1"
             aria-describedby={CHART_READING_GUIDE_ID}
           >
             {TABS.map((tab) => (
@@ -175,7 +175,7 @@ export function ChartTabs({
                 key={tab.key}
                 value={tab.key}
                 aria-label={tab.label}
-                className="min-h-11 min-w-0 px-1 text-muted-foreground data-active:!bg-accent data-active:!font-bold data-active:!text-accent-foreground data-active:after:!h-[3px] lg:min-h-8 lg:px-1.5"
+                className="min-h-11 min-w-0 px-1 font-semibold text-muted-foreground data-active:!bg-transparent data-active:!font-extrabold data-active:!text-ink data-active:after:!h-[3px] data-active:after:!bg-flag lg:min-h-8 lg:px-1.5"
               >
                 <span aria-hidden="true" className="lg:hidden">
                   {tab.mobileLabel}

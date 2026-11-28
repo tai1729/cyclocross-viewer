@@ -154,8 +154,9 @@ test("keeps exactly one active chart tab and exposes its visual emphasis state",
     assert.match(activeTriggers[0], /aria-selected="true"/);
     assert.match(
       activeTriggers[0],
-      /data-active:!bg-accent.*data-active:!font-bold.*data-active:!text-accent-foreground.*data-active:after:!h-\[3px\]/,
+      /data-active:!font-extrabold.*data-active:!text-ink.*data-active:after:!h-\[3px\].*data-active:after:!bg-flag/,
     );
+    assert.doesNotMatch(activeTriggers[0], /data-active:!bg-accent/);
     assert.match(
       html,
       new RegExp(`data-chart-metric[^>]*>表示中: <span[^>]*>${activeLabel}`),
