@@ -19,7 +19,7 @@ export function RaceSkeleton() {
   return (
     <div
       role="status"
-      className="mx-auto flex w-full max-w-[1920px] flex-col gap-3 px-4 py-3 sm:px-6 xl:px-8 2xl:px-12"
+      className="mx-auto flex w-full max-w-[1920px] flex-col gap-3 px-4 py-2 sm:px-6 sm:py-3 xl:px-8 2xl:px-12"
     >
       <span className="sr-only">リザルトを読み込み中…</span>
       <Skeleton className={`h-11 w-full ${PULSE}`} />
