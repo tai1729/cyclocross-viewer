@@ -844,10 +844,11 @@ export function RaceViewer({ meet }: RaceViewerProps) {
 
   const mobilePanel = (
     <div
+      key={mobileTab}
       role="tabpanel"
       id={mobileRaceTabPanelId(mobileTab)}
       aria-labelledby={mobileRaceTabId(mobileTab)}
-      className="min-w-0"
+      className="min-w-0 animate-in fade-in duration-150 motion-reduce:animate-none"
     >
       {mobileTab === "results" ? (
         resultsTable

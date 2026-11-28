@@ -60,6 +60,8 @@ const TABS: {
 ];
 
 const CHART_READING_GUIDE_ID = "chart-reading-guide";
+const CHART_PANEL_MOTION =
+  "animate-in fade-in duration-150 motion-reduce:animate-none";
 
 interface ChartTabsProps {
   race: RaceResult;
@@ -178,7 +180,7 @@ export function ChartTabs({
                   key={tab.key}
                   value={tab.key}
                   aria-label={tab.label}
-                  className="min-h-11 min-w-0 px-1 font-semibold text-muted-foreground data-active:!bg-transparent data-active:!font-extrabold data-active:!text-ink data-active:after:!h-[3px] data-active:after:!bg-flag lg:min-h-8 lg:px-1.5"
+                  className="min-h-11 min-w-0 px-1 font-semibold text-muted-foreground active:bg-muted/60 data-active:!bg-transparent data-active:!font-extrabold data-active:!text-ink data-active:after:!h-[3px] data-active:after:!bg-flag lg:min-h-8 lg:px-1.5"
                 >
                   <span aria-hidden="true" className="lg:hidden">
                     {tab.mobileLabel}
@@ -203,7 +205,7 @@ export function ChartTabs({
             {readingGuide.text}
           </p>
 
-          <TabsContent value="rank">
+          <TabsContent value="rank" className={CHART_PANEL_MOTION}>
             <figure data-chart-plot className="min-w-0">
               <figcaption className="sr-only">
                 各周回終了時点の実測順位を階段状で示します。線の途中の順位を推定していません。注目選手と比較する選手の順位推移で、1位が上です。
@@ -243,7 +245,7 @@ export function ChartTabs({
               onClearPin={onClearPin}
             />
           </TabsContent>
-          <TabsContent value="gap">
+          <TabsContent value="gap" className={CHART_PANEL_MOTION}>
             {otherRiders.length > 0 ? (
               <figure data-chart-plot className="min-w-0">
                 <figcaption className="sr-only">
@@ -290,7 +292,7 @@ export function ChartTabs({
               onClearPin={onClearPin}
             />
           </TabsContent>
-          <TabsContent value="pace">
+          <TabsContent value="pace" className={CHART_PANEL_MOTION}>
             {otherRiders.length > 0 ? (
               <figure data-chart-plot className="min-w-0">
                 <figcaption className="sr-only">
@@ -337,7 +339,7 @@ export function ChartTabs({
               onClearPin={onClearPin}
             />
           </TabsContent>
-          <TabsContent value="lap">
+          <TabsContent value="lap" className={CHART_PANEL_MOTION}>
             <figure data-chart-plot className="min-w-0">
               <figcaption className="sr-only">
                 注目選手と比較する選手の、周回ごとの実測ラップタイム推移。下ほど速いです。
@@ -378,7 +380,7 @@ export function ChartTabs({
               onClearPin={onClearPin}
             />
           </TabsContent>
-          <TabsContent value="lap-rank">
+          <TabsContent value="lap-rank" className={CHART_PANEL_MOTION}>
             <figure data-chart-plot className="min-w-0">
               <figcaption className="sr-only">
                 各周回の有効な実測ラップタイムをレース全員で順位付けし、表示中の選手の全体順位を示します。同タイムは同順位で、1位が上です。欠損した周回はつなぎません。
