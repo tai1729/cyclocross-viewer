@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, type ReactNode } from "react";
+import { useCoarsePointer } from "@/hooks/useCoarsePointer";
+import { getChartInteractionHint } from "@/lib/inputWording";
 import type { RaceResult, Rider } from "@/lib/types";
 import {
   getLapTimeChartPresentation,
@@ -58,8 +60,6 @@ const TABS: {
 ];
 
 const CHART_READING_GUIDE_ID = "chart-reading-guide";
-const CHART_INTERACTION_HINT =
-  "グラフの点をクリックするか、周回セレクターで周回を固定すると、各選手の値を確認できます。ホバーは一時表示です。";
 
 interface ChartTabsProps {
   race: RaceResult;
@@ -550,13 +550,14 @@ function ChartSeriesKey({
 }
 
 function ChartInteractionHint() {
+  const coarsePointer = useCoarsePointer();
   return (
     <p
       data-chart-interaction-hint
       className="min-w-0 break-words text-xs text-muted-foreground"
     >
       <span className="font-medium text-foreground">操作:</span>{" "}
-      {CHART_INTERACTION_HINT}
+      {getChartInteractionHint(coarsePointer)}
     </p>
   );
 }

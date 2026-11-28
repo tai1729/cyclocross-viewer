@@ -1,6 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import { useCoarsePointer } from "@/hooks/useCoarsePointer";
+import { getDetailToggleHint } from "@/lib/inputWording";
 import type { ChartDetailMetricKind } from "@/lib/dataTransform";
 import {
   buildChartDetail,
@@ -44,6 +46,7 @@ export function ChartDetailPanel({
   onLapChange,
   onClearPin,
 }: ChartDetailPanelProps) {
+  const coarsePointer = useCoarsePointer();
   const headingId = useId();
   const hasRaceAxis = raceLapNumbers.length > 0;
   const selectedLapNumber = getSelectedLapNumber(
@@ -87,7 +90,7 @@ export function ChartDetailPanel({
               : `選択中の周回: ${selectedLapNumber}周目の値`}
           </span>
           <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
-            クリックで詳細
+            {getDetailToggleHint(coarsePointer)}
           </span>
         </>
       }
