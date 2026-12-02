@@ -44,7 +44,7 @@ import {
 import { classifyResultsPresentation } from "@/lib/resultsPresentation";
 import { getSupportingDisclosureLifecycleDecision } from "@/lib/resultsInteraction";
 import {
-  INITIAL_MOBILE_RACE_TAB,
+  getInitialMobileRaceTab,
   mobileRaceTabId,
   mobileRaceTabPanelId,
   type MobileRaceTab,
@@ -247,8 +247,8 @@ export function RaceViewer({ meet }: RaceViewerProps) {
     null,
   );
   const desktopResultsRef = useRef<HTMLElement | null>(null);
-  const [mobileTab, setMobileTab] = useState<MobileRaceTab>(
-    INITIAL_MOBILE_RACE_TAB,
+  const [mobileTab, setMobileTab] = useState<MobileRaceTab>(() =>
+    getInitialMobileRaceTab(urlViewState.selfRiderId !== null),
   );
   const mobileScrollPositionsRef = useRef<
     Partial<Record<MobileRaceTab, number>>
@@ -472,9 +472,9 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   function selectRiderFromResults(riderId: string) {
     if (!isDesktop) {
       mobileScrollPositionsRef.current.results = window.scrollY;
-      mobileScrollPositionsRef.current.graph = 0;
+      mobileScrollPositionsRef.current.summary = 0;
       selectPrimaryRider(riderId);
-      setMobileTab("graph");
+      setMobileTab("summary");
       window.scrollTo({ top: 0 });
       return;
     }
@@ -815,6 +815,9 @@ export function RaceViewer({ meet }: RaceViewerProps) {
 
   const mobileSummaryContent = (
     <div className="flex min-w-0 flex-col gap-4">
+      {summary && selfRider ? (
+        <RiderHeadlineCard rider={selfRider} summary={summary} />
+      ) : null}
       {analysisAlert ?? (
         <>
           {summaryCards}

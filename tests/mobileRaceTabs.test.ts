@@ -3,20 +3,24 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
-  INITIAL_MOBILE_RACE_TAB,
+  getInitialMobileRaceTab,
   MOBILE_RACE_TABS,
   mobileRaceTabPanelId,
 } from "../lib/mobileRaceTabs";
 import { MobileRaceTabBar } from "../components/MobileRaceTabBar";
 
-test("mobile race page opens on the graph tab", () => {
-  assert.equal(INITIAL_MOBILE_RACE_TAB, "graph");
+test("mobile race page opens on the results tab without a rider in the URL", () => {
+  assert.equal(getInitialMobileRaceTab(false), "results");
 });
 
-test("mobile race tabs are 結果, グラフ, まとめ in that order", () => {
+test("a shared link with a rider still opens on the graph tab", () => {
+  assert.equal(getInitialMobileRaceTab(true), "graph");
+});
+
+test("mobile race tabs are 結果, まとめ, グラフ in that order", () => {
   assert.deepEqual(
     MOBILE_RACE_TABS.map((tab) => tab.label),
-    ["結果", "グラフ", "まとめ"],
+    ["結果", "まとめ", "グラフ"],
   );
   assert.equal(mobileRaceTabPanelId("graph"), "race-panel-graph");
 });

@@ -8,7 +8,10 @@ const source = readFileSync(
 );
 
 test("race viewer splits mobile into results, graph and summary tabs", () => {
-  assert.match(source, /INITIAL_MOBILE_RACE_TAB/);
+  assert.match(
+    source,
+    /getInitialMobileRaceTab\(\s*urlViewState\.selfRiderId !== null,?\s*\)/,
+  );
   assert.match(source, /<MobileRaceTabBar/);
   assert.match(source, /<RiderHeadlineCard/);
   assert.match(source, /role="tabpanel"/);
@@ -25,13 +28,23 @@ test("the bottom tab bar is rendered only below the desktop breakpoint", () => {
   assert.match(source, /isDesktop \? null : \(\s*<MobileRaceTabBar/);
 });
 
-test("selecting a rider from mobile results opens the graph tab at the top", () => {
+test("selecting a rider from mobile results opens the summary tab at the top", () => {
   const handler = source.slice(
     source.indexOf("function selectRiderFromResults"),
     source.indexOf("function", source.indexOf("function selectRiderFromResults") + 10),
   );
-  assert.match(handler, /setMobileTab\("graph"\)/);
+  assert.match(handler, /setMobileTab\("summary"\)/);
   assert.match(handler, /scrollTo\(\{ top: 0 \}\)/);
+});
+
+test("the mobile summary tab starts with the rider card", () => {
+  const summaryContent = source.slice(
+    source.indexOf("const mobileSummaryContent"),
+    source.indexOf("const mobilePanel"),
+  );
+  const cardIndex = summaryContent.indexOf("<RiderHeadlineCard");
+  assert.notEqual(cardIndex, -1);
+  assert.ok(cardIndex < summaryContent.indexOf("{summaryCards}"));
 });
 
 test("mobile focus moves never target text inputs", () => {
