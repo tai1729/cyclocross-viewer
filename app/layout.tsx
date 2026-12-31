@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { FeedbackEntry } from "@/components/feedback/FeedbackEntry";
 import { SiteFooter } from "@/components/SiteFooter";
 import { WebAnalytics } from "@/components/WebAnalytics";
-import { SITE_ORIGIN, SHARE_IMAGE_PATH } from "@/lib/seoMetadata";
+import { SITE_NAME, SITE_OPEN_GRAPH, SITE_ORIGIN } from "@/lib/seoMetadata";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -19,17 +19,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: "AJOCC ラップタイムビューア",
-    template: "%s | AJOCC ラップタイムビューア",
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
   },
   description:
     "AJOCC公認シクロクロスの大会・カテゴリー別リザルトを確認し、選手の順位やラップタイムをグラフで比較できます。",
-  openGraph: {
-    type: "website",
-    locale: "ja_JP",
-    siteName: "AJOCC ラップタイムビューア",
-    images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
-  },
+  openGraph: SITE_OPEN_GRAPH,
   twitter: { card: "summary_large_image" },
   appleWebApp: { title: "AJOCCラップ" },
 };

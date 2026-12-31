@@ -5,9 +5,11 @@ import {
   getMeetPageMetadata,
   getRobotsMetadata,
   getSitemapEntries,
+  getWebSiteJsonLd,
   HOME_PAGE_DESCRIPTION,
   HOME_PAGE_TITLE,
   SHARE_IMAGE_PATH,
+  SITE_NAME,
   SITE_ORIGIN,
 } from "../lib/seoMetadata";
 
@@ -96,4 +98,14 @@ test("shared rider links use the same share image as every other page", () => {
   assert.deepEqual(shared.openGraph?.images, plain);
   assert.deepEqual(plain, [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }]);
   assert.match(String(shared.title), /選手（5位）/);
+});
+
+test("search engines and shared links are told the current site name", () => {
+  const website = getWebSiteJsonLd();
+  assert.equal(SITE_NAME, "AJOCC ラップタイムビューア");
+  assert.equal(website["@type"], "WebSite");
+  assert.equal(website.name, SITE_NAME);
+  assert.equal(website.url, `${SITE_ORIGIN}/`);
+  const { openGraph } = getMeetPageMetadata({ meetId: "KNS-267-007", meetName: "御坊", meetDate: "2026-12-27" });
+  assert.equal(openGraph?.siteName, SITE_NAME);
 });

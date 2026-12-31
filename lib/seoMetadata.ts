@@ -4,8 +4,9 @@ import type { MeetEntry } from "@/lib/types";
 
 export const SITE_ORIGIN = "https://ajocc-laptime-viewer.vercel.app";
 
-export const HOME_PAGE_TITLE =
-  "AJOCC ラップタイムビューア｜シクロクロスの大会結果・ラップグラフ";
+export const SITE_NAME = "AJOCC ラップタイムビューア";
+
+export const HOME_PAGE_TITLE = `${SITE_NAME}｜シクロクロスの大会結果・ラップグラフ`;
 
 export const HOME_PAGE_DESCRIPTION =
   "AJOCC公認シクロクロスの大会・カテゴリー別リザルトを確認し、選手の順位やラップタイムをグラフで比較できます。";
@@ -27,6 +28,26 @@ export function getEncodedMeetId(meetId: unknown): string | null {
 /** 全ページ共通の共有画像。共有先が古い画像を覚えているため、絵柄を変えたら v を上げる。 */
 export const SHARE_IMAGE_PATH = "/share-image.png?v=2";
 
+/** Next.js は openGraph を丸ごと上書きするため、独自に書くページでもこれを展開する。 */
+export const SITE_OPEN_GRAPH = {
+  type: "website",
+  locale: "ja_JP",
+  siteName: SITE_NAME,
+  images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
+} satisfies Metadata["openGraph"];
+
+/** 検索結果に出るサイト名を伝える（トップだけに置く）。 */
+export function getWebSiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    alternateName: ["AJOCCラップタイムビューア", "AJOCC Laptime Viewer"],
+    url: `${SITE_ORIGIN}/`,
+    inLanguage: "ja",
+  };
+}
+
 /** 共有リンクの選手・カテゴリーをページ名に反映する。canonical は大会ページのまま。 */
 export function getMeetPageMetadata(
   meet: MeetMetadataInput,
@@ -46,11 +67,10 @@ export function getMeetPageMetadata(
     description,
     ...(canonical ? { alternates: { canonical } } : {}),
     openGraph: {
-      type: "website",
+      ...SITE_OPEN_GRAPH,
       title,
       description,
       ...(canonical ? { url: canonical } : {}),
-      images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
     },
   };
 }

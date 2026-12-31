@@ -1,22 +1,32 @@
 import type { Metadata } from "next";
 import { HomeExperience } from "@/components/HomeExperience";
-import { HOME_PAGE_DESCRIPTION, HOME_PAGE_TITLE, SHARE_IMAGE_PATH } from "@/lib/seoMetadata";
+import {
+  getWebSiteJsonLd,
+  HOME_PAGE_DESCRIPTION,
+  HOME_PAGE_TITLE,
+  serializeJsonLd,
+  SITE_OPEN_GRAPH,
+} from "@/lib/seoMetadata";
 
 export const metadata: Metadata = {
   title: { absolute: HOME_PAGE_TITLE },
   description: HOME_PAGE_DESCRIPTION,
   alternates: { canonical: "/", types: { "application/rss+xml": "/feed.xml" } },
   openGraph: {
+    ...SITE_OPEN_GRAPH,
     title: HOME_PAGE_TITLE,
     description: HOME_PAGE_DESCRIPTION,
     url: "/",
-    images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
   },
 };
 
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-3 sm:px-6 sm:py-4 xl:px-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(getWebSiteJsonLd()) }}
+      />
       <header aria-labelledby="home-page-heading" className="max-w-4xl">
         <h1
           id="home-page-heading"
