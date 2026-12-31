@@ -14,7 +14,7 @@ test("race viewer splits mobile into results, graph and summary tabs", () => {
   );
   assert.match(source, /<MobileRaceTabBar/);
   assert.match(source, /<RiderHeadlineCard/);
-  assert.match(source, /role="tabpanel"/);
+  assert.match(source, /<SwipeTabPanels/);
   assert.match(source, /has-mobile-race-tabbar/);
   assert.doesNotMatch(source, /mobile-disclosure|data-mobile-results-disclosure/);
 });

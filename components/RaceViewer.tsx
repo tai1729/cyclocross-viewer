@@ -10,7 +10,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useTabSwipe } from "@/hooks/useTabSwipe";
+import { SwipeTabPanels } from "@/components/SwipeTabPanels";
+import { getSwipeScrollTop } from "@/lib/tabSwipe";
 import { useRaceData } from "@/hooks/useRaceData";
 import { DATA_BASE_URL, describeDataLoadError } from "@/lib/dataSource";
 import {
@@ -46,8 +47,6 @@ import { classifyResultsPresentation } from "@/lib/resultsPresentation";
 import { getSupportingDisclosureLifecycleDecision } from "@/lib/resultsInteraction";
 import {
   getInitialMobileRaceTab,
-  mobileRaceTabId,
-  mobileRaceTabPanelId,
   type MobileRaceTab,
 } from "@/lib/mobileRaceTabs";
 import { groupConsecutiveCategories } from "@/lib/categoryGroups";
@@ -224,9 +223,9 @@ function toRequestedState(state: RaceUrlState): RaceUrlState {
   };
 }
 
-/** グラフ画面を初めて開いたとき、固定ヘッダーのすぐ下に選手の選択欄が来る位置。 */
-function getMobileGraphTop(): number {
-  const start = document.querySelector("[data-mobile-graph-start]");
+/** タブの中身の先頭が、固定ヘッダーのすぐ下に来る位置。 */
+function getMobilePanelTop(): number {
+  const start = document.querySelector("[data-mobile-panels]");
   if (!start) return 0;
   const headerHeight = Number.parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue("--race-header-height"),
@@ -451,7 +450,7 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
     if (previousMobileTabRef.current === mobileTab) return;
     previousMobileTabRef.current = mobileTab;
     window.scrollTo({
-      top: mobileScrollPositionsRef.current[mobileTab] ?? (mobileTab === "graph" ? getMobileGraphTop() : 0),
+      top: mobileScrollPositionsRef.current[mobileTab] ?? (mobileTab === "graph" ? getMobilePanelTop() : 0),
     });
   }, [mobileTab]);
 
@@ -543,7 +542,21 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
     setMobileTab(nextTab);
   }
 
-  const tabSwipe = useTabSwipe(mobileTab, changeMobileTab);
+  function swipeMobileTab(nextTab: MobileRaceTab, scrollTop: number) {
+    const opensGraphFirst =
+      nextTab === "graph" && mobileScrollPositionsRef.current.graph === undefined;
+    mobileScrollPositionsRef.current[mobileTab] = window.scrollY;
+    mobileScrollPositionsRef.current[nextTab] = scrollTop;
+    setMobileTab(nextTab);
+    if (!opensGraphFirst) return;
+    // 横送りが終わってから、グラフが見える位置まで続けて送る
+    requestAnimationFrame(() => {
+      const top = getMobilePanelTop();
+      if (window.scrollY >= top) return;
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
+    });
+  }
 
   useEffect(() => {
     if (!isDesktop || !race) return;
@@ -862,7 +875,6 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
       />
     ) : null;
 
-  const showLinksOnTop = isDesktop || mobileTab !== "graph";
   const meetLinks = (
     <>
       <Link
@@ -883,7 +895,7 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
   const mobileGraphContent = (
     <div data-analysis-content className="flex min-w-0 flex-col gap-3">
       {/* 選手名と順位は選手の選択欄にあるため、カードを省いてグラフを上げる */}
-      <div data-mobile-graph-start>{analysisControlDeck}</div>
+      {analysisControlDeck}
       {analysisAlert ?? (
         <>
           {adjustmentNote}
@@ -910,17 +922,11 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
     </div>
   );
 
-  const mobilePanel = (
-    <div
-      key={mobileTab}
-      role="tabpanel"
-      id={mobileRaceTabPanelId(mobileTab)}
-      aria-labelledby={mobileRaceTabId(mobileTab)}
-      className="min-w-0 animate-in fade-in duration-150 motion-reduce:animate-none"
-    >
-      {mobileTab === "results" ? (
-        resultsTable
-      ) : mobileTab === "graph" ? (
+  const mobileLinks = <div className="flex flex-wrap gap-x-4 px-1">{meetLinks}</div>;
+
+  function renderMobilePanel(tab: MobileRaceTab) {
+    if (tab === "graph") {
+      return (
         <section
           id={ANALYSIS_REGION_ID}
           data-race-analysis-region
@@ -932,16 +938,35 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
             周回分析
           </h2>
           {mobileGraphContent}
+          {mobileLinks}
         </section>
-      ) : (
-        mobileSummaryContent
-      )}
-    </div>
+      );
+    }
+    return (
+      <div className="flex min-w-0 flex-col gap-3">
+        {mobileLinks}
+        {tab === "results" ? resultsTable : mobileSummaryContent}
+      </div>
+    );
+  }
+
+  const mobilePanel = (
+    <SwipeTabPanels
+      activeTab={mobileTab}
+      getScrollTop={(tab) =>
+        getSwipeScrollTop(
+          window.scrollY,
+          getMobilePanelTop(),
+          mobileScrollPositionsRef.current[tab],
+        )
+      }
+      onSwipe={swipeMobileTab}
+      renderPanel={renderMobilePanel}
+    />
   );
 
   return (
     <main
-      {...(isDesktop ? {} : tabSwipe)}
       className={`mx-auto flex w-full max-w-[1920px] flex-col gap-3 px-4 py-2 sm:px-6 sm:py-3 xl:px-8 2xl:px-12${
         isDesktop ? "" : " has-mobile-race-tabbar"
       }`}
@@ -993,8 +1018,8 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
         }
       />
 
-      <div className="flex min-w-0 flex-wrap items-center gap-x-4 px-1">
-        {showLinksOnTop ? meetLinks : null}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 px-1 empty:hidden">
+        {isDesktop ? meetLinks : null}
         <FavoritesInMeet
           meetId={meet.meetId}
           selectedRiderId={selfRiderId}
@@ -1039,9 +1064,6 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
           resultsTable
         )
       ) : null}
-      {showLinksOnTop ? null : (
-        <div className="flex flex-wrap gap-x-4 px-1">{meetLinks}</div>
-      )}
       <MeetNeighborNav neighbors={neighbors} series={meet.series} />
       {isDesktop ? null : (
         <MobileRaceTabBar activeTab={mobileTab} onChange={changeMobileTab} />

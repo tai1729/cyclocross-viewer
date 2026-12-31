@@ -1,44 +1,52 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getSwipedTab, type SwipeGesture } from "../lib/tabSwipe";
+import {
+  classifyTouchMove,
+  getAdjacentTab,
+  getSwipeScrollTop,
+  shouldChangeTab,
+  startsAtScreenEdge,
+} from "../lib/tabSwipe";
 
-const swipe = (overrides: Partial<SwipeGesture> = {}): SwipeGesture => ({
-  startX: 200,
-  deltaX: -100,
-  deltaY: 10,
-  durationMs: 200,
-  viewportWidth: 390,
-  onChart: false,
-  ...overrides,
+test("左は次のタブ、右は前のタブで、両端では回り込まない", () => {
+  assert.equal(getAdjacentTab("results", -10), "summary");
+  assert.equal(getAdjacentTab("summary", -10), "graph");
+  assert.equal(getAdjacentTab("graph", -10), null);
+  assert.equal(getAdjacentTab("graph", 10), "summary");
+  assert.equal(getAdjacentTab("results", 10), null);
 });
 
-test("左へのスワイプは次のタブ、右へのスワイプは前のタブへ移る", () => {
-  assert.equal(getSwipedTab("results", swipe()), "summary");
-  assert.equal(getSwipedTab("summary", swipe()), "graph");
-  assert.equal(getSwipedTab("graph", swipe({ deltaX: 100 })), "summary");
-  assert.equal(getSwipedTab("summary", swipe({ deltaX: 100 })), "results");
+test("横の動きだけを横送りにし、縦の動きはスクロールに任せる", () => {
+  const base = { elapsedMs: 50, onChart: false };
+  assert.equal(classifyTouchMove({ ...base, deltaX: 3, deltaY: 2 }), "undecided");
+  assert.equal(classifyTouchMove({ ...base, deltaX: 12, deltaY: 4 }), "swipe");
+  assert.equal(classifyTouchMove({ ...base, deltaX: 4, deltaY: 12 }), "other");
 });
 
-test("両端のタブでは反対側へ回らない", () => {
-  assert.equal(getSwipedTab("graph", swipe()), null);
-  assert.equal(getSwipedTab("results", swipe({ deltaX: 100 })), null);
+test("グラフは押さえてから動かすと、値をなぞる操作になる", () => {
+  const base = { deltaX: 12, deltaY: 0 };
+  assert.equal(classifyTouchMove({ ...base, elapsedMs: 50, onChart: true }), "swipe");
+  assert.equal(classifyTouchMove({ ...base, elapsedMs: 300, onChart: true }), "other");
+  assert.equal(classifyTouchMove({ ...base, elapsedMs: 300, onChart: false }), "swipe");
 });
 
-test("縦や斜めの動き、短い動き、遅い動きでは移らない", () => {
-  assert.equal(getSwipedTab("results", swipe({ deltaY: 80 })), null);
-  assert.equal(getSwipedTab("results", swipe({ deltaX: -40 })), null);
-  assert.equal(getSwipedTab("results", swipe({ durationMs: 900 })), null);
+test("大きく動かすか素早く払うと移り、戻す動きなら取り消す", () => {
+  assert.equal(shouldChangeTab(-150, 0, 358), true);
+  assert.equal(shouldChangeTab(-60, 0, 358), false);
+  assert.equal(shouldChangeTab(-60, -0.8, 358), true);
+  assert.equal(shouldChangeTab(-10, -0.8, 358), false);
+  assert.equal(shouldChangeTab(-150, 0.8, 358), false);
 });
 
-test("画面の端から始めた動きはブラウザの操作に譲る", () => {
-  assert.equal(getSwipedTab("summary", swipe({ startX: 10, deltaX: 100 })), null);
-  assert.equal(getSwipedTab("summary", swipe({ startX: 380 })), null);
+test("画面の端から始めた動きはブラウザに譲る", () => {
+  assert.equal(startsAtScreenEdge(10, 390), true);
+  assert.equal(startsAtScreenEdge(380, 390), true);
+  assert.equal(startsAtScreenEdge(200, 390), false);
 });
 
-test("グラフの上では素早いスワイプだけで移り、なぞる操作を残す", () => {
-  assert.equal(getSwipedTab("graph", swipe({ deltaX: 100, onChart: true })), "summary");
-  assert.equal(
-    getSwipedTab("graph", swipe({ deltaX: 100, durationMs: 400, onChart: true })),
-    null,
-  );
+test("大会名が見えている間は位置を保ち、進んでいれば前の位置へ合わせる", () => {
+  assert.equal(getSwipeScrollTop(100, 220, 900), 100);
+  assert.equal(getSwipeScrollTop(500, 220, 900), 900);
+  assert.equal(getSwipeScrollTop(500, 220, undefined), 220);
+  assert.equal(getSwipeScrollTop(500, 220, 50), 220);
 });

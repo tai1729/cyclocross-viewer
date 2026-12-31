@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 test("mobile tab panels fade in briefly and stop moving for reduced motion", () => {
-  const viewer = read("components/RaceViewer.tsx");
-  assert.match(viewer, /key=\{mobileTab\}/);
-  assert.match(viewer, /animate-in fade-in/);
-  assert.match(viewer, /motion-reduce:animate-none/);
+  const panels = read("components/SwipeTabPanels.tsx");
+  assert.match(panels, /key=\{tab\}/);
+  assert.match(panels, /animate-in fade-in/);
+  assert.match(panels, /motion-reduce:animate-none/);
+  assert.match(panels, /prefers-reduced-motion: reduce/);
 });
 
 test("chart tabs show press feedback and fade their panels", () => {
