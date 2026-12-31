@@ -119,7 +119,7 @@ export function SwipeTabPanels(props: SwipeTabPanelsProps) {
       const velocity = elapsed > 0 ? (last.x - samples[0].x) / elapsed : 0;
       const width = track.offsetWidth;
       const next = previewTab;
-      const changes = !cancelled && next !== null && shouldChangeTab(deltaX, velocity, width);
+      const changes = !cancelled && next !== null && shouldChangeTab(deltaX, velocity, width, current.onChart);
       settling = true;
       await settle(
         next ? deltaX : deltaX / 4,
@@ -174,13 +174,25 @@ export function SwipeTabPanels(props: SwipeTabPanelsProps) {
           elapsedMs: event.timeStamp - gesture.time,
           onChart: gesture.onChart,
         });
-        if (kind === "undecided") return;
+        if (kind === "undecided") {
+          // 判定の途中で縦スクロールに取られないようにする。値の表示はそのまま動く
+          if (
+            gesture.onChart &&
+            event.cancelable &&
+            Math.abs(x - gesture.x) > Math.abs(y - gesture.y)
+          ) {
+            event.preventDefault();
+          }
+          return;
+        }
         // 縦スクロールが始まっていれば、ブラウザに任せる
         if (kind === "other" || !event.cancelable) {
           gesture = null;
           return;
         }
         gesture.swiping = true;
+        // 判定に使った分だけ画面が急に動かないよう、ここを起点にする
+        if (gesture.onChart) gesture.x = x;
       }
       event.preventDefault();
       event.stopPropagation();

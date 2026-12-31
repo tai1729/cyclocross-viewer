@@ -4,10 +4,11 @@ import { MOBILE_RACE_TABS, type MobileRaceTab } from "./mobileRaceTabs";
 const SLOP = 6;
 /** 画面の端は、ブラウザの「戻る・進む」に譲る。 */
 const EDGE_WIDTH = 24;
-/** グラフを押さえてから動かしたときは、値をなぞる操作とみなす。 */
-const CHART_HOLD_MS = 150;
-const COMMIT_RATIO = 0.25;
-const FLICK_VELOCITY = 0.2;
+/** グラフの上は値をなぞる操作が主なので、触れてすぐ大きく払ったときだけ横送りにする。 */
+const CHART_SLOP = 30;
+const CHART_FLICK_MS = 80;
+const COMMIT = { ratio: 0.25, velocity: 0.2 };
+const CHART_COMMIT = { ratio: 0.4, velocity: 0.5 };
 const FLICK_DISTANCE = 30;
 
 /** 左へ動かすと次、右へ動かすと前のタブ。両端では反対側へ回らない。 */
@@ -34,16 +35,24 @@ export function classifyTouchMove({
 }): "swipe" | "other" | "undecided" {
   if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < SLOP) return "undecided";
   if (Math.abs(deltaX) <= Math.abs(deltaY)) return "other";
-  return onChart && elapsedMs > CHART_HOLD_MS ? "other" : "swipe";
+  if (!onChart) return "swipe";
+  if (elapsedMs > CHART_FLICK_MS) return "other";
+  return Math.abs(deltaX) < CHART_SLOP ? "undecided" : "swipe";
 }
 
 /** 指を離したときに隣へ移るか。`velocity` は px/ms で、右向きが正。 */
-export function shouldChangeTab(deltaX: number, velocity: number, width: number): boolean {
+export function shouldChangeTab(
+  deltaX: number,
+  velocity: number,
+  width: number,
+  onChart = false,
+): boolean {
+  const commit = onChart ? CHART_COMMIT : COMMIT;
   const direction = Math.sign(deltaX);
   // 戻す向きに払ったら取り消し
-  if (velocity * direction < -FLICK_VELOCITY) return false;
-  if (Math.abs(deltaX) > width * COMMIT_RATIO) return true;
-  return Math.abs(deltaX) > FLICK_DISTANCE && velocity * direction > FLICK_VELOCITY;
+  if (velocity * direction < -COMMIT.velocity) return false;
+  if (Math.abs(deltaX) > width * commit.ratio) return true;
+  return Math.abs(deltaX) > FLICK_DISTANCE && velocity * direction > commit.velocity;
 }
 
 /**

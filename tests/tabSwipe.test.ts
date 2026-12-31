@@ -23,11 +23,20 @@ test("横の動きだけを横送りにし、縦の動きはスクロールに�
   assert.equal(classifyTouchMove({ ...base, deltaX: 4, deltaY: 12 }), "other");
 });
 
-test("グラフは押さえてから動かすと、値をなぞる操作になる", () => {
-  const base = { deltaX: 12, deltaY: 0 };
-  assert.equal(classifyTouchMove({ ...base, elapsedMs: 50, onChart: true }), "swipe");
-  assert.equal(classifyTouchMove({ ...base, elapsedMs: 300, onChart: true }), "other");
-  assert.equal(classifyTouchMove({ ...base, elapsedMs: 300, onChart: false }), "swipe");
+test("グラフの上は、すぐ大きく払ったときだけ横送りになる", () => {
+  const chart = { deltaY: 0, onChart: true };
+  assert.equal(classifyTouchMove({ ...chart, deltaX: 12, elapsedMs: 30 }), "undecided");
+  assert.equal(classifyTouchMove({ ...chart, deltaX: 40, elapsedMs: 60 }), "swipe");
+  assert.equal(classifyTouchMove({ ...chart, deltaX: 20, elapsedMs: 100 }), "other");
+  assert.equal(classifyTouchMove({ ...chart, deltaX: 40, elapsedMs: 300 }), "other");
+  assert.equal(classifyTouchMove({ deltaX: 12, deltaY: 0, elapsedMs: 300, onChart: false }), "swipe");
+});
+
+test("グラフの上では、移るのに大きな動きか速い払いが要る", () => {
+  assert.equal(shouldChangeTab(100, 0, 358, true), false);
+  assert.equal(shouldChangeTab(100, 0.3, 358, true), false);
+  assert.equal(shouldChangeTab(100, 0.8, 358, true), true);
+  assert.equal(shouldChangeTab(160, 0, 358, true), true);
 });
 
 test("大きく動かすか素早く払うと移り、戻す動きなら取り消す", () => {
