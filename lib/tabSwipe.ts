@@ -6,8 +6,8 @@ const SLOP = 6;
 const EDGE_WIDTH = 24;
 /** グラフを押さえてから動かしたときは、値をなぞる操作とみなす。 */
 const CHART_HOLD_MS = 150;
-const COMMIT_RATIO = 0.3;
-const FLICK_VELOCITY = 0.3;
+const COMMIT_RATIO = 0.25;
+const FLICK_VELOCITY = 0.2;
 const FLICK_DISTANCE = 30;
 
 /** 左へ動かすと次、右へ動かすと前のタブ。両端では反対側へ回らない。 */

@@ -34,6 +34,8 @@ test("大きく動かすか素早く払うと移り、戻す動きなら取り�
   assert.equal(shouldChangeTab(-150, 0, 358), true);
   assert.equal(shouldChangeTab(-60, 0, 358), false);
   assert.equal(shouldChangeTab(-60, -0.8, 358), true);
+  assert.equal(shouldChangeTab(-70, -0.25, 358), true);
+  assert.equal(shouldChangeTab(-95, 0, 358), true);
   assert.equal(shouldChangeTab(-10, -0.8, 358), false);
   assert.equal(shouldChangeTab(-150, 0.8, 358), false);
 });
