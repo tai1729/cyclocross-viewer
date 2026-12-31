@@ -26,6 +26,8 @@ export const metadata: Metadata = {
     "AJOCC公認シクロクロスの大会・カテゴリー別リザルトを確認し、選手の順位やラップタイムをグラフで比較できます。",
   openGraph: SITE_OPEN_GRAPH,
   twitter: { card: "summary_large_image" },
+  // Google Search Console の所有権の確認。消すと確認が外れる
+  verification: { google: "ZerI0hUUHF1m2KYGGXSMSMzwUz5uI5VTCu83l4ZTQw0" },
   appleWebApp: { title: "AJOCCラップ" },
 };
 
