@@ -287,7 +287,7 @@ export function FeedbackForm() {
               {getFeedbackCategoryOptions().map((option, index) => (
                 <label
                   key={option.value}
-                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-background px-3 py-2 text-center text-sm font-medium text-ink transition-colors hover:bg-muted has-[:checked]:border-flag has-[:checked]:bg-flag-soft has-[:checked]:text-flag has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-border bg-background px-2 py-2 text-center text-sm font-medium max-[359px]:px-1 max-[359px]:text-xs text-ink transition-colors hover:bg-muted has-[:checked]:border-flag has-[:checked]:bg-flag-soft has-[:checked]:text-flag has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50"
                 >
                   <input
                     ref={index === 0 ? categoryRef : undefined}

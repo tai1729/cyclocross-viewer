@@ -17,6 +17,8 @@ interface RaceHeaderProps {
   categorySelector: ReactNode;
   resultsAction?: ReactNode;
   shareAction?: ReactNode;
+  /** 公式リザルトと同じ行に並べるリンク */
+  links?: ReactNode;
   headerRef?: Ref<HTMLElement>;
 }
 
@@ -27,6 +29,7 @@ export function RaceHeader({
   categorySelector,
   resultsAction,
   shareAction,
+  links,
   headerRef,
 }: RaceHeaderProps) {
   const titleRef = useRef<HTMLHeadingElement | null>(null);
@@ -97,17 +100,20 @@ export function RaceHeader({
           <span className="max-[359px]:hidden min-w-0 break-words">
             データ更新: {formatRaceUpdatedAt(race.updatedAt)}
           </span>
-          {officialResultUrl ? (
-            <a
-              href={officialResultUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`公式リザルト（${race.category}・新しいタブで開く）`}
-              className="inline-flex min-h-11 items-center rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8 pointer-coarse:min-h-11"
-            >
-              公式リザルト <span aria-hidden="true">↗</span>
-            </a>
-          ) : null}
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 empty:hidden">
+            {officialResultUrl ? (
+              <a
+                href={officialResultUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`公式リザルト（${race.category}・新しいタブで開く）`}
+                className="inline-flex min-h-11 items-center rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8 pointer-coarse:min-h-11"
+              >
+                公式リザルト <span aria-hidden="true">↗</span>
+              </a>
+            ) : null}
+            {links}
+          </div>
         </div>
       </div>
     </>

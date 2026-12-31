@@ -62,7 +62,9 @@ test("annotated rank shows its number as the rank and its note as the status", (
   assert.doesNotMatch(html, /15 \(LapOut\)/);
   assert.match(html, /<td[^>]*text-right[^>]*>15<\/td>/);
   assert.match(html, />LapOut</);
-  assert.match(html, /w-\[4rem\]/);
+  assert.match(html, /w-\[2\.75rem\]/);
+  // 名前は姓と名の間（空白）でだけ折り返す
+  assert.match(html, /\[word-break:keep-all\][^>]*>A Very Long Rider Name/);
   assert.match(html, /w-\[3\.25rem\]/);
   assert.match(html, /w-\[3\.75rem\]/);
   assert.match(html, /A Very Long Rider Name For Narrow Screens/);

@@ -879,15 +879,16 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
     <>
       <Link
         href={`/race/${encodeURIComponent(meet.meetId)}/summary`}
-        className="inline-flex min-h-11 items-center rounded-sm text-sm text-flag underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="inline-flex min-h-11 items-center rounded-sm text-xs text-flag underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm"
       >
         全カテゴリーの上位3名
       </Link>
       <Link
         href="/help#glossary"
-        className="inline-flex min-h-11 items-center rounded-sm text-sm text-flag underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        aria-label="用語の説明"
+        className="inline-flex min-h-11 items-center rounded-sm text-xs text-flag underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:text-sm"
       >
-        用語の説明
+        用語<span className="max-[374px]:sr-only">の説明</span>
       </Link>
     </>
   );
@@ -922,8 +923,6 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
     </div>
   );
 
-  const mobileLinks = <div className="flex flex-wrap gap-x-4 px-1">{meetLinks}</div>;
-
   function renderMobilePanel(tab: MobileRaceTab) {
     if (tab === "graph") {
       return (
@@ -938,13 +937,11 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
             周回分析
           </h2>
           {mobileGraphContent}
-          {mobileLinks}
         </section>
       );
     }
     return (
       <div className="flex min-w-0 flex-col gap-3">
-        {mobileLinks}
         {tab === "results" ? resultsTable : mobileSummaryContent}
       </div>
     );
@@ -976,6 +973,7 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
         race={race}
         listHref={listHref}
         meetName={meet.meetName}
+        links={isDesktop ? null : meetLinks}
         shareAction={
           <ShareRaceLink meetId={meet.meetId} state={normalizedUrlState} />
         }

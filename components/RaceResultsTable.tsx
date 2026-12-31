@@ -137,7 +137,7 @@ export function RaceResultsTable({
         </CardDescription>
         <div className="mt-2 flex min-w-0 flex-col gap-1.5">
           <label htmlFor={`results-rider-filter-${race.raceId}`} className="text-sm font-medium text-foreground">
-            結果表を名前・AJOCCコードで絞り込む
+            <span className="max-[374px]:sr-only">結果表を</span>名前・AJOCCコードで絞り込む
           </label>
           <input
             id={`results-rider-filter-${race.raceId}`}
@@ -172,16 +172,16 @@ export function RaceResultsTable({
                 </colgroup>
               ) : (
                 <colgroup>
-                  <col className="w-[4rem] sm:w-20" />
+                  <col className="w-[2.75rem] sm:w-20" />
                   <col className="hidden w-[3.25rem] sm:table-column sm:w-20" />
                   <col />
                   <col className="w-[3.75rem] sm:w-28" />
-                  <col className="w-[4rem] sm:w-36" />
+                  <col className="w-[3.25rem] sm:w-36" />
                 </colgroup>
               )}
               <thead className="bg-card">
                 <tr className="border-b border-border text-xs text-muted-foreground">
-                  <th scope="col" className="px-2 py-2 text-right font-medium sm:px-3">
+                  <th scope="col" className={cn("py-2 text-right font-medium sm:px-3", density === "compact" ? "px-2" : "pr-2")}>
                     順位
                   </th>
                   <th scope="col" className={cn("px-1 py-2 text-right font-medium", density !== "compact" && "hidden sm:table-cell sm:px-3")}>
@@ -193,7 +193,7 @@ export function RaceResultsTable({
                   <th scope="col" className={cn("px-1 py-2 text-right font-medium", density !== "compact" && "sm:px-3")}>
                     結果
                   </th>
-                  <th scope="col" className="px-2 py-2 text-left font-medium sm:px-3">
+                  <th scope="col" className={cn("py-2 text-left font-medium sm:px-3", density === "compact" ? "px-2" : "pr-1 pl-2")}>
                     状態
                   </th>
                 </tr>
@@ -226,7 +226,8 @@ export function RaceResultsTable({
                     >
                       <td
                         className={cn(
-                          "min-w-0 break-words px-2 py-1 text-right font-mono tabular-nums text-foreground sm:px-3",
+                          "min-w-0 break-words py-1 text-right font-mono tabular-nums text-foreground sm:px-3",
+                          isCompact ? "px-2" : "pr-2",
                           isSelected &&
                             isCompact &&
                             "shadow-[inset_3px_0_0_var(--color-flag)]",
@@ -249,10 +250,10 @@ export function RaceResultsTable({
                           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-1 py-2 text-left font-medium text-foreground outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:px-3"
                         >
                           {isSelected ? <Check aria-hidden="true" data-icon="inline-start" /> : null}
-                          <span className="min-w-0 break-words">
+                          <span className="min-w-0 break-words [word-break:keep-all]">
                             {rider.name}
                             {isSelected ? (
-                              <span className="ml-1 block text-xs font-semibold text-primary sm:inline">
+                              <span className="block text-xs font-semibold text-primary sm:ml-1 sm:inline-block">
                                 分析中
                               </span>
                             ) : null}
@@ -262,7 +263,7 @@ export function RaceResultsTable({
                               </span>
                             ) : null}
                             {!isCompact && rankPercent ? (
-                              <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">
+                              <span className="block text-[11px] font-normal whitespace-nowrap text-muted-foreground sm:hidden">
                                 順位% {rankPercent}
                               </span>
                             ) : null}
@@ -305,7 +306,7 @@ export function RaceResultsTable({
                       <td className={cn("break-words px-1 py-2 text-right font-mono text-xs tabular-nums text-foreground sm:text-sm", !isCompact && "sm:px-3", (result?.kind === "finished" || result?.kind === "lapped") && "whitespace-nowrap")}>
                         {resultLabel(result)}
                       </td>
-                      <td className="break-words px-2 py-2 text-left text-xs font-medium text-foreground sm:px-3">
+                      <td className={cn("break-words py-2 text-left text-xs font-medium text-foreground sm:px-3", isCompact ? "px-2" : "pr-1 pl-2")}>
                         {statusLabel(rider, result)}
                       </td>
                     </tr>
