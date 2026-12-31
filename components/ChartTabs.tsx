@@ -22,6 +22,7 @@ import { LapTimeChart } from "@/components/LapTimeChart";
 import { FirstLapToggle } from "@/components/FirstLapToggle";
 import { LapTimeRankChart } from "@/components/LapTimeRankChart";
 import { SeriesMarkerDot } from "@/components/SeriesMarkerDot";
+import { ChartImageButton } from "@/components/ChartImageButton";
 import { ChartDetailPanel } from "@/components/ChartDetailPanel";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -33,32 +34,26 @@ type TabKey = ChartTab;
 const TABS: {
   key: TabKey;
   label: string;
-  mobileLabel: string;
 }[] = [
   {
     key: "rank",
     label: "順位",
-    mobileLabel: "順位",
   },
   {
     key: "gap",
     label: "タイム差",
-    mobileLabel: "差",
   },
   {
     key: "pace",
-    label: "周回差",
-    mobileLabel: "周回",
+    label: "ラップ差",
   },
   {
     key: "lap",
     label: "ラップ",
-    mobileLabel: "ラップ",
   },
   {
     key: "lap-rank",
     label: "ラップ順位",
-    mobileLabel: "周回位",
   },
 ];
 
@@ -164,7 +159,7 @@ export function ChartTabs({
   );
   const isCrowded = isAllMode || comparisonRiders.length > 8;
   const showContextDetails =
-    isCrowded && !isAllMode && comparisonRiders.length <= 12;
+    !isAllMode && comparisonRiders.length <= 12;
   const comparisonIdentity = getComparisonIdentity(
     selfRider,
     otherRiders,
@@ -216,27 +211,38 @@ export function ChartTabs({
                   key={tab.key}
                   value={tab.key}
                   aria-label={tab.label}
-                  className="min-h-11 min-w-0 px-1 font-semibold text-muted-foreground active:bg-muted/60 data-active:!bg-transparent data-active:!font-extrabold data-active:!text-ink data-active:after:!h-[3px] data-active:after:!bg-flag lg:min-h-8 lg:px-1.5"
+                  className="min-h-11 min-w-0 px-0.5 text-xs leading-tight font-semibold break-keep whitespace-normal pointer-coarse:lg:min-h-11 lg:text-sm lg:whitespace-nowrap text-muted-foreground active:bg-muted/60 data-active:!bg-transparent data-active:!font-extrabold data-active:!text-ink data-active:after:!h-[3px] data-active:after:!bg-flag lg:min-h-8 lg:px-1.5"
                 >
-                  <span aria-hidden="true" className="lg:hidden">
-                    {tab.mobileLabel}
-                  </span>
-                  <span className="hidden lg:inline">{tab.label}</span>
+                  {tab.key === "lap-rank" ? <>ラップ<wbr />順位</> : tab.label}
                 </TabsTrigger>
               ))}
             </TabsList>
           </div>
         </CardHeader>
         <CardContent className="flex min-w-0 flex-col gap-2 px-3 pt-1 pb-3 sm:px-4 sm:pb-4">
-          <p
-            id={CHART_READING_GUIDE_ID}
-            className="text-xs leading-snug text-muted-foreground sm:text-sm"
-          >
-            <span className="font-medium text-foreground">
-              {readingGuide.label}
-            </span>{" "}
-            {readingGuide.text}
-          </p>
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3">
+            <details className="min-w-0 flex-1 basis-40">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm text-xs text-muted-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:min-h-8 pointer-coarse:lg:min-h-11">
+                グラフの読み方
+              </summary>
+              <p
+                id={CHART_READING_GUIDE_ID}
+                className="pb-2 text-xs leading-snug text-muted-foreground sm:text-sm"
+              >
+                <span className="font-medium text-foreground">
+                  {readingGuide.label}
+                </span>{" "}
+                {readingGuide.text}
+              </p>
+            </details>
+            <ChartImageButton
+              key={activeTab}
+              title={`${race.raceName} ${race.category}`}
+              metricLabel={readingGuide.label}
+              riders={detailComparisonRiders}
+              seriesStyles={seriesStyles}
+            />
+          </div>
 
           <TabsContent value="rank" className={CHART_PANEL_MOTION}>
             <figure data-chart-plot className="min-w-0">

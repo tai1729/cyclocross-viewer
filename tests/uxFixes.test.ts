@@ -3,7 +3,7 @@ import test from "node:test";
 import { getRaceFieldBreakdown } from "../lib/raceFieldBreakdown";
 import { getRankTicks } from "../lib/rankTicks";
 import { searchRiderDiscoveryIndexWithTotal, type RiderDiscoveryIndex } from "../lib/riderDiscovery";
-import { getDiscoveryCoverageNote, getDiscoveryResultSummary } from "../lib/riderDiscoveryStatus";
+import { getDiscoveryResultSummary } from "../lib/riderDiscoveryStatus";
 import type { Rider } from "../lib/types";
 
 test("rank ticks always include both ends and stay evenly readable", () => {
@@ -45,9 +45,4 @@ test("rider search reports how many riders matched beyond the limit", () => {
   assert.equal(found.totalMatches, 25);
   assert.match(getDiscoveryResultSummary(20, 25), /25件中20件/);
   assert.equal(getDiscoveryResultSummary(3, 3), "検索完了: 3件");
-});
-
-test("rider search discloses results missing from the index", () => {
-  assert.match(getDiscoveryCoverageNote(152, 9304)!, /9304件のリザルトのうち152件/);
-  assert.equal(getDiscoveryCoverageNote(0, 9304), null);
 });

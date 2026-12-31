@@ -24,7 +24,7 @@ const rider: Rider = {
 test("analysis context labels preserve the visible metric and comparison vocabulary", () => {
   assert.equal(getAnalysisMetricLabel("rank"), "順位");
   assert.equal(getAnalysisMetricLabel("gap"), "タイム差");
-  assert.equal(getAnalysisMetricLabel("pace"), "周回差");
+  assert.equal(getAnalysisMetricLabel("pace"), "ラップ差");
   assert.equal(getAnalysisMetricLabel("lap"), "ラップ");
   assert.equal(getAnalysisComparisonLabel(2), "±2");
   assert.equal(getAnalysisComparisonLabel("pinned"), "指名");

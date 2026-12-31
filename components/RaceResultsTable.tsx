@@ -32,6 +32,8 @@ interface RaceResultsTableProps {
   onTogglePinned?: (riderId: string) => void;
   maxPinned?: number;
   pinnableRiderIds?: readonly string[];
+  /** 範囲比較で自動的に選ばれた選手に札を付けるか */
+  showComparedTag?: boolean;
 }
 
 function positionLabel(rider: Rider, result: RiderResult | null): string {
@@ -108,6 +110,7 @@ export function RaceResultsTable({
   onTogglePinned,
   maxPinned = 4,
   pinnableRiderIds,
+  showComparedTag = true,
 }: RaceResultsTableProps) {
   const [filterText, setFilterText] = useState("");
   const resultRows = useMemo(
@@ -170,7 +173,7 @@ export function RaceResultsTable({
               ) : (
                 <colgroup>
                   <col className="w-[4rem] sm:w-20" />
-                  <col className="w-[3.25rem] sm:w-20" />
+                  <col className="hidden w-[3.25rem] sm:table-column sm:w-20" />
                   <col />
                   <col className="w-[3.75rem] sm:w-28" />
                   <col className="w-[4rem] sm:w-36" />
@@ -181,7 +184,7 @@ export function RaceResultsTable({
                   <th scope="col" className="px-2 py-2 text-right font-medium sm:px-3">
                     順位
                   </th>
-                  <th scope="col" className={cn("px-1 py-2 text-right font-medium", density !== "compact" && "sm:px-3")}>
+                  <th scope="col" className={cn("px-1 py-2 text-right font-medium", density !== "compact" && "hidden sm:table-cell sm:px-3")}>
                     順位%
                   </th>
                   <th scope="col" className="px-1 py-2 text-left font-medium sm:px-3">
@@ -203,6 +206,7 @@ export function RaceResultsTable({
                   const pinLimitReached =
                     !isPinned && pinnedRiderIds.length >= maxPinned;
                   const isCompared =
+                    showComparedTag &&
                     isCompact &&
                     !isSelected &&
                     !isPinned &&
@@ -230,22 +234,17 @@ export function RaceResultsTable({
                       >
                         {positionLabel(rider, result)}
                       </td>
-                      <td className={cn("break-words px-1 py-1 text-right font-mono text-xs tabular-nums text-muted-foreground", !isCompact && "sm:px-3")}>
+                      <td className={cn("break-words px-1 py-1 text-right font-mono text-xs tabular-nums", isSelected ? "text-foreground" : "text-muted-foreground", !isCompact && "hidden sm:table-cell sm:px-3")}>
                         {rankPercent ?? "—"}
                       </td>
                       <th scope="row" className="p-0 font-normal">
                         <div
-                          className={cn(
-                            "flex min-w-0",
-                            isCompact
-                              ? "items-center"
-                              : "flex-col items-start pb-1.5",
-                          )}
+                          className="flex min-w-0 items-center"
                         >
                         <button
                           type="button"
                           aria-pressed={isSelected}
-                          aria-label={`${rider.name}を注目選手として分析${isSelected ? "中" : "する"}`}
+                          aria-label={isSelected ? `${rider.name} 分析中（注目選手）` : `${rider.name}を注目選手として分析する`}
                           onClick={() => onSelect(rider.riderId)}
                           className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-1.5 px-1 py-2 text-left font-medium text-foreground outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:px-3"
                         >
@@ -259,7 +258,12 @@ export function RaceResultsTable({
                             ) : null}
                             {isCompared ? (
                               <span className="ml-1.5 inline-block rounded border border-accent-bar px-1 align-middle text-[10px] leading-4 font-semibold text-accent-bar">
-                                比較
+                                前後
+                              </span>
+                            ) : null}
+                            {!isCompact && rankPercent ? (
+                              <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">
+                                順位% {rankPercent}
                               </span>
                             ) : null}
                           </span>
@@ -281,13 +285,19 @@ export function RaceResultsTable({
                             disabled={pinLimitReached}
                             onClick={() => onTogglePinned(rider.riderId)}
                             className={cn(
-                              "relative z-10 mr-1 ml-1 inline-flex min-h-9 shrink-0 items-center rounded-md border px-1.5 text-[11px] font-bold whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 sm:mr-2",
+                              "relative z-10 mr-1 ml-1 inline-flex min-h-9 shrink-0 items-center justify-center rounded-md border px-1.5 max-sm:min-h-11 max-sm:min-w-9 text-[11px] font-bold whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11 sm:mr-2",
                               isPinned
                                 ? "border-accent-bar bg-accent-bar text-white"
                                 : "border-border bg-card text-muted-foreground hover:bg-muted active:bg-muted",
                             )}
                           >
-                            {isPinned ? "比較中 ✓" : pinLimitReached ? `上限${maxPinned}名` : "＋比較"}
+                            {isPinned ? (
+                              <><span className="max-sm:hidden">比較中 </span>✓</>
+                            ) : pinLimitReached ? (
+                              <><span className="sm:hidden">上限</span><span className="max-sm:hidden">{`上限${maxPinned}名`}</span></>
+                            ) : (
+                              <>＋<span className="max-sm:hidden">比較</span></>
+                            )}
                           </button>
                         ) : null}
                         </div>

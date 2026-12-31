@@ -50,6 +50,7 @@
 
 - 大会一覧は開催日降順で表示する。シーズンを変更するとシリーズ選択を解除する。
 - 大会のカテゴリーはupstreamの `order` 順で表示し、初期カテゴリーは先頭とする。カテゴリー変更時は注目選手を解除し、比較範囲を既定の `±2` に戻す。
+- 大会ページの表示状態は同じタブの `sessionStorage` に覚え、URLは共有ボタンを押すまで変えない。共有リンクのクエリは保存した状態より優先する。
 - 結果表から選手を選び、各chartを切り替えて比較する。比較範囲は最終順位の前後 `±1`〜`±5`（共有リンクの `±0` / `±4` も表示できる）、「全員」、結果表の「＋比較」で選ぶ最大8名の「指名」。「全員」は人数にかかわらず使え、9名以上では注目選手・指名・前後2名以内以外を細い灰色の線で描き、凡例・詳細・ツールチップには個別に出さない（COMPARE-2）。
 - 通信失敗、不正データ、存在しない大会、周回なし・品質エラーの選手は、既存のloading/error/not-found/分析不可表示と再試行・一覧への復帰導線を維持する。
 - 320px/390px級のモバイル幅を含む狭い画面で主要情報と操作を利用できるようにする。主要操作は原則44px相当、keyboard focusは視覚的に確認可能、状態を色だけで伝えない。既存の横スクロールに依存しない大会名・結果表のレイアウトを壊さない。
@@ -57,7 +58,7 @@
 
 ## Compatibility and security boundaries
 
-- 公開route `/` と `/race/[meetId]`、upstreamの `MeetEntry` / `RaceResult` / `Rider` / `LapRecord` 契約、`not-found` / `network` / `http` / `invalid-data` のエラー種別を維持する。契約変更にはcollectorとの互換性確認が必要である。
+- 公開route `/`、`/race/[meetId]`、`/race/[meetId]/summary`、`/rider/[riderId]`（検索エンジンには載せない）、`/about`、`/help`、`/feed.xml`、upstreamの `MeetEntry` / `RaceResult` / `Rider` / `LapRecord` 契約、`not-found` / `network` / `http` / `invalid-data` のエラー種別を維持する。契約変更にはcollectorとの互換性確認が必要である。
 - 外部JSONは信頼しない入力として扱う。`lib/dataSource.ts` のtop-level/rider shape checkと、`lib/dataTransform.ts` の利用時の値判定を維持し、値をHTMLとして直接挿入しない。
 - 既存stackで解決できる課題に新しいproduction dependencyを追加しない。
 - APIキー・トークン・`.env` などの秘密情報をコミット・出力しない。入力検証やセキュリティ制御を弱めない。

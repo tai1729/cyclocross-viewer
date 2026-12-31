@@ -74,7 +74,7 @@ test("RaceHeader shows a safe, mobile-visible official result link for the activ
   assert.match(html, /href="https:\/\/data\.cyclocross\.jp\/race\/28344"/);
   assert.match(html, /target="_blank"/);
   assert.match(html, /rel="noopener noreferrer"/);
-  assert.match(html, /ME1の公式AJOCCリザルトを新しいタブで開く/);
+  assert.match(html, /公式リザルト（ME1・新しいタブで開く）/);
   assert.match(html, /公式リザルト <span aria-hidden="true">↗<\/span>/);
   assert.match(html, /min-h-11/);
   assert.doesNotMatch(html, /公式リザルト[^<]*hidden/);

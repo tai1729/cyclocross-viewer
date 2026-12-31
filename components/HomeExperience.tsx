@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import { FavoriteRiderList } from "@/components/FavoriteRiderList";
 import { MeetSelector } from "@/components/MeetSelector";
 import { RiderDiscovery } from "@/components/RiderDiscovery";
 import { Button } from "@/components/ui/button";
@@ -36,6 +37,7 @@ function HomeSkeleton() {
 }
 
 export function HomeExperience() {
+  const [resultsSlot, setResultsSlot] = useState<HTMLElement | null>(null);
   const { meets, isLoading, error, siteMetadata, retry } = useMeetData();
 
   if (isLoading && !error) return <HomeSkeleton />;
@@ -69,7 +71,13 @@ export function HomeExperience() {
       <MeetSelector
         meets={meets}
         siteMetadata={siteMetadata}
-        sidePanel={<RiderDiscovery />}
+        sidePanel={
+          <>
+            <FavoriteRiderList />
+            <RiderDiscovery resultsSlot={resultsSlot} />
+          </>
+        }
+        resultsSlotRef={setResultsSlot}
       />
     </Suspense>
   );

@@ -80,7 +80,7 @@ function firstErrorField(errors: FieldErrors): keyof FieldErrors | undefined {
 const MESSAGE_PLACEHOLDERS: Readonly<Record<FeedbackCategory | "", string>> = {
   "": "例: どの画面で、何をしようとして、何が起きたか",
   usability: "例: スマホで比較する選手を選ぶ操作がしにくい",
-  understanding: "例: 「周回差」のグラフの見方が分からない",
+  understanding: "例: 「ラップ差」のグラフの見方が分からない",
   display: "例: ラップのグラフで線が途中で切れて表示される",
   data: "例: ある大会のラップタイムが公式の結果と違う",
   feature: "例: 選手ごとにシーズンの成績をまとめて見られる機能が欲しい",

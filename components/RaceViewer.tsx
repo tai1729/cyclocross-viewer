@@ -49,6 +49,12 @@ import {
   mobileRaceTabPanelId,
   type MobileRaceTab,
 } from "@/lib/mobileRaceTabs";
+import { groupConsecutiveCategories } from "@/lib/categoryGroups";
+import type { MeetNeighbors } from "@/lib/meetNeighbors";
+import { browserStorage, readRaceView, writeRaceView } from "@/lib/raceViewStorage";
+import { AllLapsTable } from "@/components/AllLapsTable";
+import { FavoritesInMeet } from "@/components/FavoritesInMeet";
+import { MeetNeighborNav } from "@/components/MeetNeighborNav";
 import { RaceHeader } from "@/components/RaceHeader";
 import { MobileRaceTabBar } from "@/components/MobileRaceTabBar";
 import { RiderHeadlineCard } from "@/components/RiderHeadlineCard";
@@ -66,18 +72,20 @@ import { ChartTabs } from "@/components/ChartTabs";
 import { getRaceAnalysisAdjustmentMessage } from "@/lib/supportingPresentation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 
 interface RaceViewerProps {
   meet: MeetEntry;
+  neighbors?: MeetNeighbors;
 }
 
 const ANALYSIS_REGION_ID = "race-analysis";
@@ -215,11 +223,30 @@ function toRequestedState(state: RaceUrlState): RaceUrlState {
   };
 }
 
-export function RaceViewer({ meet }: RaceViewerProps) {
+/** グラフ画面を初めて開いたとき、固定ヘッダーのすぐ下に選手の選択欄が来る位置。 */
+function getMobileGraphTop(): number {
+  const start = document.querySelector("[data-mobile-graph-start]");
+  if (!start) return 0;
+  const headerHeight = Number.parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--race-header-height"),
+  );
+  return Math.max(0, start.getBoundingClientRect().top + window.scrollY - (headerHeight || 0) - 8);
+}
+
+const NO_NEIGHBORS: MeetNeighbors = { previous: null, next: null };
+
+export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) {
   const searchParams = useSearchParams();
   const isDesktop = useIsDesktopPresentation();
+  // 共有リンクの条件を優先し、なければ同じタブで見ていた状態に戻す。
+  // 最初の描画は骨組み表示なので、サーバーの表示とは食い違わない。
+  const [storedView] = useState(() =>
+    searchParams.size > 0
+      ? null
+      : readRaceView(browserStorage("sessionStorage"), meet.meetId),
+  );
   const [requestedState, setRequestedState] = useState<RaceUrlState>(() =>
-    initialRaceStateFromQuery(searchParams.toString()),
+    initialRaceStateFromQuery(storedView?.query ?? searchParams.toString()),
   );
   const categories = useMemo(
     () => [...meet.categories].sort((a, b) => a.order - b.order),
@@ -248,6 +275,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   );
   const desktopResultsRef = useRef<HTMLElement | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileRaceTab>(() =>
+    storedView?.mobileTab ??
     getInitialMobileRaceTab(urlViewState.selfRiderId !== null),
   );
   const mobileScrollPositionsRef = useRef<
@@ -353,6 +381,13 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   }, []);
 
   useEffect(() => {
+    writeRaceView(browserStorage("sessionStorage"), meet.meetId, {
+      query: serializeRaceUrlState(requestedState),
+      mobileTab,
+    });
+  }, [meet.meetId, mobileTab, requestedState]);
+
+  useEffect(() => {
     setCurrentViewQuery(viewKey);
     return () => setCurrentViewQuery("");
   }, [viewKey]);
@@ -414,7 +449,9 @@ export function RaceViewer({ meet }: RaceViewerProps) {
   useLayoutEffect(() => {
     if (previousMobileTabRef.current === mobileTab) return;
     previousMobileTabRef.current = mobileTab;
-    window.scrollTo({ top: mobileScrollPositionsRef.current[mobileTab] ?? 0 });
+    window.scrollTo({
+      top: mobileScrollPositionsRef.current[mobileTab] ?? (mobileTab === "graph" ? getMobileGraphTop() : 0),
+    });
   }, [mobileTab]);
 
   const selfRiderId = currentViewState.selfRiderId;
@@ -479,6 +516,24 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       return;
     }
     selectPrimaryRider(riderId);
+  }
+
+  function openFavorite(riderId: string, categoryId: string) {
+    const category = resolveCategoryId(categories, categoryId);
+    updateRaceState(
+      {
+        category: category === categories[0]?.raceId ? "" : category,
+        rider: riderId,
+        compare: 2,
+        fixed: [],
+        lap: null,
+      },
+      category === resolvedCategoryId ? "rider" : "category",
+    );
+    if (!isDesktop) {
+      mobileScrollPositionsRef.current.summary = 0;
+      setMobileTab("summary");
+    }
   }
 
   function changeMobileTab(nextTab: MobileRaceTab) {
@@ -652,6 +707,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       pinnedRiderIds={comparisonMode === "pinned" ? pinnedRiderIds : []}
       onTogglePinned={togglePinnedRider}
       maxPinned={MAX_PINNED_FIXED_RIDERS}
+      showComparedTag={comparisonMode !== "all"}
       pinnableRiderIds={graphableRiders.map((rider) => rider.riderId)}
     />
   );
@@ -679,6 +735,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
               mode={comparisonMode}
               displayedCount={comparisonRiders.length}
               pinnedCount={pinnedRiderIds.length}
+              totalCount={normalizedRace.riders.length}
               onChange={changeComparisonMode}
             />
           }
@@ -696,6 +753,10 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         onOpenChange={setLapDetailOpen}
       />
     ) : null;
+
+  const allLaps = (
+    <AllLapsTable race={normalizedRace} selectedRiderId={selfRiderId} />
+  );
 
   const pickFromResultsButton = isDesktop ? null : (
     <Button
@@ -752,6 +813,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         <LapSummaryCard
           primaryRider={selfRider}
           fixedRiders={fixedRiders}
+          raceRiders={normalizedRace.riders}
           correctedRiderIds={raceAnalysis?.correctedRiderIds ?? []}
         />
       </div>
@@ -767,6 +829,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
           </div>
           {summaryCards}
           {analysisLapDetail}
+          {allLaps}
         </>
       )}
     </div>
@@ -796,12 +859,28 @@ export function RaceViewer({ meet }: RaceViewerProps) {
       />
     ) : null;
 
+  const showLinksOnTop = isDesktop || mobileTab !== "graph";
+  const meetLinks = (
+    <>
+      <Link
+        href={`/race/${encodeURIComponent(meet.meetId)}/summary`}
+        className="inline-flex min-h-11 items-center rounded-sm text-sm text-flag underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        全カテゴリーの上位3名
+      </Link>
+      <Link
+        href="/help#glossary"
+        className="inline-flex min-h-11 items-center rounded-sm text-sm text-flag underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        用語の説明
+      </Link>
+    </>
+  );
+
   const mobileGraphContent = (
     <div data-analysis-content className="flex min-w-0 flex-col gap-3">
-      {summary && selfRider ? (
-        <RiderHeadlineCard rider={selfRider} summary={summary} />
-      ) : null}
-      {analysisControlDeck}
+      {/* 選手名と順位は選手の選択欄にあるため、カードを省いてグラフを上げる */}
+      <div data-mobile-graph-start>{analysisControlDeck}</div>
       {analysisAlert ?? (
         <>
           {adjustmentNote}
@@ -822,6 +901,7 @@ export function RaceViewer({ meet }: RaceViewerProps) {
         <>
           {summaryCards}
           {analysisLapDetail}
+          {allLaps}
         </>
       )}
     </div>
@@ -887,31 +967,36 @@ export function RaceViewer({ meet }: RaceViewerProps) {
                 <SelectTrigger
                   id="category-select"
                   data-race-category-trigger
-                  aria-describedby="category-select-description"
-                  className="min-h-11 min-w-0 flex-1 sm:min-h-8"
+                  className="min-h-11 min-w-0 flex-1 sm:min-h-8 pointer-coarse:min-h-11"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectGroup>
-                    {categories.map((category) => (
-                      <SelectItem key={category.raceId} value={category.raceId}>
-                        {category.name || category.raceId}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
+                  {groupConsecutiveCategories(categories).map((group) => (
+                    <SelectGroup key={group.categories[0].raceId}>
+                      <SelectLabel>{group.label}</SelectLabel>
+                      {group.categories.map((category) => (
+                        <SelectItem key={category.raceId} value={category.raceId}>
+                          {category.name || category.raceId}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
-            <FieldDescription
-              id="category-select-description"
-              className="sr-only pl-0 text-xs sm:not-sr-only"
-            >
-              この大会のカテゴリーを選択します。
-            </FieldDescription>
           </Field>
         }
       />
+
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 px-1">
+        {showLinksOnTop ? meetLinks : null}
+        <FavoritesInMeet
+          meetId={meet.meetId}
+          selectedRiderId={selfRiderId}
+          onSelect={openFavorite}
+        />
+      </div>
 
       {isDesktop ? null : mobilePanel}
 
@@ -924,6 +1009,10 @@ export function RaceViewer({ meet }: RaceViewerProps) {
               className="race-desktop-results min-w-0"
             >
               {resultsTable}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none sticky bottom-0 h-5 bg-linear-to-t from-foreground/15 to-transparent"
+              />
             </aside>
             <section
               id={ANALYSIS_REGION_ID}
@@ -946,6 +1035,10 @@ export function RaceViewer({ meet }: RaceViewerProps) {
           resultsTable
         )
       ) : null}
+      {showLinksOnTop ? null : (
+        <div className="flex flex-wrap gap-x-4 px-1">{meetLinks}</div>
+      )}
+      <MeetNeighborNav neighbors={neighbors} series={meet.series} />
       {isDesktop ? null : (
         <MobileRaceTabBar activeTab={mobileTab} onChange={changeMobileTab} />
       )}

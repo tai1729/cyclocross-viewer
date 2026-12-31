@@ -39,9 +39,10 @@ test("summary card puts the race story beneath the existing result metrics", () 
     createElement(SummaryCard, { summary: finishedSummary, raceStory: story }),
   );
 
-  assert.match(html, /順位/);
-  assert.match(html, /順位% 10%/);
-  assert.match(html, /トップ差/);
+  assert.match(html, /順位%/);
+  assert.match(html, />10%</);
+  // 上の選手カードと重複するため、ここには出さない
+  assert.doesNotMatch(html, /トップ差/);
   assert.match(html, /昇格圏/);
   assert.match(html, /レース展開/);
   assert.match(html, /前半: 5位→3位、相対ペースを上げました。/);

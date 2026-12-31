@@ -70,6 +70,8 @@ test("sitemap lists the home route and unique, safely encoded meet routes", () =
     entries.map((entry) => entry.url),
     [
       `${SITE_ORIGIN}/`,
+      `${SITE_ORIGIN}/help`,
+      `${SITE_ORIGIN}/about`,
       `${SITE_ORIGIN}/race/CXK-267-003`,
       `${SITE_ORIGIN}/race/CXK%20267%2F004`,
     ],

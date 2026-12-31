@@ -2,13 +2,10 @@ import {
   countUnicodeCodePoints,
   createRiderDiscoverySources,
   normalizeRiderDiscoveryQuery,
-  RIDER_DISCOVERY_CACHE_TTL_MS,
+  RIDER_DISCOVERY_MAX_RESULTS,
+  RIDER_DISCOVERY_RESULT_LIMIT,
   scanRiderDiscoverySources,
   searchRiderDiscoveryIndexWithTotal,
-  isRiderDiscoveryIndex,
-  isRiderIndexManifest,
-  isRiderIndexSeasonFile,
-  mergeRiderDiscoveryIndexes,
   type RiderDiscoveryIndex,
   type RiderDiscoveryRaceLoader,
   type RiderDiscoveryResponse,
@@ -16,32 +13,25 @@ import {
 import {
   fetchMeets,
   fetchRaceResult,
-  fetchRiderDiscoveryIndex,
-  fetchRiderIndexManifest,
-  fetchRiderIndexSeason,
 } from "../../../../lib/dataSource";
+import { cacheIndex, getCachedIndex, loadGeneratedIndex } from "../../../../lib/riderIndexCache";
+
+export { resetRiderDiscoveryCache } from "../../../../lib/riderIndexCache";
 
 export const runtime = "nodejs";
-
-interface CompletedIndexCache {
-  expiresAt: number;
-  index: RiderDiscoveryIndex;
-  scannedSources: number;
-  failedSources: number;
-  totalSources: number;
-}
-
-let completedIndexCache: CompletedIndexCache | null = null;
-
-export function resetRiderDiscoveryCache(): void {
-  completedIndexCache = null;
-}
 
 function jsonResponse(body: unknown, status: number): Response {
   return Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store" },
   });
+}
+
+function parseResultLimit(value: string | null): number {
+  const limit = Number(value ?? RIDER_DISCOVERY_RESULT_LIMIT);
+  return Number.isSafeInteger(limit)
+    ? Math.min(RIDER_DISCOVERY_MAX_RESULTS, Math.max(RIDER_DISCOVERY_RESULT_LIMIT, limit))
+    : RIDER_DISCOVERY_RESULT_LIMIT;
 }
 
 function shortQueryResponse(): Response {
@@ -52,56 +42,28 @@ function unavailableResponse(): Response {
   return jsonResponse({ error: "source-unavailable", retryable: true }, 503);
 }
 
-function getCachedIndex(): CompletedIndexCache | null {
-  if (!completedIndexCache) return null;
-  if (completedIndexCache.expiresAt <= Date.now()) {
-    completedIndexCache = null;
-    return null;
-  }
-  return completedIndexCache;
-}
-
 function responseFromIndex(
   index: RiderDiscoveryIndex,
   query: string,
+  limit: number,
 ): RiderDiscoveryResponse {
   return {
     status: "complete",
     query,
-    ...searchRiderDiscoveryIndexWithTotal(index, query),
+    ...searchRiderDiscoveryIndexWithTotal(index, query, limit),
     scannedSources: index.scannedSources ?? index.riders.length,
     failedSources: index.failedSources ?? 0,
     totalSources: index.totalSources ?? index.riders.length,
   };
 }
 
-/** シーズンごとの索引を全部読んで1つにまとめる。1つでも読めなければ使わない。 */
-async function loadSeasonSplitIndex(signal: AbortSignal): Promise<RiderDiscoveryIndex> {
-  const manifest = await fetchRiderIndexManifest(signal);
-  if (!isRiderIndexManifest(manifest)) throw new Error("invalid-rider-index-manifest");
-  const seasons = await Promise.all(manifest.seasons.map((season) => fetchRiderIndexSeason(season, signal)));
-  if (!seasons.every(isRiderIndexSeasonFile)) throw new Error("invalid-rider-index-season");
-  const index = mergeRiderDiscoveryIndexes(seasons);
-  if (!isRiderDiscoveryIndex(index)) throw new Error("invalid-merged-rider-index");
-  return index;
-}
-
-async function loadGeneratedIndex(signal: AbortSignal): Promise<RiderDiscoveryIndex> {
-  try {
-    return await loadSeasonSplitIndex(signal);
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") throw error;
-    const rawIndex = await fetchRiderDiscoveryIndex(signal);
-    if (!isRiderDiscoveryIndex(rawIndex)) throw new Error("invalid-rider-index");
-    return rawIndex;
-  }
-}
-
 const loadRace: RiderDiscoveryRaceLoader = (source, signal) =>
   fetchRaceResult(source.url, signal);
 
 export async function GET(request: Request): Promise<Response> {
-  const rawQuery = new URL(request.url).searchParams.get("q") ?? "";
+  const { searchParams } = new URL(request.url);
+  const rawQuery = searchParams.get("q") ?? "";
+  const limit = parseResultLimit(searchParams.get("limit"));
   const query = normalizeRiderDiscoveryQuery(rawQuery);
   if (countUnicodeCodePoints(query) < 2) return shortQueryResponse();
 
@@ -111,7 +73,7 @@ export async function GET(request: Request): Promise<Response> {
       {
         status: "complete",
         query,
-        ...searchRiderDiscoveryIndexWithTotal(cached.index, query),
+        ...searchRiderDiscoveryIndexWithTotal(cached.index, query, limit),
         scannedSources: cached.scannedSources,
         failedSources: cached.failedSources,
         totalSources: cached.totalSources,
@@ -123,14 +85,8 @@ export async function GET(request: Request): Promise<Response> {
   try {
     try {
       const index = await loadGeneratedIndex(request.signal);
-      completedIndexCache = {
-        expiresAt: Date.now() + RIDER_DISCOVERY_CACHE_TTL_MS,
-        index,
-        scannedSources: index.scannedSources ?? index.riders.length,
-        failedSources: index.failedSources ?? 0,
-        totalSources: index.totalSources ?? index.riders.length,
-      };
-      return jsonResponse(responseFromIndex(index, query), 200);
+      cacheIndex(index);
+      return jsonResponse(responseFromIndex(index, query, limit), 200);
     } catch (indexError) {
       // The additive index is a rollout optimization. A missing or malformed
       // artifact falls back to the existing bounded scan; it is never merged
@@ -150,19 +106,13 @@ export async function GET(request: Request): Promise<Response> {
       scan.failedSources === 0 &&
       scan.scannedSources === scan.totalSources;
     if (complete) {
-      completedIndexCache = {
-        expiresAt: Date.now() + RIDER_DISCOVERY_CACHE_TTL_MS,
-        index: scan.index,
-        scannedSources: scan.scannedSources,
-        failedSources: scan.failedSources,
-        totalSources: scan.totalSources,
-      };
+      cacheIndex(scan.index, scan);
     }
 
     const response: RiderDiscoveryResponse = {
       status: complete ? "complete" : "partial",
       query,
-      ...searchRiderDiscoveryIndexWithTotal(scan.index, query),
+      ...searchRiderDiscoveryIndexWithTotal(scan.index, query, limit),
       scannedSources: scan.scannedSources,
       failedSources: scan.failedSources,
       totalSources: scan.totalSources,

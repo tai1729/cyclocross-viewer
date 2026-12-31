@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import type { SharedView } from "@/lib/sharedRider";
 import type { MeetEntry } from "@/lib/types";
 
 export const SITE_ORIGIN = "https://ajocc-laptime-viewer.vercel.app";
@@ -23,10 +24,24 @@ export function getEncodedMeetId(meetId: unknown): string | null {
   }
 }
 
-export function getMeetPageMetadata(meet: MeetMetadataInput): Metadata {
+/** 共有リンクの選手・カテゴリーをページ名と画像に反映する。canonical は大会ページのまま。 */
+export function getMeetPageMetadata(
+  meet: MeetMetadataInput,
+  view: SharedView | null = null,
+  viewQuery: { category?: string; rider?: string } = {},
+): Metadata {
   const encodedMeetId = getEncodedMeetId(meet.meetId);
   const canonical = encodedMeetId ? `/race/${encodedMeetId}` : undefined;
-  const title = `${meet.meetName}のシクロクロス結果・ラップグラフ`;
+  const title = view
+    ? [view.rider && `${view.rider.name}（${view.rider.positionLabel}）`, view.categoryName, meet.meetName]
+        .filter(Boolean)
+        .join("・")
+    : `${meet.meetName}のシクロクロス結果・ラップグラフ`;
+  const image = `/api/og?${new URLSearchParams({
+    meet: meet.meetId,
+    ...(view && viewQuery.category ? { category: viewQuery.category } : {}),
+    ...(view?.rider && viewQuery.rider ? { rider: viewQuery.rider } : {}),
+  })}`;
   const description = `${meet.meetDate}開催の${meet.meetName}。AJOCCカテゴリー別リザルトと、選手の順位・ラップタイムの推移を確認できます。`;
 
   return {
@@ -38,6 +53,7 @@ export function getMeetPageMetadata(meet: MeetMetadataInput): Metadata {
       title,
       description,
       ...(canonical ? { url: canonical } : {}),
+      images: [{ url: image, width: 1200, height: 630 }],
     },
   };
 }
@@ -55,11 +71,36 @@ export function getSitemapEntries(
 
   return [
     { url: `${SITE_ORIGIN}/`, priority: 1 },
+    { url: `${SITE_ORIGIN}/help`, priority: 0.5 },
+    { url: `${SITE_ORIGIN}/about`, priority: 0.5 },
     ...encodedMeetIds.map((meetId) => ({
       url: `${SITE_ORIGIN}/race/${meetId}`,
       priority: 0.7,
     })),
   ];
+}
+
+/** 会場はデータにないため入れない。 */
+export function getMeetJsonLd(meet: MeetMetadataInput) {
+  const url = `${SITE_ORIGIN}/race/${getEncodedMeetId(meet.meetId) ?? ""}`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "SportsEvent", name: meet.meetName, startDate: meet.meetDate, sport: "Cyclo-cross", url },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "大会一覧", item: `${SITE_ORIGIN}/` },
+          { "@type": "ListItem", position: 2, name: meet.meetName, item: url },
+        ],
+      },
+    ],
+  };
+}
+
+/** script 要素を閉じられないよう < を置き換える。 */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 export function getRobotsMetadata(): MetadataRoute.Robots {

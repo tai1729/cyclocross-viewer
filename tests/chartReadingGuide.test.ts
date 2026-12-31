@@ -41,7 +41,7 @@ test("explains cumulative gap sign relative to the selected rider", () => {
 test("explains pace as same-lap single-lap difference, not result-table lap deficit", () => {
   const guide = getChartReadingGuide("pace");
 
-  assert.equal(guide.label, "周回差（単周タイム差）");
+  assert.equal(guide.label, "ラップ差（単周タイム差）");
   assert.match(guide.text, /同じ周の単周タイム差/);
   assert.match(guide.text, /プラスは比較選手が遅い・後ろ/);
   assert.match(guide.text, /マイナスは速い・前/);

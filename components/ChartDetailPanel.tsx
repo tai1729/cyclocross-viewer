@@ -1,7 +1,8 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useCoarsePointer } from "@/hooks/useCoarsePointer";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { getDetailToggleHint } from "@/lib/inputWording";
 import type { ChartDetailMetricKind } from "@/lib/dataTransform";
 import {
@@ -29,7 +30,7 @@ interface ChartDetailPanelProps {
 const METRIC_LABELS: Record<ChartDetailMetricKind, string> = {
   rank: "順位",
   gap: "タイム差",
-  pace: "周回差（単周タイム差）",
+  pace: "ラップ差（単周タイム差）",
   lap: "ラップタイム",
   "lap-rank": "ラップ順位",
 };
@@ -47,6 +48,8 @@ export function ChartDetailPanel({
   onClearPin,
 }: ChartDetailPanelProps) {
   const coarsePointer = useCoarsePointer();
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const [openOverride, setOpenOverride] = useState<boolean | null>(null);
   const headingId = useId();
   const hasRaceAxis = raceLapNumbers.length > 0;
   const selectedLapNumber = getSelectedLapNumber(
@@ -76,6 +79,8 @@ export function ChartDetailPanel({
 
   return (
     <Disclosure
+      open={openOverride ?? isDesktop}
+      onOpenChange={setOpenOverride}
       aria-labelledby={headingId}
       data-chart-detail-panel={metricKind}
       data-detail-lap={

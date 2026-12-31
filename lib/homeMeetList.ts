@@ -30,6 +30,20 @@ export function formatMeetDateParts(
   };
 }
 
+export function formatMeetMonth(meetDate: string): string {
+  const match = /^(\d{4})-(\d{2})/.exec(meetDate);
+  return match ? `${match[1]}年${Number(match[2])}月` : "日付不明";
+}
+
+const NEW_MEET_DAYS = 7;
+
+/** 開催から7日以内（日本時間）の大会か。 */
+export function isNewMeet(meetDate: string, now: number): boolean {
+  const start = Date.parse(`${meetDate}T00:00:00+09:00`);
+  const elapsed = now - start;
+  return elapsed >= 0 && elapsed < (NEW_MEET_DAYS + 1) * 24 * 60 * 60 * 1000;
+}
+
 export interface HomePaging {
   key: string;
   count: number;

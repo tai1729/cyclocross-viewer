@@ -165,7 +165,7 @@ test("the whole result row is a tap target for selecting the rider", () => {
   assert.match(html, /<button[^>]*class="[^"]*after:absolute[^"]*after:inset-0/);
 });
 
-test("selected rider row has a flag band and compared riders carry a 比較 tag", () => {
+test("selected rider row has a flag band and compared riders carry a 前後 tag", () => {
   const lap = { lapNumber: 1, lapTimeSec: 300, cumulativeTimeSec: 300, rankAtLap: 1 };
   const race: RaceResult = {
     raceId: "marks",
@@ -189,8 +189,8 @@ test("selected rider row has a flag band and compared riders carry a 比較 tag"
   const rows = html.split("<tr").slice(2);
   assert.match(rows[0], /bg-flag-soft/);
   assert.match(rows[0], /inset_3px_0_0/);
-  assert.doesNotMatch(rows[0], />比較</);
-  assert.match(rows[1], />比較</);
+  assert.doesNotMatch(rows[0], />前後</);
+  assert.match(rows[1], />前後</);
   assert.doesNotMatch(rows[1], /bg-flag-soft/);
 });
 
@@ -237,5 +237,5 @@ test("default (mobile) results table keeps its existing selected style without c
     }),
   );
   assert.match(html, /bg-accent\/70/);
-  assert.doesNotMatch(html, /bg-flag-soft|>比較</);
+  assert.doesNotMatch(html, /bg-flag-soft|>前後</);
 });

@@ -212,6 +212,15 @@ body {
   }
 }
 
+@media (max-width: 1023px) {
+  body:has(.mobile-race-tabbar) [data-site-footer] {
+    padding-bottom: calc(3.5rem + env(safe-area-inset-bottom) + 0.75rem);
+  }
+  body:has(.mobile-race-tabbar) .has-mobile-race-tabbar {
+    padding-bottom: 0.75rem;
+  }
+}
+
 .race-desktop-results {
   position: sticky;
   top: calc(var(--race-header-height, 0px) + 0.75rem);

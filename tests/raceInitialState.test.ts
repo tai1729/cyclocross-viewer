@@ -39,6 +39,6 @@ test("RaceViewer keeps view state out of Next navigation", () => {
   assert.equal((viewerSource.match(/searchParams\.toString\(\)/g) ?? []).length, 1);
   assert.match(
     viewerSource,
-    /useState<RaceUrlState>\(\(\) =>\s*initialRaceStateFromQuery\(searchParams\.toString\(\)\)/,
+    /initialRaceStateFromQuery\(storedView\?\.query \?\? searchParams\.toString\(\)\)/,
   );
 });

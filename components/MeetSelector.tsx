@@ -2,20 +2,27 @@
 
 import Link from "next/link";
 import {
+  Fragment,
   useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type Ref,
 } from "react";
 import { sortSeriesOptions } from "@/lib/seriesOrder";
 import type { MeetEntry, SiteMetadata } from "@/lib/types";
 import { formatRaceUpdatedAt } from "@/lib/raceMetadata";
 import { Card } from "@/components/ui/card";
+import { CopyFilterLink } from "@/components/CopyFilterLink";
+import { useHomeScrollRestore } from "@/hooks/useHomeScrollRestore";
+import { readHomeView, writeHomeView } from "@/lib/homeViewStorage";
+import { formatMeetName } from "@/lib/meetName";
+import { browserStorage } from "@/lib/raceViewStorage";
+import { normalizeSearchText } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import {
   Field,
-  FieldDescription,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
@@ -36,8 +43,11 @@ import { setCurrentViewQuery } from "@/lib/currentViewQuery";
 import {
   formatMeetDateParts,
   getVisibleMeetCount,
+  formatMeetMonth,
   HOME_MEET_PAGE_SIZE,
+  isNewMeet,
   syncHomePaging,
+  type HomePaging,
 } from "@/lib/homeMeetList";
 import {
   HOME_FILTER_CHANGE_EVENT,
@@ -50,6 +60,8 @@ interface MeetSelectorProps {
   meets: MeetEntry[];
   siteMetadata: SiteMetadata | null;
   sidePanel?: ReactNode;
+  /** 選手検索の結果を出す場所（PC） */
+  resultsSlotRef?: Ref<HTMLDivElement>;
 }
 
 function subscribeHomeFilter(onChange: () => void): () => void {
@@ -74,6 +86,7 @@ export function MeetSelector({
   meets,
   siteMetadata,
   sidePanel,
+  resultsSlotRef,
 }: MeetSelectorProps) {
   const seasons = useMemo(
     () => [...new Set(meets.map((meet) => meet.season))].sort().reverse(),
@@ -124,14 +137,21 @@ export function MeetSelector({
       ]),
     [filteredBySeason],
   );
+  const [initialView] = useState(() => readHomeView(browserStorage("sessionStorage")));
+  const [now] = useState(() => Date.now());
+  const [nameQuery, setNameQuery] = useState(initialView.nameQuery);
+  const normalizedNameQuery = normalizeSearchText(nameQuery);
   const filtered = filteredBySeason
-    .filter((meet) => !series || meet.series === series)
+    .filter(
+      (meet) =>
+        (!series || meet.series === series) &&
+        normalizeSearchText(meet.meetName).includes(normalizedNameQuery),
+    )
     .sort((a, b) => b.meetDate.localeCompare(a.meetDate));
-  const filterKey = `${season}|${series}`;
-  const [paging, setPaging] = useState({
-    key: filterKey,
-    count: HOME_MEET_PAGE_SIZE,
-  });
+  const filterKey = `${season}|${series}|${normalizedNameQuery}`;
+  const [paging, setPaging] = useState<HomePaging>(
+    initialView.paging ?? { key: filterKey, count: HOME_MEET_PAGE_SIZE },
+  );
   // 絞り込みが変わったら描画中に 40 件へ戻す（effect では setState しない）
   const syncedPaging = syncHomePaging(paging, filterKey);
   if (syncedPaging !== paging) setPaging(syncedPaging);
@@ -141,6 +161,19 @@ export function MeetSelector({
     requestedCount,
   );
   const visibleMeets = filtered.slice(0, shown);
+
+  useHomeScrollRestore();
+  useEffect(() => {
+    writeHomeView(browserStorage("sessionStorage"), { nameQuery, paging: syncedPaging, scrollY: null });
+  }, [nameQuery, syncedPaging]);
+
+  function rememberScroll() {
+    writeHomeView(browserStorage("sessionStorage"), {
+      nameQuery,
+      paging: syncedPaging,
+      scrollY: window.scrollY,
+    });
+  }
 
   function showMore() {
     setPaging({ key: filterKey, count: requestedCount + HOME_MEET_PAGE_SIZE });
@@ -195,7 +228,6 @@ export function MeetSelector({
               >
                 <SelectTrigger
                   id="season-filter"
-                  aria-describedby="season-filter-description"
                   className={cn(
                     "min-h-11 w-auto max-w-[11rem] rounded-full px-3.5 text-xs font-semibold lg:w-full lg:max-w-none lg:rounded-lg lg:text-sm lg:font-normal",
                     season && "border-transparent bg-flag-soft text-flag lg:border-input lg:bg-transparent lg:text-foreground",
@@ -214,9 +246,6 @@ export function MeetSelector({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription id="season-filter-description" className="sr-only max-lg:w-px! lg:not-sr-only">
-                大会のシーズンを絞り込みます。
-              </FieldDescription>
             </Field>
             <Field className="w-auto min-w-0 gap-1 lg:w-full">
               <FieldLabel htmlFor="series-filter" className="sr-only lg:not-sr-only">
@@ -229,7 +258,6 @@ export function MeetSelector({
               >
                 <SelectTrigger
                   id="series-filter"
-                  aria-describedby="series-filter-description"
                   className={cn(
                     "min-h-11 w-auto max-w-[11rem] rounded-full px-3.5 text-xs font-semibold lg:w-full lg:max-w-none lg:rounded-lg lg:text-sm lg:font-normal",
                     series && "border-transparent bg-flag-soft text-flag lg:border-input lg:bg-transparent lg:text-foreground",
@@ -248,16 +276,38 @@ export function MeetSelector({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription id="series-filter-description" className="sr-only max-lg:w-px! lg:not-sr-only">
-                選択中シーズン内のシリーズを絞り込みます。
-              </FieldDescription>
             </Field>
+            {seasons[0] && season !== seasons[0] ? (
+              <button
+                type="button"
+                onClick={() => changeSeason(seasons[0])}
+                className="min-h-11 shrink-0 rounded-full border border-border bg-card px-3.5 text-xs font-semibold outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 lg:rounded-lg lg:text-sm"
+              >
+                今季
+              </button>
+            ) : null}
           </FieldGroup>
+          <label className="mt-2 block text-sm font-medium lg:mt-3">
+            <span className="sr-only lg:not-sr-only">大会名</span>
+            <input
+              type="search"
+              value={nameQuery}
+              onChange={(event) => setNameQuery(event.target.value)}
+              placeholder="大会名で絞り込む（例: マキノ）"
+              className="min-h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-base font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm lg:mt-1"
+            />
+          </label>
         </div>
         {sidePanel}
       </div>
 
-      <div className="min-w-0">
+      <div
+        className="min-w-0"
+        onClickCapture={(event) => {
+          if (event.target instanceof Element && event.target.closest('a[href^="/r"]')) rememberScroll();
+        }}
+      >
+      <div ref={resultsSlotRef} />
       <Card className="min-w-0 gap-0 py-0">
         <div className="flex items-baseline justify-between gap-3 border-b border-paper-line px-4 py-2.5 text-sm text-muted-foreground">
           <span>
@@ -273,15 +323,29 @@ export function MeetSelector({
             データ更新: {formatRaceUpdatedAt(siteMetadata?.updatedAt)}
           </span>
         </div>
+        {season || series ? (
+          <div className="border-b border-paper-line px-4 text-muted-foreground">
+            <CopyFilterLink key={filterKey} season={season} series={series} />
+          </div>
+        ) : null}
         {filtered.length > 0 ? (
           <ul className="divide-y divide-paper-line">
-            {visibleMeets.map((meet) => {
+            {visibleMeets.map((meet, index) => {
+              const month = formatMeetMonth(meet.meetDate);
+              const startsMonth =
+                index === 0 || month !== formatMeetMonth(visibleMeets[index - 1].meetDate);
               const dateParts = formatMeetDateParts(meet.meetDate);
               return (
-                <li key={meet.meetId}>
+                <Fragment key={meet.meetId}>
+                {startsMonth ? (
+                  <li className="bg-muted/60 px-4 py-1.5">
+                    <h3 className="text-xs font-semibold text-foreground">{month}</h3>
+                  </li>
+                ) : null}
+                <li>
                   <Link
                     href={`/race/${encodeURIComponent(meet.meetId)}`}
-                    className="flex min-h-14 min-w-0 scroll-mt-20 items-center gap-3 px-3 py-2.5 text-sm outline-none transition-colors hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring active:bg-flag-soft lg:grid lg:grid-cols-[6.5rem_9rem_minmax(0,1fr)_1rem] lg:px-4"
+                    className="flex min-h-14 min-w-0 scroll-mt-20 items-center gap-3 px-3 py-2.5 text-sm outline-none transition-colors hover:bg-flag-soft focus-visible:bg-flag-soft focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring active:bg-flag-soft lg:grid lg:grid-cols-[6.5rem_auto_minmax(0,1fr)_auto_1rem] lg:px-4"
                   >
                     <time
                       dateTime={meet.meetDate}
@@ -310,7 +374,13 @@ export function MeetSelector({
                         {meet.series || "—"}
                       </span>
                       <span className="min-w-0 break-words font-semibold text-ink lg:truncate">
-                        {meet.meetName}
+                        {formatMeetName(meet.meetName)}
+                      </span>
+                      <span className="text-xs text-muted-foreground lg:whitespace-nowrap">
+                        {isNewMeet(meet.meetDate, now) ? (
+                          <span className="mr-2 font-semibold text-flag">新着</span>
+                        ) : null}
+                        {meet.categories.length}カテゴリー
                       </span>
                     </span>
                     <span aria-hidden="true" className="ml-auto text-lg text-paper-line lg:ml-0">
@@ -318,6 +388,7 @@ export function MeetSelector({
                     </span>
                   </Link>
                 </li>
+                </Fragment>
               );
             })}
           </ul>

@@ -171,7 +171,7 @@ test("adds a lap-time rank tab with its corresponding plotted and selected-lap d
   );
 
   assert.match(html, /aria-label="ラップ順位"/);
-  assert.match(html, /class="lg:hidden">周回位/);
+  assert.match(html, />ラップ<wbr\/?>順位</);
   assert.match(html, /data-chart-metric[^>]*>表示中: <span[^>]*>ラップ順位/);
   assert.match(html, /data-chart-detail-panel="lap-rank"/);
   assert.match(html, /各周回の有効な実測ラップタイムをレース全員で順位付け/);

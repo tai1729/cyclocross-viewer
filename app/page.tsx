@@ -5,11 +5,12 @@ import { HOME_PAGE_DESCRIPTION, HOME_PAGE_TITLE } from "@/lib/seoMetadata";
 export const metadata: Metadata = {
   title: { absolute: HOME_PAGE_TITLE },
   description: HOME_PAGE_DESCRIPTION,
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", types: { "application/rss+xml": "/feed.xml" } },
   openGraph: {
     title: HOME_PAGE_TITLE,
     description: HOME_PAGE_DESCRIPTION,
     url: "/",
+    images: ["/api/og"],
   },
 };
 

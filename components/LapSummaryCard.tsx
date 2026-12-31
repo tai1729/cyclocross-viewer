@@ -1,10 +1,10 @@
 import {
   formatGapSec,
-  formatSecToClock,
   getLapStatistics,
   getMaximumLapLoss,
 } from "@/lib/dataTransform";
 import { getRaceAnalysisAdjustmentMessage } from "@/lib/supportingPresentation";
+import { getPaceStability } from "@/lib/paceStability";
 import type { Rider } from "@/lib/types";
 import {
   Card,
@@ -17,15 +17,19 @@ import {
 interface LapSummaryCardProps {
   primaryRider: Rider;
   fixedRiders: Rider[];
+  /** 安定度の順位を付ける対象（同じレースの全選手） */
+  raceRiders?: readonly Rider[];
   correctedRiderIds?: readonly string[];
 }
 
 export function LapSummaryCard({
   primaryRider,
   fixedRiders,
+  raceRiders = [],
   correctedRiderIds = [],
 }: LapSummaryCardProps) {
   const statistics = getLapStatistics(primaryRider);
+  const stability = getPaceStability(primaryRider, raceRiders);
   const maximumLoss =
     fixedRiders.length > 0
       ? getMaximumLapLoss(primaryRider, fixedRiders)
@@ -42,7 +46,7 @@ export function LapSummaryCard({
     <Card size="sm">
       <CardHeader>
         <CardTitle>
-          <h3>ラップサマリー</h3>
+          <h3>ペースの安定度</h3>
         </CardTitle>
         <CardDescription className="min-w-0 break-words">
           {primaryRider.name}の実測ラップ
@@ -60,17 +64,39 @@ export function LapSummaryCard({
           </p>
         ) : (
           <div className="flex min-w-0 flex-col gap-4">
-            <dl className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-              <SummaryMetric
-                label="最速ラップ"
-                value={formatSecToClock(statistics.fastestLap.lapTimeSec)}
-                detail={`${statistics.fastestLap.lapNumber}周目`}
-              />
-              <SummaryMetric
-                label="平均ラップ"
-                value={formatSecToClock(statistics.averageLapTimeSec)}
-              />
-            </dl>
+            {stability ? (
+              <>
+                <dl className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                  <SummaryMetric
+                    label="ラップのばらつき"
+                    value={`${stability.variationPercent.toFixed(1)}%`}
+                    detail={
+                      stability.rank === null
+                        ? undefined
+                        : `小さい順に${stability.rank}位 / ${stability.rankedRiders}名`
+                    }
+                  />
+                  <SummaryMetric
+                    label="前半から後半"
+                    value={formatGapSec(stability.secondHalfChangeSec)}
+                    detail={
+                      Math.round(stability.secondHalfChangeSec) === 0
+                        ? "ほぼ同じ"
+                        : stability.secondHalfChangeSec > 0
+                          ? "1周あたり遅くなった"
+                          : "1周あたり速くなった"
+                    }
+                  />
+                </dl>
+                <p className="text-xs text-muted-foreground">
+                  1周目を除く実測{stability.lapCount}周から計算しています。ばらつきは小さいほどペースがそろっています。
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                ペースの安定度は、1周目を除く実測ラップが3周以上あると表示します。
+              </p>
+            )}
 
             {maximumLoss &&
             maximumLoss.lossSec > 0 &&

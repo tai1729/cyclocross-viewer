@@ -35,10 +35,3 @@ export function getDiscoveryResultSummary(shownCount: number, totalMatches: numb
     ? `${totalMatches}件中${shownCount}件を表示しています。氏名を続けて入力すると絞り込めます。`
     : `検索完了: ${shownCount}件`;
 }
-
-/** 索引に入れられなかったリザルトがあるときの注記。なければ null。 */
-export function getDiscoveryCoverageNote(failedSources: number, totalSources: number): string | null {
-  return failedSources > 0
-    ? `全${totalSources}件のリザルトのうち${failedSources}件は検索できていません。選手が見つからない場合は、大会一覧からも確認してください。`
-    : null;
-}

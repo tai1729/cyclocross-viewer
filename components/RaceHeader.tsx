@@ -1,6 +1,9 @@
-import type { ReactNode, Ref } from "react";
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { getRaceFieldBreakdown } from "@/lib/raceFieldBreakdown";
+import { cn } from "@/lib/utils";
 import type { RaceResult } from "@/lib/types";
 import {
   formatRaceUpdatedAt,
@@ -26,6 +29,17 @@ export function RaceHeader({
   shareAction,
   headerRef,
 }: RaceHeaderProps) {
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const [titleHidden, setTitleHidden] = useState(false);
+  useEffect(() => {
+    const title = titleRef.current;
+    if (!title) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry) setTitleHidden(!entry.isIntersecting && entry.boundingClientRect.top < 200);
+    }, { rootMargin: "-90px 0px 0px" });
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, []);
   const officialResultUrl = getOfficialRaceResultUrl(race.raceId);
 
   return (
@@ -41,11 +55,17 @@ export function RaceHeader({
         >
           <Link
             href={listHref}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-flag underline outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-sm text-flag underline outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8 pointer-coarse:min-h-11"
           >
             ← 大会一覧
           </Link>
-          <span className="max-[359px]:hidden min-w-0 flex-1 break-words text-right text-muted-foreground sm:truncate">
+          <span
+            aria-hidden={!titleHidden}
+            className={cn(
+              "max-[359px]:hidden min-w-0 flex-1 self-center truncate text-right text-muted-foreground",
+              !titleHidden && "invisible",
+            )}
+          >
             {meetName}
           </span>
         </div>
@@ -55,7 +75,7 @@ export function RaceHeader({
       </header>
       <div className="flex min-w-0 flex-col gap-1.5 px-1 py-1.5">
         <div className="flex min-w-0 items-start gap-2">
-          <h1 className="min-w-0 flex-1 break-words text-sm font-semibold text-foreground sm:truncate sm:text-base">
+          <h1 ref={titleRef} className="min-w-0 flex-1 break-words text-sm font-semibold text-foreground sm:truncate sm:text-base">
             {race.raceName}
           </h1>
           {shareAction ? <div className="shrink-0">{shareAction}</div> : null}
@@ -82,8 +102,8 @@ export function RaceHeader({
               href={officialResultUrl}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${race.category}の公式AJOCCリザルトを新しいタブで開く`}
-              className="inline-flex min-h-11 items-center rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8"
+              aria-label={`公式リザルト（${race.category}・新しいタブで開く）`}
+              className="inline-flex min-h-11 items-center rounded-sm text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8 pointer-coarse:min-h-11"
             >
               公式リザルト <span aria-hidden="true">↗</span>
             </a>

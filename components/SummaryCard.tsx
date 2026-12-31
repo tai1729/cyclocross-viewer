@@ -67,13 +67,6 @@ export function SummaryCard({ summary, raceStory }: SummaryCardProps) {
     );
   }
 
-  const topGap =
-    result.kind === "lapped"
-      ? `-${result.lapDeficit}周`
-      : result.position === 1
-        ? "—"
-        : formatGapSec(result.gapToLeaderSec);
-
   return (
     <Card size="sm">
       {officialPositionLabel ? (
@@ -88,36 +81,32 @@ export function SummaryCard({ summary, raceStory }: SummaryCardProps) {
           </div>
         </CardContent>
       ) : null}
-      <CardContent className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-stretch gap-3">
+      <CardContent className={
+        promotionZoneRank === null
+          ? "grid"
+          : "grid grid-cols-[1fr_auto_1fr] items-stretch gap-3"
+      }>
       <SummaryItem
-        label="順位"
-        value={String(result.position)}
-        unit={`/${totalRiders}`}
-        detail={rankPercent === null ? undefined : `順位% ${rankPercent}%`}
+        label="順位%"
+        value={rankPercent === null ? "—" : `${rankPercent}%`}
+        detail={`${totalRiders}人中`}
       />
-      <Separator orientation="vertical" />
-      <SummaryItem
-        label="トップ差"
-        value={topGap}
-      />
-      <Separator orientation="vertical" />
-      <SummaryItem
-        label={
-          promotionZoneRank !== null
-            ? `昇格圏(${promotionZoneRank}位)`
-            : "昇格圏"
-        }
-        value={
-          promotionZoneRank === null
-            ? "—"
-            : isInPromotionZone
-              ? "圏内"
-              : promotionGapSec === null
-                ? "—"
-                : formatGapSec(promotionGapSec)
-        }
-        emphasize={isInPromotionZone}
-      />
+      {promotionZoneRank === null ? null : (
+        <>
+          <Separator orientation="vertical" />
+          <SummaryItem
+            label={`昇格圏(${promotionZoneRank}位)`}
+            value={
+              isInPromotionZone
+                ? "圏内"
+                : promotionGapSec === null
+                  ? "—"
+                  : formatGapSec(promotionGapSec)
+            }
+            emphasize={isInPromotionZone}
+          />
+        </>
+      )}
       </CardContent>
       {raceStory ? <RaceStorySection story={raceStory} /> : null}
     </Card>

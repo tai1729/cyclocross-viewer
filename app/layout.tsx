@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { FeedbackEntry } from "@/components/feedback/FeedbackEntry";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SITE_ORIGIN } from "@/lib/seoMetadata";
 import "./globals.css";
 
@@ -26,7 +27,10 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ja_JP",
     siteName: "AJOCC ラップビューア",
+    images: ["/api/og"],
   },
+  twitter: { card: "summary_large_image" },
+  appleWebApp: { title: "AJOCCラップ" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -42,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </header>
           {children}
         </div>
+        <SiteFooter />
       </body>
     </html>
   );

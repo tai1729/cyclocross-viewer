@@ -9,6 +9,7 @@ interface ComparisonRangeBarProps {
   mode: ComparisonMode;
   displayedCount: number;
   pinnedCount: number;
+  totalCount?: number;
   onChange: (mode: ComparisonMode) => void;
 }
 
@@ -16,6 +17,7 @@ export function ComparisonRangeBar({
   mode,
   displayedCount,
   pinnedCount,
+  totalCount = displayedCount,
   onChange,
 }: ComparisonRangeBarProps) {
   const hintId = useId();
@@ -28,6 +30,11 @@ export function ComparisonRangeBar({
         <span className="font-semibold text-muted-foreground">比較する選手</span>
         <span className="text-muted-foreground tabular-nums">
           {offBarLabel ? `${offBarLabel}・` : ""}現在{displayedCount}名
+          {mode === "all" && displayedCount < totalCount
+            ? `（周回記録のない${totalCount - displayedCount}名を除く）`
+            : typeof mode === "number" && displayedCount < mode * 2 + 1
+              ? "（順位が近い選手のみ）"
+              : ""}
         </span>
       </div>
       <div role="group" aria-label="比較する選手" className="flex min-w-0 gap-1">
@@ -42,7 +49,7 @@ export function ComparisonRangeBar({
               if (!option.selected) onChange(option.mode);
             }}
             className={cn(
-              "min-h-11 min-w-0 flex-1 rounded-full border px-1 text-xs font-bold whitespace-nowrap tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-8",
+              "min-h-11 min-w-0 flex-1 rounded-full border px-1 text-xs font-bold whitespace-nowrap tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-45 lg:min-h-8 pointer-coarse:lg:min-h-11",
               option.selected
                 ? "border-ink bg-ink text-white"
                 : "border-border bg-card text-foreground hover:bg-muted active:bg-muted",

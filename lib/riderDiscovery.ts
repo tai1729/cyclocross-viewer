@@ -7,6 +7,8 @@ export const RIDER_DISCOVERY_BUDGET_MS = 20_000;
 export const RIDER_DISCOVERY_CACHE_TTL_MS = 10 * 60 * 1000;
 export const RIDER_DISCOVERY_TTL_MS = RIDER_DISCOVERY_CACHE_TTL_MS;
 export const RIDER_DISCOVERY_RESULT_LIMIT = 20;
+/** 「さらに表示」で広げられる上限 */
+export const RIDER_DISCOVERY_MAX_RESULTS = 100;
 export const RIDER_DISCOVERY_APPEARANCE_LIMIT = 200;
 
 export interface RiderDiscoveryAppearance {
@@ -416,6 +418,9 @@ export function searchRiderDiscoveryIndexWithTotal(
   const matches = index.riders.filter(
     (rider) => normalizeSearchText(rider.riderId).includes(normalized) || normalizeSearchText(rider.name).includes(normalized),
   );
+  // 最近出場した選手から並べる。同じ日の中では索引の順（選手コード順）を保つ。
+  const newestDate = (rider: RiderDiscoveryMatch) => rider.appearances[0]?.meetDate ?? "";
+  matches.sort((left, right) => newestDate(right).localeCompare(newestDate(left)));
   return { results: matches.slice(0, Math.max(0, limit)), totalMatches: matches.length };
 }
 

@@ -50,13 +50,15 @@ flowchart TB
     HOME["app/page.tsx<br/>/ : h1・説明文・metadata"]
     RACE["app/race/[meetId]/page.tsx<br/>大会存在確認 → notFound()"]
     SEO["sitemap.ts / robots.ts<br/>lib/seoMetadata.ts"]
-    API1["app/api/riders/search<br/>選手横断検索（メモリキャッシュ）"]
+    API1["app/api/riders/search・lookup<br/>選手横断検索・コード検索（lib/riderIndexCache.ts を共有）"]
+    PAGES["rider/[riderId]・race/[meetId]/summary<br/>about・help・feed.xml・api/og"]
     API2["app/api/feedback<br/>検証 → Basinへ転送"]
   end
 
   subgraph Client["クライアント側（ブラウザ）"]
     HE["HomeExperience / MeetSelector<br/>RiderDiscovery"]
     RV["RaceViewer（大会ページの司令塔）"]
+    RP["RiderProfile<br/>順位%の推移・対戦"]
     HOOKS["hooks/<br/>useMeetData / useRaceData<br/>useComparisonRiders"]
     CHARTS["チャート群（Recharts）<br/>RankBump / Gap / Pace / LapTime / LapTimeRank"]
     TABLE["RaceResultsTable / LapDetailTable<br/>SummaryCard 等"]
@@ -71,6 +73,9 @@ flowchart TB
 
   HOME --> HE
   RACE --> RV
+  PAGES --> RP
+  RP -- "fetch" --> API1
+  PAGES --> DS
   HE --> HOOKS
   RV --> HOOKS
   RV --> URL
@@ -91,7 +96,7 @@ flowchart TB
 2. クライアント: `RaceViewer` が初回 URL の `category`（なければ先頭）からカテゴリーを決め、`useRaceData` で `data/race-{raceId}.json` を取得。
 3. `dataSource.ts` が外部JSONの形を検証（不正なら `invalid-data`）。
 4. `dataTransform.ts` が「有効チェックポイント」だけを使って各種系列を計算。欠損は補完しない。
-5. 選手選択・比較範囲・タブは React の state で持ち、操作中は URL を書き換えない（UI-DEVICE-1）。初回だけクエリを読み取って `history.replaceState` で消す。共有は「共有」ボタンが `lib/shareLink.ts` でクエリ付きリンクを作る。トップの絞り込みは `sessionStorage`（`lib/homeFilterStorage.ts`）。
+5. 選手選択・比較範囲・タブは React の state で持ち、操作中は URL を書き換えない（UI-DEVICE-1）。初回だけクエリを読み取って `history.replaceState` で消す。共有は「共有」ボタンが `lib/shareLink.ts` でクエリ付きリンクを作る。表示状態は `sessionStorage` に覚え、同じタブの再読み込みや戻る操作で復元する（大会ページ: `lib/raceViewStorage.ts`、トップ: `lib/homeFilterStorage.ts`・`lib/homeViewStorage.ts`）。お気に入り選手は `localStorage`（`lib/favoriteRiders.ts`）。
 6. 1024px 未満では、レース画面を下部タブ（結果 / グラフ / まとめ、`components/MobileRaceTabBar.tsx`）で切り替え、選んだタブのパネルだけを描画する。タブとタブごとのスクロール位置はメモリ上だけで持つ。選手の「変更」は結果タブへ移る（選手選択のシートは廃止）。1024px 以上では 2 カラムにし、左に sticky の結果表（`.race-desktop-results`、ヘッダーの高さは `--race-header-height` で追従）、右に分析を置く。行をクリックしても右側だけが切り替わり、ページはスクロールしない。比較範囲はグラフ種別タブ右端の `DesktopComparisonMenu`。
 7. トップページの大会一覧は 40 件ずつ表示する（`lib/homeMeetList.ts`、表示件数は絞り込みごとに 40 件へ戻り、URL には保存しない）。スマホは絞り込みバーを上端に固定し、選手検索は 1 行のボタンにたたむ。PC は左に絞り込みと選手検索、右に一覧の 2 カラム。
 8. 主な入力が指かどうか（`(pointer: coarse)`）は `hooks/useCoarsePointer.ts` で判定し、グラフの操作説明を「タップ」か「クリック」に出し分ける（`lib/inputWording.ts`）。読み込み中はレース画面が `components/RaceSkeleton.tsx`、トップが `HomeExperience` 内の骨組み表示。

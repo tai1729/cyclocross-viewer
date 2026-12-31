@@ -48,7 +48,7 @@ export function LapDetailTable({
       <CardHeader>
         <CardTitle>ラップ詳細</CardTitle>
         <CardDescription>
-          {primaryRider.name}の実測ラップです。周回差は正値が固定選手の遅れ、
+          {primaryRider.name}の実測ラップです。ラップ差は正値が固定選手の遅れ、
           負値が固定選手の速さを表します。未計測は同じ周回の有効な記録がない状態です。
           {adjustmentMessage ? ` ${adjustmentMessage}` : ""}
         </CardDescription>
@@ -97,17 +97,17 @@ export function LapDetailTable({
                   <div
                     key={rider.riderId}
                     role="columnheader"
-                    title={`周回差: ${rider.name}`}
+                    title={`ラップ差: ${rider.name}`}
                     className="min-w-0 truncate px-1 py-2 text-right font-medium leading-tight sm:px-2"
                   >
                     <span className="sr-only sm:hidden">
-                      周回差: {rider.name}
+                      ラップ差: {rider.name}
                     </span>
                     <span aria-hidden="true" className="sm:hidden">
                       差{index + 1}
                     </span>
                     <span aria-hidden="true" className="hidden sm:inline">
-                      周回差: {rider.name}
+                      ラップ差: {rider.name}
                     </span>
                   </div>
                 ))}
@@ -166,11 +166,11 @@ export function LapDetailTable({
                           <div
                             key={rider.riderId}
                             role="cell"
-                            aria-label={`${rider.name}の周回差: ${delta === undefined ? "未計測" : `${formatGapSec(delta)}、${description}`}`}
+                            aria-label={`${rider.name}のラップ差: ${delta === undefined ? "未計測" : `${formatGapSec(delta)}、${description}`}`}
                             className="flex min-w-0 items-baseline justify-end gap-1 overflow-hidden px-1 py-2 sm:gap-3 sm:px-2"
                           >
                             <span className="sr-only sm:hidden">
-                              周回差: {rider.name}
+                              ラップ差: {rider.name}
                             </span>
                             {delta === undefined ? (
                               <span className="sr-only">未計測</span>

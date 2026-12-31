@@ -13,6 +13,7 @@ import {
 import type { MouseHandlerDataParam } from "recharts";
 import type { Rider } from "@/lib/types";
 import { getRankTicks } from "@/lib/rankTicks";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { buildLapMap } from "@/lib/dataTransform";
 import type { RiderSeriesStyle } from "@/lib/chartSeriesStyles";
 import { isBackgroundStyle } from "@/lib/chartSeriesStyles";
@@ -47,6 +48,8 @@ export function RankBumpChart({
   onLapHover,
   onLapSelect,
 }: RankBumpChartProps) {
+  const isWide = useMediaQuery("(min-width: 640px)");
+  const showEndLabels = isWide && !isCrowded;
   const riderLapMaps = new Map(
     riders.map((rider) => [rider.riderId, buildLapMap(rider)]),
   );
@@ -58,6 +61,13 @@ export function RankBumpChart({
     }
     return point;
   });
+
+  const lastIndexByRider = new Map(
+    riders.map((rider) => [
+      rider.riderId,
+      data.findLastIndex((point) => point[rider.riderId] !== undefined),
+    ]),
+  );
 
   const ranks = data.flatMap((point) =>
     Object.entries(point)
@@ -88,7 +98,7 @@ export function RankBumpChart({
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={data}
-          margin={{ top: 8, right: 8, left: 0, bottom: 8 }}
+          margin={{ top: 8, right: showEndLabels ? 104 : 8, left: 0, bottom: 8 }}
           onMouseMove={handleMouseMove}
           onClick={handleClick}
         >
@@ -194,6 +204,23 @@ export function RankBumpChart({
                   />
                 )}
                 connectNulls={false}
+                label={
+                  showEndLabels
+                    ? (props: { x?: number | string; y?: number | string; index?: number }) =>
+                        props.index === lastIndexByRider.get(rider.riderId) ? (
+                          <text
+                            x={Number(props.x) + 10}
+                            y={Number(props.y) + 4}
+                            fontSize={11}
+                            fill="var(--foreground)"
+                          >
+                            {rider.name.length > 8 ? `${rider.name.slice(0, 7)}…` : rider.name}
+                          </text>
+                        ) : (
+                          <g />
+                        )
+                    : undefined
+                }
               />
             );
           })}

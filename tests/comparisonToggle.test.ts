@@ -38,11 +38,13 @@ function rows(pinned: string[]) {
   return html.split("<tr").slice(2);
 }
 
+const text = (html: string) => html.replace(/<[^>]*>/g, "");
+
 test("results rows offer ＋比較 except on the focus rider, and show picked riders", () => {
   const r = rows(["r1"]);
-  assert.match(r[0], /比較中 ✓/);
-  assert.match(r[1], /＋比較/);
-  assert.doesNotMatch(r[2], /＋比較|比較中/);
+  assert.match(text(r[0]), /比較中 ✓/);
+  assert.match(text(r[1]), /＋比較/);
+  assert.doesNotMatch(text(r[2]), /＋比較|比較中/);
   assert.match(r[1], /<button[^>]*class="[^"]*relative z-10/);
 });
 
@@ -52,7 +54,7 @@ test("picks stop at the limit with a visible reason", () => {
   assert.match(r[5], /<button[^>]*disabled/);
 });
 
-test("on the default (mobile) table the pick button sits under the name, not beside it", () => {
+test("on the default (mobile) table the pick button sits at the right edge to keep rows short", () => {
   const html = renderToStaticMarkup(
     createElement(RaceResultsTable, {
       race,
@@ -62,7 +64,7 @@ test("on the default (mobile) table the pick button sits under the name, not bes
       onTogglePinned: () => {},
     }),
   );
-  assert.match(html, /<th scope="row"[^>]*><div class="flex min-w-0 flex-col items-start/);
+  assert.match(html, /<th scope="row"[^>]*><div class="flex min-w-0 items-center/);
   const compact = renderToStaticMarkup(
     createElement(RaceResultsTable, {
       race,
@@ -88,8 +90,8 @@ test("riders that cannot be graphed get no ＋比較 button", () => {
     }),
   );
   const r = html.split("<tr").slice(2);
-  assert.match(r[0], /＋比較/);
-  assert.doesNotMatch(r[3], /＋比較/);
+  assert.match(text(r[0]), /＋比較/);
+  assert.doesNotMatch(text(r[3]), /＋/);
 });
 
 test("comparison actions from the desktop results table keep focus there, and hover skips repeats", async () => {

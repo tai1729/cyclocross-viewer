@@ -20,7 +20,7 @@ export function getAnalysisMetricLabel(tab: ChartTab): string {
     case "gap":
       return "タイム差";
     case "pace":
-      return "周回差";
+      return "ラップ差";
     case "lap":
       return "ラップ";
     case "rank":
