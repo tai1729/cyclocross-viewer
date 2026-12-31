@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "AJOCC ラップビューア",
+    name: "AJOCC ラップタイムビューア",
     short_name: "AJOCCラップ",
     description: "シクロクロスの大会結果とラップタイムをグラフで比較できます。",
     lang: "ja",

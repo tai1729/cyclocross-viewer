@@ -4,7 +4,7 @@ import { BackToListLink } from "@/components/BackToListLink";
 
 export const metadata: Metadata = {
   title: "このサイトについて",
-  description: "AJOCC ラップビューアのデータの出典、更新の頻度、連絡先について。",
+  description: "AJOCC ラップタイムビューアのデータの出典、更新の頻度、連絡先について。",
   alternates: { canonical: "/about" },
 };
 
@@ -19,7 +19,7 @@ export default function AboutPage() {
       <section className="flex flex-col gap-2">
         <h2 className={H2}>非公式のサイトです</h2>
         <p>
-          AJOCC ラップビューアは、個人が開発している非公式のサイトです。AJOCC（日本シクロクロス競技主催者協会）や各大会の主催者が運営するものではありません。
+          AJOCC ラップタイムビューアは、個人が開発している非公式のサイトです。AJOCC（日本シクロクロス競技主催者協会）や各大会の主催者が運営するものではありません。
           正式な結果は公式リザルトで確認してください。
         </p>
       </section>

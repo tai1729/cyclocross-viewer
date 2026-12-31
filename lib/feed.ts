@@ -28,5 +28,5 @@ export function buildFeed(meets: readonly MeetEntry[]): string {
           `${Number.isNaN(date.getTime()) ? "" : `<pubDate>${date.toUTCString()}</pubDate>`}</item>`,
       ];
     });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>AJOCC ラップビューア 新着大会</title><link>${SITE_ORIGIN}/</link><description>結果を掲載した大会のお知らせ</description><language>ja</language>${items.join("")}</channel></rss>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>AJOCC ラップタイムビューア 新着大会</title><link>${SITE_ORIGIN}/</link><description>結果を掲載した大会のお知らせ</description><language>ja</language>${items.join("")}</channel></rss>`;
 }

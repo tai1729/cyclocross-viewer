@@ -217,7 +217,7 @@ export function FeedbackForm() {
       >
         ← 戻る
       </a>
-      <p className="px-1 text-xs font-semibold tracking-wide text-flag">AJOCC ラップビューア</p>
+      <p className="px-1 text-xs font-semibold tracking-wide text-flag">AJOCC ラップタイムビューア</p>
       <h1 className="px-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">ご意見・不具合を送る</h1>
       <p className="px-1 text-sm text-muted-foreground">気づいたことを気軽に送ってください（匿名で送れます）</p>
     </header>

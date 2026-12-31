@@ -5,7 +5,7 @@ import { SITE_ORIGIN } from "@/lib/seoMetadata";
 
 export const metadata: Metadata = {
   title: "使い方と用語",
-  description: "AJOCC ラップビューアの使い方と、順位%・80%Out・昇格圏などの用語の説明。",
+  description: "AJOCC ラップタイムビューアの使い方と、順位%・80%Out・昇格圏などの用語の説明。",
   alternates: { canonical: "/help" },
 };
 

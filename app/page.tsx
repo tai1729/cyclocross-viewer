@@ -20,9 +20,9 @@ export default function Home() {
       <header aria-labelledby="home-page-heading" className="max-w-4xl">
         <h1
           id="home-page-heading"
-          className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+          className="text-2xl font-bold tracking-tight text-ink max-[374px]:text-xl sm:text-3xl"
         >
-          AJOCC <span className="text-flag">ラップビューア</span>
+          AJOCC <span className="text-flag">ラップタイムビューア</span>
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           AJOCC公認大会のカテゴリー別リザルトを探し、選手の順位やラップタイムの推移をグラフで確認できます。

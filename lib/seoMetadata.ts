@@ -5,7 +5,7 @@ import type { MeetEntry } from "@/lib/types";
 export const SITE_ORIGIN = "https://ajocc-laptime-viewer.vercel.app";
 
 export const HOME_PAGE_TITLE =
-  "AJOCC ラップビューア｜シクロクロスの大会結果・ラップグラフ";
+  "AJOCC ラップタイムビューア｜シクロクロスの大会結果・ラップグラフ";
 
 export const HOME_PAGE_DESCRIPTION =
   "AJOCC公認シクロクロスの大会・カテゴリー別リザルトを確認し、選手の順位やラップタイムをグラフで比較できます。";
@@ -25,7 +25,7 @@ export function getEncodedMeetId(meetId: unknown): string | null {
 }
 
 /** 全ページ共通の共有画像。共有先が古い画像を覚えているため、絵柄を変えたら v を上げる。 */
-export const SHARE_IMAGE_PATH = "/share-image.png?v=1";
+export const SHARE_IMAGE_PATH = "/share-image.png?v=2";
 
 /** 共有リンクの選手・カテゴリーをページ名に反映する。canonical は大会ページのまま。 */
 export function getMeetPageMetadata(

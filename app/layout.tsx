@@ -18,15 +18,15 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: {
-    default: "AJOCC ラップビューア",
-    template: "%s | AJOCC ラップビューア",
+    default: "AJOCC ラップタイムビューア",
+    template: "%s | AJOCC ラップタイムビューア",
   },
   description:
     "AJOCC公認シクロクロスの大会・カテゴリー別リザルトを確認し、選手の順位やラップタイムをグラフで比較できます。",
   openGraph: {
     type: "website",
     locale: "ja_JP",
-    siteName: "AJOCC ラップビューア",
+    siteName: "AJOCC ラップタイムビューア",
     images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image" },

@@ -39,7 +39,7 @@ export function ChartImageButton({ title, metricLabel, riders, seriesStyles }: C
       await waitUntilDrawn(svg);
       const blob = await renderChartPng(
         svg,
-        [title, `${metricLabel}・AJOCC ラップビューア`],
+        [title, `${metricLabel}・AJOCC ラップタイムビューア`],
         riders.map((rider) => ({
           label: rider.name,
           color: seriesStyles[rider.riderId].color,
