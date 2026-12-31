@@ -5,7 +5,9 @@ import { sortSeriesOptions } from "../lib/seriesOrder";
 test("series options use the north-to-south order with 全日本 first", () => {
   const input = [
     "九州",
+    "雪国",
     "未知のシリーズ",
+    "北海道",
     "もみじ",
     "中国",
     "関東",
@@ -28,7 +30,9 @@ test("series options use the north-to-south order with 全日本 first", () => {
 
   assert.deepEqual(sortSeriesOptions(input), [
     "全日本",
+    "北海道",
     "東北",
+    "雪国",
     "関東",
     "宇都宮",
     "前橋",
