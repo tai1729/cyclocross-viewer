@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { FeedbackEntry } from "@/components/feedback/FeedbackEntry";
 import { SiteFooter } from "@/components/SiteFooter";
+import { WebAnalytics } from "@/components/WebAnalytics";
 import { SITE_ORIGIN, SHARE_IMAGE_PATH } from "@/lib/seoMetadata";
 import "./globals.css";
 
@@ -47,6 +48,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </div>
         <SiteFooter />
+        {/* 計測の受け口は Vercel 上にしかない */}
+        {process.env.VERCEL ? <WebAnalytics /> : null}
       </body>
     </html>
   );

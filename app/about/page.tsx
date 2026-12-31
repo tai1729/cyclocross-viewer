@@ -43,6 +43,12 @@ export default function AboutPage() {
         <p>お気に入りの選手は、お使いのブラウザの中だけに保存します。サイトには送信しません。</p>
       </section>
       <section className="flex flex-col gap-2">
+        <h2 className={H2}>アクセス数の計測</h2>
+        <p>
+          どのページがどれくらい見られているかを知るため、Vercel Web Analyticsでアクセス数を計測しています。Cookieは使わず、個人を特定しません。どの選手を見たかも記録しません。
+        </p>
+      </section>
+      <section className="flex flex-col gap-2">
         <h2 className={H2}>連絡先</h2>
         <p>
           データの誤り、掲載内容についての相談、不具合の報告は、

@@ -7,9 +7,17 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
-## Current design — Filter labels and listing requests (POLISH-1)
+## Current design — Access counts (ANALYTICS-1)
 
-Status: 利用者の依頼。Preview で確認してもらい、承認後に本番へ反映する。
+Status: 利用者の依頼（訪れた人の数を知りたい）。Preview で確認してもらい、承認後に本番へ反映する。
+
+- Vercel Web Analytics を使う（Cookie なし、無料プランは月 5 万回・直近 1 か月）。パッケージは足さず、公式スクリプトを `components/WebAnalytics.tsx` から読み込む。Vercel の外（ローカル）では読み込まない。
+- 送るのはページのパスだけ。クエリ（注目選手・カテゴリー・絞り込み）は落とし、選手ページは `/rider/[riderId]` にまとめ、どの選手を見たかを記録しない。自動計測を止め、パスが変わるたびに 1 回だけ送る。
+- 「このサイトについて」に計測していることを書く。
+
+## Filter labels and listing requests (POLISH-1)
+
+Status: 本番反映済み（2026-12-31）。
 
 - 狭い画面のトップで、未選択のシーズン・シリーズ欄は「シーズン」「シリーズ」と短く表示する（「すべてのシリーズ」が途中で切れていたため）。選択肢の中、PC 表示、読み上げは「すべての…」のまま。
 - 幅 375px 未満では、件数の行の「JST」と、選手検索ボタンの「（大会をまたいで検索）」を省き、1 行に収める。
