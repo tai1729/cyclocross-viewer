@@ -78,11 +78,12 @@ export function PaceChart({
   };
 
   return (
+    <div className="w-full">
     <div className="h-72 w-full sm:h-[22rem] lg:h-[30rem]">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={data}
-          margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+          margin={{ top: 8, right: 8, left: 0, bottom: 8 }}
           onMouseMove={handleMouseMove}
           onClick={handleClick}
         >
@@ -185,6 +186,7 @@ export function PaceChart({
           })}
         </LineChart>
       </ResponsiveContainer>
+      </div>
       {isCrowded && (
         <p className="mt-1 text-center text-xs text-muted-foreground">
           全{otherRiders.length}名を表示中

@@ -181,13 +181,13 @@ export function RaceResultsTable({
                   <th scope="col" className="px-2 py-2 text-right font-medium sm:px-3">
                     順位
                   </th>
-                  <th scope="col" className="px-1 py-2 text-right font-medium sm:px-3">
+                  <th scope="col" className={cn("px-1 py-2 text-right font-medium", density !== "compact" && "sm:px-3")}>
                     順位%
                   </th>
                   <th scope="col" className="px-1 py-2 text-left font-medium sm:px-3">
                     選手
                   </th>
-                  <th scope="col" className="px-1 py-2 text-right font-medium sm:px-3">
+                  <th scope="col" className={cn("px-1 py-2 text-right font-medium", density !== "compact" && "sm:px-3")}>
                     結果
                   </th>
                   <th scope="col" className="px-2 py-2 text-left font-medium sm:px-3">
@@ -230,7 +230,7 @@ export function RaceResultsTable({
                       >
                         {positionLabel(rider, result)}
                       </td>
-                      <td className="break-words px-1 py-1 text-right font-mono text-xs tabular-nums text-muted-foreground sm:px-3">
+                      <td className={cn("break-words px-1 py-1 text-right font-mono text-xs tabular-nums text-muted-foreground", !isCompact && "sm:px-3")}>
                         {rankPercent ?? "—"}
                       </td>
                       <th scope="row" className="p-0 font-normal">
@@ -292,7 +292,7 @@ export function RaceResultsTable({
                         ) : null}
                         </div>
                       </th>
-                      <td className="break-words px-1 py-2 text-right font-mono text-xs tabular-nums text-foreground sm:px-3 sm:text-sm">
+                      <td className={cn("break-words px-1 py-2 text-right font-mono text-xs tabular-nums text-foreground sm:text-sm", !isCompact && "sm:px-3", (result?.kind === "finished" || result?.kind === "lapped") && "whitespace-nowrap")}>
                         {resultLabel(result)}
                       </td>
                       <td className="break-words px-2 py-2 text-left text-xs font-medium text-foreground sm:px-3">

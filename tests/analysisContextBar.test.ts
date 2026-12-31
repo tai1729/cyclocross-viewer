@@ -53,7 +53,7 @@ test("analysis context exposes the primary rider and comparison identity", () =>
   );
   assert.equal(
     getAnalysisComparisonIdentityLabel("Main", ["Other", "Third", "Fourth"], "±3"),
-    "Main vs Other / Third + 1 more",
+    "Main vs Other / Third ほか1名",
   );
   assert.equal(
     getAnalysisComparisonIdentityLabel("Main", [], "all"),

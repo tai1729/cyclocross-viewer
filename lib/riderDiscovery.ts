@@ -41,6 +41,8 @@ export interface RiderDiscoveryResponse {
   status: "complete" | "partial";
   query: string;
   results: RiderDiscoveryMatch[];
+  /** 上限で切る前の一致人数 */
+  totalMatches: number;
   scannedSources: number;
   failedSources: number;
   totalSources: number;
@@ -404,10 +406,19 @@ export function isRiderDiscoveryQueryUsable(value: string): boolean {
   return countUnicodeCodePoints(normalizeRiderDiscoveryQuery(value)) >= 2;
 }
 
-export function searchRiderDiscoveryIndex(index: RiderDiscoveryIndex, query: string, limit = RIDER_DISCOVERY_RESULT_LIMIT): RiderDiscoveryMatch[] {
+export function searchRiderDiscoveryIndexWithTotal(
+  index: RiderDiscoveryIndex,
+  query: string,
+  limit = RIDER_DISCOVERY_RESULT_LIMIT,
+): { results: RiderDiscoveryMatch[]; totalMatches: number } {
   const normalized = normalizeRiderDiscoveryQuery(query);
-  if (!isRiderDiscoveryQueryUsable(normalized)) return [];
-  return index.riders
-    .filter((rider) => normalizeSearchText(rider.riderId).includes(normalized) || normalizeSearchText(rider.name).includes(normalized))
-    .slice(0, Math.max(0, limit));
+  if (!isRiderDiscoveryQueryUsable(normalized)) return { results: [], totalMatches: 0 };
+  const matches = index.riders.filter(
+    (rider) => normalizeSearchText(rider.riderId).includes(normalized) || normalizeSearchText(rider.name).includes(normalized),
+  );
+  return { results: matches.slice(0, Math.max(0, limit)), totalMatches: matches.length };
+}
+
+export function searchRiderDiscoveryIndex(index: RiderDiscoveryIndex, query: string, limit = RIDER_DISCOVERY_RESULT_LIMIT): RiderDiscoveryMatch[] {
+  return searchRiderDiscoveryIndexWithTotal(index, query, limit).results;
 }

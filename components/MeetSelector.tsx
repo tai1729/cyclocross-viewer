@@ -214,7 +214,7 @@ export function MeetSelector({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription id="season-filter-description" className="sr-only lg:not-sr-only">
+              <FieldDescription id="season-filter-description" className="sr-only max-lg:w-px! lg:not-sr-only">
                 大会のシーズンを絞り込みます。
               </FieldDescription>
             </Field>
@@ -248,7 +248,7 @@ export function MeetSelector({
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription id="series-filter-description" className="sr-only lg:not-sr-only">
+              <FieldDescription id="series-filter-description" className="sr-only max-lg:w-px! lg:not-sr-only">
                 選択中シーズン内のシリーズを絞り込みます。
               </FieldDescription>
             </Field>

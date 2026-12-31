@@ -17,6 +17,8 @@ import {
 import { serializeRaceUrlState } from "@/lib/urlState";
 import {
   getCollapsedDiscoveryStatus,
+  getDiscoveryCoverageNote,
+  getDiscoveryResultSummary,
   type RiderDiscoveryState,
 } from "@/lib/riderDiscoveryStatus";
 
@@ -87,7 +89,12 @@ export function RiderDiscovery() {
     void search();
   }
 
-  const collapsedStatus = getCollapsedDiscoveryStatus(state, response?.results.length ?? 0);
+  const totalMatches = response ? (response.totalMatches ?? response.results.length) : 0;
+  const collapsedStatus = getCollapsedDiscoveryStatus(state, totalMatches);
+  const coverageNote =
+    response && (state === "complete" || state === "empty")
+      ? getDiscoveryCoverageNote(response.failedSources, response.totalSources)
+      : null;
 
   return (
     <div className="min-w-0">
@@ -144,8 +151,9 @@ export function RiderDiscovery() {
           {state === "fatal" && <Alert variant="destructive" data-discovery-status="fatal"><AlertTitle>検索できません</AlertTitle><AlertDescription>検索語は2文字以上で入力するか、検索条件を確認してください。</AlertDescription></Alert>}
           {state === "retryable" && <Alert variant="destructive" data-discovery-status="retryable"><AlertTitle>検索を完了できません</AlertTitle><AlertDescription className="flex flex-col items-start gap-3"><span>選手データを取得できませんでした。再試行してください。</span><Button type="button" variant="outline" className="min-h-11" onClick={() => void search()}>再試行</Button></AlertDescription></Alert>}
           {state === "partial" && response && <div data-discovery-status="partial" className="flex min-w-0 flex-col gap-3"><Alert><AlertTitle>一部のデータで検索しました</AlertTitle><AlertDescription className="flex flex-col items-start gap-3"><span>確認できないデータがあるため、結果は不完全です。選手が存在しないとは限りません。</span><Button type="button" variant="outline" className="min-h-11" onClick={() => void search()}>再試行</Button></AlertDescription></Alert>{response.results.length ? <DiscoveryResults response={response} /> : <p className="text-sm text-muted-foreground">一致する選手は確認できたデータにはありませんでした。</p>}</div>}
-          {state === "complete" && response && <div data-discovery-status="complete"><p className="text-sm text-muted-foreground">検索完了: {response.results.length}件</p><DiscoveryResults response={response} /></div>}
+          {state === "complete" && response && <div data-discovery-status="complete"><p className="text-sm text-muted-foreground">{getDiscoveryResultSummary(response.results.length, totalMatches)}</p><DiscoveryResults response={response} /></div>}
           {state === "empty" && <p data-discovery-status="empty" className="text-sm text-muted-foreground">一致する選手が見つかりませんでした。検索条件を変えてお試しください。</p>}
+          {coverageNote && <p data-discovery-coverage className="mt-3 text-xs text-muted-foreground">{coverageNote}</p>}
         </div>
       </CardContent>
     </Card>

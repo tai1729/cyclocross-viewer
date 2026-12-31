@@ -15,7 +15,7 @@ test("collapsed rider search shows where the search stands", () => {
 
 test("the collapsed toggle shows the status and announces it only on mobile", () => {
   const source = readFileSync(new URL("../components/RiderDiscovery.tsx", import.meta.url), "utf8");
-  assert.match(source, /getCollapsedDiscoveryStatus\(state, response\?\.results\.length \?\? 0\)/);
+  assert.match(source, /getCollapsedDiscoveryStatus\(state, totalMatches\)/);
   assert.match(source, /data-rider-discovery-collapsed-status/);
   assert.match(source, /aria-live="polite" className="sr-only lg:hidden"/);
 });

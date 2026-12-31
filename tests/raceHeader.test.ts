@@ -49,7 +49,7 @@ test("RaceHeader counts only literal dnf rows as DNF", () => {
     }),
   );
 
-  assert.match(html, /3名（完走1 \/ DNF 1）/);
+  assert.match(html, /3名（完走1 \/ LapOut 1 \/ DNF 1）/);
   assert.doesNotMatch(html, /3名（完走1 \/ DNF 2）/);
 });
 

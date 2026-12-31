@@ -4,7 +4,7 @@ import {
   normalizeRiderDiscoveryQuery,
   RIDER_DISCOVERY_CACHE_TTL_MS,
   scanRiderDiscoverySources,
-  searchRiderDiscoveryIndex,
+  searchRiderDiscoveryIndexWithTotal,
   isRiderDiscoveryIndex,
   isRiderIndexManifest,
   isRiderIndexSeasonFile,
@@ -68,7 +68,7 @@ function responseFromIndex(
   return {
     status: "complete",
     query,
-    results: searchRiderDiscoveryIndex(index, query),
+    ...searchRiderDiscoveryIndexWithTotal(index, query),
     scannedSources: index.scannedSources ?? index.riders.length,
     failedSources: index.failedSources ?? 0,
     totalSources: index.totalSources ?? index.riders.length,
@@ -111,7 +111,7 @@ export async function GET(request: Request): Promise<Response> {
       {
         status: "complete",
         query,
-        results: searchRiderDiscoveryIndex(cached.index, query),
+        ...searchRiderDiscoveryIndexWithTotal(cached.index, query),
         scannedSources: cached.scannedSources,
         failedSources: cached.failedSources,
         totalSources: cached.totalSources,
@@ -162,7 +162,7 @@ export async function GET(request: Request): Promise<Response> {
     const response: RiderDiscoveryResponse = {
       status: complete ? "complete" : "partial",
       query,
-      results: searchRiderDiscoveryIndex(scan.index, query),
+      ...searchRiderDiscoveryIndexWithTotal(scan.index, query),
       scannedSources: scan.scannedSources,
       failedSources: scan.failedSources,
       totalSources: scan.totalSources,

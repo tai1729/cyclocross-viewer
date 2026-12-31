@@ -58,7 +58,7 @@ export function getAnalysisComparisonIdentityLabel(
 
   const visibleNames = comparisonNames.slice(0, 2);
   const remainingCount = comparisonNames.length - visibleNames.length;
-  return `${riderName} vs ${visibleNames.join(" / ")}${remainingCount > 0 ? ` + ${remainingCount} more` : ""}`;
+  return `${riderName} vs ${visibleNames.join(" / ")}${remainingCount > 0 ? ` ほか${remainingCount}名` : ""}`;
 }
 
 export function getAnalysisRiderStatus(

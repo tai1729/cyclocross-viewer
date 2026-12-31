@@ -7,6 +7,19 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
+## Current design — Site review fixes (REVIEW-FIX-1)
+
+Status: 実装済み・本番未反映（2026-12-31）。公開サイトの点検で見つかった不具合のうち、既存の設計判断と衝突しないものだけを直す。
+
+- **スマホの大会一覧の横はみ出し**: 絞り込みの説明文（`sr-only`）が `Field` の `w-auto` で文字の幅まで広がり、ページ幅を押し広げていた。1024px 未満では幅を 1px に固定する。
+- **選手検索の件数**: 応答に `totalMatches`（上限 20 人で切る前の一致人数）を足す。切ったときは「n件中20件を表示しています」と出す。
+- **検索できていないリザルト**: 索引の `failedSources` が 1 以上なら、件数を添えた注記を出す。索引側の欠けは再試行しても変わらないため、`partial` にはせず、再試行ボタンも出さない。
+- **人数の内訳**: `annotated-rank`（80%Out / LapOut など）も注記ごとに数え、全員の内訳が合うようにする。
+- **結果表（compact）**: 順位% と結果の列の左右余白を減らし、タイム差を途中で折り返さない。
+- **グラフ**: 順位の軸は両端の目盛りを必ず出す（`lib/rankTicks.ts`）。横軸の「周回」を切らない。「全n名を表示中」はグラフの固定の高さの外に置き、凡例と重ねない。
+- **サイトマップ**: `revalidate = 3600` では、アクセスが少ないと古い一覧が残り、本番で 13 大会が欠けていた。毎回 `meets.json` を読む（`force-dynamic`）。
+- 対象外: 選択状態を URL に残すこと。UI-DEVICE-1 で URL の書き換えをやめた判断と衝突するため、利用者の判断を待つ。
+
 ## Current design — Mobile flow: results first, land on summary (MOBILE-FLOW-1)
 
 Status: APPROVED（2026-12-02、利用者の指定）。VISUAL-2 のうち、見た目を変えずに導線だけを取り出したもの。`feature/mobile-flow-results-first` で実装。
@@ -3341,6 +3354,7 @@ type RiderDiscoveryResponse = {
   status: "complete" | "partial";
   query: string;
   results: RiderDiscoveryMatch[];
+  totalMatches: number;
   scannedSources: number;
   failedSources: number;
   totalSources: number;

@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import Link from "next/link";
+import { getRaceFieldBreakdown } from "@/lib/raceFieldBreakdown";
 import type { RaceResult } from "@/lib/types";
 import {
   formatRaceUpdatedAt,
@@ -25,10 +26,6 @@ export function RaceHeader({
   shareAction,
   headerRef,
 }: RaceHeaderProps) {
-  const finishedCount = race.riders.filter(
-    (rider) => rider.status === "finished",
-  ).length;
-  const dnfCount = race.riders.filter((rider) => rider.status === "dnf").length;
   const officialResultUrl = getOfficialRaceResultUrl(race.raceId);
 
   return (
@@ -69,7 +66,7 @@ export function RaceHeader({
               {race.category}
             </span>
             <span className="max-[359px]:hidden text-xs text-muted-foreground">
-              {race.riders.length}名（完走{finishedCount} / DNF {dnfCount}）
+              {race.riders.length}名（{getRaceFieldBreakdown(race.riders)}）
             </span>
           </span>
           {resultsAction ? (

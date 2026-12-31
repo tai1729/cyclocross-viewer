@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import type { MouseHandlerDataParam } from "recharts";
+import { getRankTicks } from "@/lib/rankTicks";
 import type { Rider } from "@/lib/types";
 import { buildLapTimeRankSeries } from "@/lib/dataTransform";
 import type { RiderSeriesStyle } from "@/lib/chartSeriesStyles";
@@ -75,6 +76,8 @@ export function LapTimeRankChart({
   const minRank = Math.min(...ranks);
   const maxRank = Math.max(...ranks);
   const rankPadding = minRank === maxRank ? 1 : 0;
+  const rankAxisMin = Math.max(1, minRank - rankPadding);
+  const rankAxisMax = maxRank + rankPadding;
   const activeRaceLapNumber =
     activeLapNumber !== null && raceLapNumbers.includes(activeLapNumber)
       ? activeLapNumber
@@ -89,11 +92,12 @@ export function LapTimeRankChart({
   };
 
   return (
+    <div className="w-full">
     <div className="h-72 w-full sm:h-[22rem] lg:h-[30rem]">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart
           data={data}
-          margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+          margin={{ top: 8, right: 8, left: 0, bottom: 8 }}
           onMouseMove={handleMouseMove}
           onClick={handleClick}
         >
@@ -110,10 +114,12 @@ export function LapTimeRankChart({
           />
           <YAxis
             reversed
-            domain={[Math.max(1, minRank - rankPadding), maxRank + rankPadding]}
+            domain={[rankAxisMin, rankAxisMax]}
+            ticks={getRankTicks(rankAxisMin, rankAxisMax)}
+            interval={0}
             allowDecimals={false}
             tick={{ fontSize: 11 }}
-            width={34}
+            width={38}
             tickFormatter={(value) => `${value}位`}
           />
           <Tooltip
@@ -202,6 +208,7 @@ export function LapTimeRankChart({
           })}
         </LineChart>
       </ResponsiveContainer>
+      </div>
       {isCrowded && (
         <p className="mt-1 text-center text-xs text-muted-foreground">
           全{riders.length}名を表示中（遠い順位の選手は灰色の細い線）
