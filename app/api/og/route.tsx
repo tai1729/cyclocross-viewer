@@ -13,9 +13,7 @@ const PAPER = "#f7f5ef";
 const LINE = "#e2ddcd";
 const MUTED = "#6b685d";
 const FLAG = "#a83a12";
-const SITE_NAME = "AJOCC ラップビューア";
-const HOME_TITLE = ["シクロクロスを、", "ラップで読む。"] as const;
-const HOME_TEXT = "大会結果と順位・タイムをグラフで";
+const SITE_NAME = "AJOCC ラップタイムビューア";
 const CHART = { left: 576, top: 140, width: 528, height: 340 } as const;
 
 /** サイトのアイコンと同じ自転車。 */
@@ -33,9 +31,9 @@ function Bike({ size, color }: { size: number; color: string }) {
 
 function Brand() {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 30, color: INK }}>
-      <div style={{ display: "flex", width: 60, height: 60, borderRadius: 14, overflow: "hidden", background: FLAG }}>
-        <Bike size={60} color={PAPER} />
+    <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 26, color: INK }}>
+      <div style={{ display: "flex", width: 52, height: 52, borderRadius: 12, overflow: "hidden", background: FLAG }}>
+        <Bike size={52} color={PAPER} />
       </div>
       {SITE_NAME}
     </div>
@@ -77,7 +75,7 @@ export async function GET(request: Request): Promise<Response> {
   const dateLine = meet ? `${meet.meetDate.replaceAll("-", ".")}　${meet.series}` : "";
   const chartLabel = lines.length > 0 && shared ? `${shared.categoryName}　先頭とのタイム差` : "";
   const riderLine = rider ? `${view?.categoryName}　${rider.starters}名中` : "";
-  const text = [SITE_NAME, ...HOME_TITLE, HOME_TEXT, title, dateLine, chartLabel, riderLine, rider?.name, rider?.positionLabel].join("");
+  const text = [SITE_NAME, title, dateLine, chartLabel, riderLine, rider?.name, rider?.positionLabel].join("");
   const font = await loadShareImageFont(text);
   const textWidth = lines.length > 0 ? CHART.left - 64 - 56 : 560;
   const titleLayout = getTitleLayout(title, textWidth);
@@ -86,9 +84,9 @@ export async function GET(request: Request): Promise<Response> {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: PAPER, color: INK, ...(font ? { fontFamily: "Share" } : {}) }}>
         {lines.length > 0 ? null : (
-          <div style={{ display: "flex", position: "absolute", left: 610, top: 10 }}>
-            <Bike size={740} color={FLAG} />
-            <div style={{ position: "absolute", left: 0, top: 0, width: 240, height: 740, backgroundImage: `linear-gradient(to right, ${PAPER} 10%, rgba(247, 245, 239, 0))` }} />
+          <div style={{ display: "flex", position: "absolute", left: 680, top: 90 }}>
+            <Bike size={640} color={FLAG} />
+            <div style={{ position: "absolute", left: 0, top: 0, width: 200, height: 640, backgroundImage: `linear-gradient(to right, ${PAPER} 10%, rgba(247, 245, 239, 0))` }} />
           </div>
         )}
         {lines.length > 0 ? (
@@ -99,7 +97,7 @@ export async function GET(request: Request): Promise<Response> {
           <div style={{ display: "flex", position: "absolute", right: 96, top: 84, fontSize: 24, color: MUTED }}>{chartLabel}</div>
         ) : null}
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "100%", height: "100%", padding: "64px 64px 56px" }}>
-          <Brand />
+          {meet ? <Brand /> : <div style={{ display: "flex" }} />}
           {rider ? (
             <div style={{ display: "flex", flexDirection: "column", width: textWidth }}>
               <div style={{ display: "flex", fontSize: 28, color: MUTED }}>{riderLine}</div>
@@ -112,12 +110,13 @@ export async function GET(request: Request): Promise<Response> {
               <div style={{ display: "flex", fontSize: titleLayout.fontSize, wordBreak: titleLayout.keepWords ? "keep-all" : "break-word", lineHeight: 1.3 }}>{title}</div>
             </div>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", fontSize: 80, lineHeight: 1.3 }}>
-              {HOME_TITLE.map((line) => <div key={line} style={{ display: "flex" }}>{line}</div>)}
+            <div style={{ display: "flex", flexDirection: "column", lineHeight: 1.25 }}>
+              <div style={{ display: "flex", fontSize: 104, color: FLAG }}>AJOCC</div>
+              <div style={{ display: "flex", fontSize: 60 }}>ラップタイムビューア</div>
             </div>
           )}
           <div style={{ display: "block", width: lines.length > 0 ? 1072 : 530, fontSize: 26, color: MUTED, lineHeight: 1.4 }}>
-            {rider ? `${meet?.meetDate.replaceAll("-", ".")}　${title}` : meet ? "" : HOME_TEXT}
+            {rider ? `${meet?.meetDate.replaceAll("-", ".")}　${title}` : ""}
           </div>
         </div>
       </div>
