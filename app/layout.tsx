@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { FeedbackEntry } from "@/components/feedback/FeedbackEntry";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SITE_ORIGIN } from "@/lib/seoMetadata";
+import { SITE_ORIGIN, SHARE_IMAGE_PATH } from "@/lib/seoMetadata";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ja_JP",
     siteName: "AJOCC ラップビューア",
-    images: ["/api/og"],
+    images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
   },
   twitter: { card: "summary_large_image" },
   appleWebApp: { title: "AJOCCラップ" },

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HomeExperience } from "@/components/HomeExperience";
-import { HOME_PAGE_DESCRIPTION, HOME_PAGE_TITLE } from "@/lib/seoMetadata";
+import { HOME_PAGE_DESCRIPTION, HOME_PAGE_TITLE, SHARE_IMAGE_PATH } from "@/lib/seoMetadata";
 
 export const metadata: Metadata = {
   title: { absolute: HOME_PAGE_TITLE },
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     title: HOME_PAGE_TITLE,
     description: HOME_PAGE_DESCRIPTION,
     url: "/",
-    images: ["/api/og"],
+    images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
   },
 };
 

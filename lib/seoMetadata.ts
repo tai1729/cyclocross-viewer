@@ -24,6 +24,9 @@ export function getEncodedMeetId(meetId: unknown): string | null {
   }
 }
 
+/** v は絵柄の版。共有先が古い画像を覚えているため、絵柄を変えたら上げる。 */
+export const SHARE_IMAGE_PATH = "/api/og?v=2";
+
 /** 共有リンクの選手・カテゴリーをページ名と画像に反映する。canonical は大会ページのまま。 */
 export function getMeetPageMetadata(
   meet: MeetMetadataInput,
@@ -37,7 +40,7 @@ export function getMeetPageMetadata(
         .filter(Boolean)
         .join("・")
     : `${meet.meetName}のシクロクロス結果・ラップグラフ`;
-  const image = `/api/og?${new URLSearchParams({
+  const image = `${SHARE_IMAGE_PATH}&${new URLSearchParams({
     meet: meet.meetId,
     ...(view && viewQuery.category ? { category: viewQuery.category } : {}),
     ...(view?.rider && viewQuery.rider ? { rider: viewQuery.rider } : {}),

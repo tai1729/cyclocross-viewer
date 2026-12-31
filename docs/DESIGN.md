@@ -7,7 +7,18 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
-## Current design — Mobile tab swipe (TAB-SWIPE-1)
+## Current design — Share image and icon (SHARE-IMAGE-1)
+
+Status: 利用者の依頼（共有したときの画像とサイトアイコンの改善）。Preview で確認してもらい、承認後に本番へ反映する。サイト本体の配色は変えない。
+
+- 配色と雰囲気はサイト本体に合わせる（生成りの地、墨の文字、赤茶の差し色、白いカード）。利用者の指示による。
+- トップは大きな自転車、大会は大会名と先頭カテゴリーのグラフ、選手つきリンクは大きな順位と、その選手の線を目立たせたグラフ。
+- グラフは実データの「各周回の先頭とのタイム差」。欠けた周回はつながず、推定しない。周回が足りないレースではグラフの代わりに自転車を置く。11 名以上のレースでは、大きく離れた選手の線を枠の外へ出し、注目選手は必ず枠に収める。
+- 太字の日本語は、使う文字だけを Google Fonts から取得する。取れないときは標準の字形で描き、短い時間だけキャッシュする。
+- 共有先が古い画像を覚えているため、絵柄を変えたら `SHARE_IMAGE_PATH` の `v` を上げる。
+- アイコンは同じ自転車のまま、赤茶の地に生成りの線へ変える。原本は `public/icons/icon.svg`。favicon の 16〜48px は線を太らせる。
+
+## Mobile tab swipe (TAB-SWIPE-1)
 
 Status: 利用者の依頼（スマホで左右にスワイプして下部タブを移動したい）。Preview で確認してもらい、承認後に本番へ反映する。
 
