@@ -47,7 +47,7 @@ export function RaceHeader({
       <header
         ref={headerRef}
         data-race-header
-        className="sticky top-0 z-20 -mx-1 flex min-w-0 flex-col gap-1.5 border-b border-border bg-background/95 px-2 py-1.5 backdrop-blur"
+        className="sticky top-0 z-20 -mx-4 flex min-w-0 flex-col gap-1.5 border-b border-border bg-background px-5 py-1.5 sm:-mx-6 sm:px-7 lg:-mx-1 lg:bg-background/95 lg:px-2 lg:backdrop-blur"
       >
         <div
           data-race-header-navigation
