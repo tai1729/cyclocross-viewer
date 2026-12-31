@@ -7,9 +7,19 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
-## Current design — Site review follow-ups (REVIEW-FIX-2)
+## Current design — Mobile tab swipe (TAB-SWIPE-1)
 
-Status: 利用者の依頼（2026-12-31「残りの項目もお願いします」）。Preview で確認してもらい、承認後に本番へ反映する。
+Status: 利用者の依頼（スマホで左右にスワイプして下部タブを移動したい）。Preview で確認してもらい、承認後に本番へ反映する。
+
+- 大会ページの狭い画面で、左へのスワイプは次のタブ、右へのスワイプは前のタブへ移る（結果 → まとめ → グラフ）。両端では回り込まない。タブを押したときと同じ処理を通し、スクロール位置もタブごとに保つ。
+- 横に 60px 以上、縦の 2 倍以上、600ms 以内の 1 本指の動きだけを対象にする。
+- 次の操作を優先し、タブは移さない: 画面の端 24px から始まる動き（ブラウザの戻る・進む）、横スクロールできる表、入力欄、拡大表示中の移動。
+- グラフの上は、指でなぞって値を見る操作を残すため、250ms 以内の素早いスワイプだけを受け付ける。
+- 下部タブは残す。スワイプだけでしかできない操作は作らない。
+
+## Site review follow-ups (REVIEW-FIX-2)
+
+Status: 利用者の依頼（2026-12-31「残りの項目もお願いします」）。本番反映済み。
 
 点検で挙げた残りの項目を実装する。配色・書体・カードの形は変えない（VISUAL-2 は見送りのまま）。URL は共有ボタンを押すまで変えない。
 

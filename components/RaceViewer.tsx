@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useTabSwipe } from "@/hooks/useTabSwipe";
 import { useRaceData } from "@/hooks/useRaceData";
 import { DATA_BASE_URL, describeDataLoadError } from "@/lib/dataSource";
 import {
@@ -542,6 +543,8 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
     setMobileTab(nextTab);
   }
 
+  const tabSwipe = useTabSwipe(mobileTab, changeMobileTab);
+
   useEffect(() => {
     if (!isDesktop || !race) return;
     const container = desktopResultsRef.current;
@@ -938,6 +941,7 @@ export function RaceViewer({ meet, neighbors = NO_NEIGHBORS }: RaceViewerProps) 
 
   return (
     <main
+      {...(isDesktop ? {} : tabSwipe)}
       className={`mx-auto flex w-full max-w-[1920px] flex-col gap-3 px-4 py-2 sm:px-6 sm:py-3 xl:px-8 2xl:px-12${
         isDesktop ? "" : " has-mobile-race-tabbar"
       }`}
