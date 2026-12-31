@@ -36,6 +36,11 @@ interface SwipeTabPanelsProps {
   renderPanel: (tab: MobileRaceTab) => ReactNode;
 }
 
+/** 選択メニューやダイアログなど、ページの上に重ねて開いた部品か。 */
+function isInOverlay(target: Element): boolean {
+  return target.closest('[role="dialog"], [role="listbox"], [data-base-ui-portal]') !== null;
+}
+
 /** 入力欄と、横にスクロールできる表の中では、その操作を優先する。 */
 function ownsHorizontalTouch(target: Element, boundary: Element): boolean {
   if (target.closest("input, select, textarea")) return true;
@@ -147,7 +152,8 @@ export function SwipeTabPanels(props: SwipeTabPanelsProps) {
       // 拡大表示中の横移動は、画面を動かす操作
       if ((window.visualViewport?.scale ?? 1) > 1.01) return;
       const { clientX: x, clientY: y } = touches[0];
-      if (startsAtScreenEdge(x, window.innerWidth) || ownsHorizontalTouch(target, shell)) return;
+      if (startsAtScreenEdge(x, window.innerWidth)) return;
+      if (isInOverlay(target) || ownsHorizontalTouch(target, document.body)) return;
       gesture = {
         x,
         y,
@@ -205,17 +211,18 @@ export function SwipeTabPanels(props: SwipeTabPanelsProps) {
       void finish(current, event.type === "touchcancel");
     };
 
-    // 横送りの間だけ縦スクロールを止めるため、passive にしない
-    shell.addEventListener("touchstart", onStart, { passive: true });
-    shell.addEventListener("touchmove", onMove, { passive: false, capture: true });
-    shell.addEventListener("touchend", onEnd);
-    shell.addEventListener("touchcancel", onEnd);
+    // 中身の外（大会名・下部タブ・ページ下のリンク）からも横送りできるよう、画面全体で受ける。
+    // 横送りの間だけ縦スクロールを止めるため、touchmove は passive にしない。
+    document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: false, capture: true });
+    document.addEventListener("touchend", onEnd);
+    document.addEventListener("touchcancel", onEnd);
     return () => {
       disposed = true;
-      shell.removeEventListener("touchstart", onStart);
-      shell.removeEventListener("touchmove", onMove, { capture: true });
-      shell.removeEventListener("touchend", onEnd);
-      shell.removeEventListener("touchcancel", onEnd);
+      document.removeEventListener("touchstart", onStart);
+      document.removeEventListener("touchmove", onMove, { capture: true });
+      document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("touchcancel", onEnd);
     };
   }, []);
 
