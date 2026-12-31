@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackToListLink } from "@/components/BackToListLink";
+import { SITE_ORIGIN } from "@/lib/seoMetadata";
 
 export const metadata: Metadata = {
   title: "使い方と用語",
@@ -47,6 +48,18 @@ export default function HelpPage() {
         </ol>
         <p>
           自分の成績をまとめて見るには、一覧の「選手から探す」で氏名を検索し、「全成績」を開きます。お気に入りに登録すると、一覧と大会ページからすぐ開けます。
+        </p>
+      </section>
+      <section id="rss" className="flex scroll-mt-4 flex-col gap-2">
+        <h2 className={H2}>新着大会のお知らせ（RSS）</h2>
+        <p>
+          RSSは、サイトの更新をアプリに知らせる仕組みです。FeedlyやInoreaderなどの「RSSリーダー」に次のURLを登録すると、新しい大会の結果が載ったときにアプリに届きます。
+        </p>
+        <p>
+          <a href="/feed.xml" className={`${LINK} break-all`}>{`${SITE_ORIGIN}/feed.xml`}</a>
+        </p>
+        <p>
+          ブラウザで直接開くと文字の羅列に見えますが、故障ではありません。アプリが定期的に確認する方式のため、届くまで時間がかかることがあります。
         </p>
       </section>
       <section id="glossary" className="flex scroll-mt-4 flex-col gap-2">
