@@ -167,7 +167,7 @@ export function RiderDiscovery({ resultsSlot = null }: RiderDiscoveryProps = {})
       <Search aria-hidden="true" className="size-4 shrink-0" />
       <span className="min-w-0 flex-1">
         選手名から探す
-        <span className={!expanded && collapsedStatus ? "hidden" : undefined}>
+        <span className={!expanded && collapsedStatus ? "hidden" : "max-[374px]:hidden"}>
           （大会をまたいで検索）
         </span>
       </span>

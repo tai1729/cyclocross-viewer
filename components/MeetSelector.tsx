@@ -189,6 +189,7 @@ export function MeetSelector({
     setPaging({ key: filterKey, count: requestedCount + HOME_MEET_PAGE_SIZE });
   }
 
+  const updatedAt = formatRaceUpdatedAt(siteMetadata?.updatedAt);
   const seasonItems = [
     { label: "すべてのシーズン", value: null },
     ...seasons.map((value) => ({ label: value, value })),
@@ -324,7 +325,7 @@ export function MeetSelector({
       <div ref={resultsSlotRef} />
       <Card className="min-w-0 gap-0 py-0">
         <div className="flex items-baseline justify-between gap-3 border-b border-paper-line px-4 py-2.5 text-sm text-muted-foreground">
-          <span>
+          <span className="shrink-0">
             <span className="font-semibold text-ink tabular-nums">
               {filtered.length}
             </span>{" "}
@@ -334,7 +335,8 @@ export function MeetSelector({
             {filtered.length > 0 ? (
               <span className="hidden tabular-nums lg:inline">1〜{shown}件・</span>
             ) : null}
-            データ更新: {formatRaceUpdatedAt(siteMetadata?.updatedAt)}
+            データ更新: {updatedAt.replace(/ JST$/, "")}
+            {updatedAt.endsWith(" JST") ? <span className="max-[374px]:hidden"> JST</span> : null}
           </span>
         </div>
         {season || series ? (
