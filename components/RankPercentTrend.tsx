@@ -5,9 +5,17 @@ import type { RiderHistoryRow } from "@/lib/riderHistory";
 
 const COLOR = "var(--color-flag)";
 
+/** 1シーズンなら月日、複数シーズンなら年月。 */
+export function formatTrendDate(meetDate: string, spansSeasons: boolean): string {
+  const [year, month, day] = meetDate.split("-");
+  if (!year || !month || !day) return meetDate;
+  return spansSeasons ? `${year.slice(2)}/${month}` : `${Number(month)}/${Number(day)}`;
+}
+
 /** 古い順の順位%。DNF と未取得は線をつながない。 */
 export function RankPercentTrend({ rows }: { rows: readonly RiderHistoryRow[] }) {
   const data = [...rows].reverse().map((row, index) => ({ ...row, index }));
+  const spansSeasons = new Set(rows.map(({ appearance }) => appearance.season)).size > 1;
   if (data.filter(({ rankPercent }) => rankPercent !== null).length < 2) {
     return <p className="text-sm text-muted-foreground">順位%の推移は、順位のあるレースが2つ以上あると表示します。</p>;
   }
@@ -22,7 +30,7 @@ export function RankPercentTrend({ rows }: { rows: readonly RiderHistoryRow[] })
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis
               dataKey="index"
-              tickFormatter={(index: number) => data[index]?.appearance.meetDate.slice(2, 7).replace("-", "/") ?? ""}
+              tickFormatter={(index: number) => data[index] ? formatTrendDate(data[index].appearance.meetDate, spansSeasons) : ""}
               tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
               tickLine={false}
               minTickGap={24}

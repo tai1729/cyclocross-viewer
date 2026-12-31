@@ -46,17 +46,8 @@ export function AnalysisControlDeck({
       data-analysis-control-deck
       className="max-[359px]:p-1 min-w-0 rounded-lg border border-border bg-card/70 p-2 sm:p-2.5"
     >
-      <div className="mb-1 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 max-[359px]:mb-0">
-        <p className="text-xs font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-          分析対象
-        </p>
-        <p
-          data-analysis-identity
-          className="min-w-0 break-words text-xs font-semibold text-foreground"
-        >
-          {comparisonIdentity}
-        </p>
-      </div>
+      {/* 選手名と人数はすぐ下に出ているため、読み上げにだけ残す */}
+      <p data-analysis-identity className="sr-only">{comparisonIdentity}</p>
 
       <div className="grid min-w-0 gap-2 max-[359px]:gap-1">
         <div className="min-w-0">

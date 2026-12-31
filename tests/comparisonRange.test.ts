@@ -32,7 +32,7 @@ test("range bar renders a labelled group of pressed-state buttons", () => {
   assert.match(html, /role="group"/);
   assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
   assert.match(html, /現在5名/);
-  assert.match(html, /結果表の『＋比較』で選べます/);
+  assert.match(html, /指名は結果表の「＋比較」から/);
 });
 
 test("old comparison menus are gone", async () => {

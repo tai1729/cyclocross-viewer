@@ -171,7 +171,7 @@ export function ChartTabs({
       data-chart-stage
       role="region"
       aria-label={comparisonIdentity}
-      className="w-full min-w-0 overflow-visible border border-foreground/15 shadow-sm"
+      className="w-full min-w-0 gap-1 overflow-visible border border-foreground/15 pt-0 shadow-sm"
     >
       <Tabs
         value={activeTab}
@@ -182,21 +182,10 @@ export function ChartTabs({
         className="contents"
       >
         <CardHeader className="gap-2 px-3 pt-3 pb-0 sm:px-4 sm:pt-4">
-          <div
-            data-chart-stage-context
-            className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
-          >
-            <p data-chart-comparison className="sr-only">
-              {comparisonIdentity}
-            </p>
-            <p
-              data-chart-metric
-              className="min-w-0 break-words text-xs text-muted-foreground"
-            >
-              表示中:{" "}
-              <span className="font-medium text-foreground">
-                {readingGuide.label}
-              </span>
+          <div data-chart-stage-context className="sr-only">
+            <p data-chart-comparison>{comparisonIdentity}</p>
+            <p data-chart-metric>
+              表示中: <span>{readingGuide.label}</span>
             </p>
           </div>
           {comparisonControl}

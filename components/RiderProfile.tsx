@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useRaces } from "@/hooks/useRaces";
 import { useRiderLookup } from "@/hooks/useRiderLookup";
 import { formatGapSec } from "@/lib/dataTransform";
+import { splitOfficialPositionLabel } from "@/lib/officialPositionLabel";
 import type { RiderDiscoveryMatch } from "@/lib/riderDiscovery";
 import { buildHeadToHead, buildRiderHistory, type HeadToHead } from "@/lib/riderHistory";
 import { appearanceHref } from "@/lib/riderLinks";
@@ -67,6 +68,18 @@ function Opponent({ riderId, entry }: { riderId: string; entry: HeadToHead }) {
         {entry.name} の全成績
       </Link>
     </Disclosure>
+  );
+}
+
+/** 公式表記「32 (80%Out)」も「32位」と注記に分け、ほかのレースと見た目を揃える。 */
+function PositionText({ label }: { label: string }) {
+  const { position, note } = splitOfficialPositionLabel(label);
+  if (position === null || note?.startsWith("位")) return <>{label}</>;
+  return (
+    <>
+      {position}位
+      {note ? <span className="block text-xs font-medium text-muted-foreground">{note}</span> : null}
+    </>
   );
 }
 
@@ -160,8 +173,8 @@ function ProfileBody({ rider }: { rider: RiderDiscoveryMatch }) {
                         {appearance.meetDate}・{appearance.categoryName}
                       </span>
                     </span>
-                    <span className="max-w-28 shrink-0 text-right font-mono text-xs tabular-nums">
-                      <span className="block text-sm font-bold">{isLoading ? "…" : (positionLabel ?? "—")}</span>
+                    <span className="max-w-28 shrink-0 text-right text-xs tabular-nums">
+                      <span className="block text-sm font-bold">{isLoading ? "…" : positionLabel ? <PositionText label={positionLabel} /> : "—"}</span>
                       {starters === null ? null : (
                         <span className="text-muted-foreground">
                           {rankPercent === null ? "" : `${rankPercent}%・`}{starters}名
@@ -192,6 +205,7 @@ function ProfileBody({ rider }: { rider: RiderDiscoveryMatch }) {
                   相手を選手名で絞り込む
                   <input
                     value={opponentQuery}
+                    placeholder="例: 山田"
                     onChange={(event) => setOpponentQuery(event.target.value)}
                     className={cn("min-h-11 rounded-lg border border-input bg-background px-3 text-base font-normal sm:text-sm", FOCUS)}
                   />

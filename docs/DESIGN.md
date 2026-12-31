@@ -7,9 +7,16 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
-## Current design — No zoom on touch inputs (TOUCH-INPUT-1)
+## Current design — Chart higher on the screen (CHART-FIRST-1)
 
-Status: 利用者の報告（スマホの大会一覧が横に少し動く）。Preview で確認してもらい、承認後に本番へ反映する。
+Status: 利用者の承認済みの提案。Preview で確認してもらい、承認後に本番へ反映する。
+
+- 大会ページのグラフより上を詰める。「分析対象 …」と「表示中: …」は、すぐ下の選手名・人数・タブと重なるため画面から外し、読み上げにだけ残す。指名の案内は「比較する選手」と同じ行に置き、指名した選手がいない間だけ出す。
+- 選手ページの順位は、公式表記の注記（80%Out など）を「32位」の下に小さく分ける。順位%の推移の横軸は、1シーズンなら月日、複数シーズンなら年月にする。対戦相手の検索欄に入力例を出す。
+
+## No zoom on touch inputs (TOUCH-INPUT-1)
+
+Status: 本番反映済み（2026-12-31）。
 
 - iOS Safari は 16px 未満の入力欄に触れると画面を拡大し、終わっても戻さない。拡大中は横に動き、大会ページのタブの横送りも止まる（拡大中は受けない設計のため）。タッチ端末では全入力欄を 16px にする（`app/globals.css`）。PC の文字の大きさは変えない。
 
