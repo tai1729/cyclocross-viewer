@@ -31,7 +31,7 @@ export async function generateMetadata({
   const category = typeof query.category === "string" ? query.category : undefined;
   const rider = typeof query.rider === "string" ? query.rider : undefined;
   const view = await getSharedView(meet, category ?? null, rider ?? null);
-  return getMeetPageMetadata(meet, view, { category, rider });
+  return getMeetPageMetadata(meet, view);
 }
 
 export default async function RacePage({ params }: RacePageProps) {

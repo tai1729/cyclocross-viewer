@@ -7,6 +7,7 @@ import {
   getSitemapEntries,
   HOME_PAGE_DESCRIPTION,
   HOME_PAGE_TITLE,
+  SHARE_IMAGE_PATH,
   SITE_ORIGIN,
 } from "../lib/seoMetadata";
 
@@ -83,4 +84,16 @@ test("robots response points search crawlers to the sitemap", () => {
     rules: { userAgent: "*", allow: "/" },
     sitemap: `${SITE_ORIGIN}/sitemap.xml`,
   });
+});
+
+test("shared rider links use the same share image as every other page", () => {
+  const meet = { meetId: "KNS-267-007", meetName: "御坊", meetDate: "2026-12-27" };
+  const plain = getMeetPageMetadata(meet).openGraph?.images;
+  const shared = getMeetPageMetadata(meet, {
+    categoryName: "E1",
+    rider: { name: "選手", positionLabel: "5位" },
+  });
+  assert.deepEqual(shared.openGraph?.images, plain);
+  assert.deepEqual(plain, [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }]);
+  assert.match(String(shared.title), /選手（5位）/);
 });

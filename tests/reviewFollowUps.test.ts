@@ -196,10 +196,8 @@ test("feed escapes names and JSON-LD cannot close its script", () => {
 test("shared rider links name the rider but keep the meet page canonical", () => {
   const metadata = getMeetPageMetadata(
     meet("M1", "2026-12-27", { meetName: "マキノ" }),
-    { categoryName: "ME1", rider: { name: "山田", positionLabel: "3位", starters: 40 } },
-    { category: "R1", rider: "X-1" },
+    { categoryName: "ME1", rider: { name: "山田", positionLabel: "3位" } },
   );
   assert.equal(metadata.title, "山田（3位）・ME1・マキノ");
   assert.equal(metadata.alternates?.canonical, "/race/M1");
-  assert.match(JSON.stringify(metadata.openGraph?.images), /meet=M1&category=R1&rider=X-1/);
 });

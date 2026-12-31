@@ -24,14 +24,13 @@ export function getEncodedMeetId(meetId: unknown): string | null {
   }
 }
 
-/** v は絵柄の版。共有先が古い画像を覚えているため、絵柄を変えたら上げる。 */
-export const SHARE_IMAGE_PATH = "/api/og?v=2";
+/** 全ページ共通の共有画像。共有先が古い画像を覚えているため、絵柄を変えたら v を上げる。 */
+export const SHARE_IMAGE_PATH = "/share-image.png?v=1";
 
-/** 共有リンクの選手・カテゴリーをページ名と画像に反映する。canonical は大会ページのまま。 */
+/** 共有リンクの選手・カテゴリーをページ名に反映する。canonical は大会ページのまま。 */
 export function getMeetPageMetadata(
   meet: MeetMetadataInput,
   view: SharedView | null = null,
-  viewQuery: { category?: string; rider?: string } = {},
 ): Metadata {
   const encodedMeetId = getEncodedMeetId(meet.meetId);
   const canonical = encodedMeetId ? `/race/${encodedMeetId}` : undefined;
@@ -40,11 +39,6 @@ export function getMeetPageMetadata(
         .filter(Boolean)
         .join("・")
     : `${meet.meetName}のシクロクロス結果・ラップグラフ`;
-  const image = `${SHARE_IMAGE_PATH}&${new URLSearchParams({
-    meet: meet.meetId,
-    ...(view && viewQuery.category ? { category: viewQuery.category } : {}),
-    ...(view?.rider && viewQuery.rider ? { rider: viewQuery.rider } : {}),
-  })}`;
   const description = `${meet.meetDate}開催の${meet.meetName}。AJOCCカテゴリー別リザルトと、選手の順位・ラップタイムの推移を確認できます。`;
 
   return {
@@ -56,7 +50,7 @@ export function getMeetPageMetadata(
       title,
       description,
       ...(canonical ? { url: canonical } : {}),
-      images: [{ url: image, width: 1200, height: 630 }],
+      images: [{ url: SHARE_IMAGE_PATH, width: 1200, height: 630 }],
     },
   };
 }

@@ -51,7 +51,7 @@ flowchart TB
     RACE["app/race/[meetId]/page.tsx<br/>大会存在確認 → notFound()"]
     SEO["sitemap.ts / robots.ts<br/>lib/seoMetadata.ts"]
     API1["app/api/riders/search・lookup<br/>選手横断検索・コード検索（lib/riderIndexCache.ts を共有）"]
-    PAGES["rider/[riderId]・race/[meetId]/summary<br/>about・help・feed.xml・api/og"]
+    PAGES["rider/[riderId]・race/[meetId]/summary<br/>about・help・feed.xml"]
     API2["app/api/feedback<br/>検証 → Basinへ転送"]
   end
 
