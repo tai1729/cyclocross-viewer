@@ -7,9 +7,16 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
-## Current design — Share image and icon (SHARE-IMAGE-1)
+## Current design — Filter labels and listing requests (POLISH-1)
 
-Status: 利用者の依頼（共有したときの画像とサイトアイコンの改善）。本番反映済み（2026-12-31）。サイト名の変更は Preview で確認してもらい、承認後に本番へ反映する。サイト本体の配色は変えない。
+Status: 利用者の依頼。Preview で確認してもらい、承認後に本番へ反映する。
+
+- 狭い画面のトップで、未選択のシーズン・シリーズ欄は「シーズン」「シリーズ」と短く表示する（「すべてのシリーズ」が途中で切れていたため）。選択肢の中、PC 表示、読み上げは「すべての…」のまま。
+- 「このサイトについて」に、氏名や成績の訂正・削除は公式リザルトの運営者へ、このサイトでの掲載の相談はご意見フォームへ、と案内を足す。
+
+## Share image and icon (SHARE-IMAGE-1)
+
+Status: 利用者の依頼（共有したときの画像とサイトアイコンの改善）。本番反映済み（2026-12-31、サイト名の変更を含む）。サイト本体の配色は変えない。
 
 - サイト名を URL（`ajocc-laptime-viewer`）に合わせて「AJOCC ラップタイムビューア」にする（利用者の指示。過去の「AJOCC ラップビューア」を置き換える）。ホーム画面の短い名前は、途中で切れないよう「AJOCCラップ」のまま。
 - 配色と雰囲気はサイト本体に合わせる（生成りの地、墨の文字、赤茶の差し色）。

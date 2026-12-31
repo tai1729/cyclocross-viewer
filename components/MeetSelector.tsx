@@ -82,6 +82,16 @@ function saveHomeFilter(value: { season: string; series: string }): void {
   window.dispatchEvent(new Event(HOME_FILTER_CHANGE_EVENT));
 }
 
+/** 狭い画面では「すべての」を省き、選択欄の文字が切れないようにする。 */
+function AllLabel({ name }: { name: string }) {
+  return (
+    <span>
+      <span className="sr-only lg:not-sr-only">すべての</span>
+      {name}
+    </span>
+  );
+}
+
 export function MeetSelector({
   meets,
   siteMetadata,
@@ -233,7 +243,9 @@ export function MeetSelector({
                     season && "border-transparent bg-flag-soft text-flag lg:border-input lg:bg-transparent lg:text-foreground",
                   )}
                 >
-                  <SelectValue />
+                  <SelectValue>
+                    {(value: string | null) => value ?? <AllLabel name="シーズン" />}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
@@ -263,7 +275,9 @@ export function MeetSelector({
                     series && "border-transparent bg-flag-soft text-flag lg:border-input lg:bg-transparent lg:text-foreground",
                   )}
                 >
-                  <SelectValue />
+                  <SelectValue>
+                    {(value: string | null) => value ?? <AllLabel name="シリーズ" />}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
