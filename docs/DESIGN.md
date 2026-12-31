@@ -7,9 +7,15 @@ The project is publicly available in Production at
 the completed DATA-1 and earlier UX implementation decisions; they are
 historical records, not an indication that the public release is pending.
 
-## Current design — Access counts (ANALYTICS-1)
+## Current design — No zoom on touch inputs (TOUCH-INPUT-1)
 
-Status: 利用者の依頼（訪れた人の数を知りたい）。Preview で確認してもらい、承認後に本番へ反映する。
+Status: 利用者の報告（スマホの大会一覧が横に少し動く）。Preview で確認してもらい、承認後に本番へ反映する。
+
+- iOS Safari は 16px 未満の入力欄に触れると画面を拡大し、終わっても戻さない。拡大中は横に動き、大会ページのタブの横送りも止まる（拡大中は受けない設計のため）。タッチ端末では全入力欄を 16px にする（`app/globals.css`）。PC の文字の大きさは変えない。
+
+## Access counts (ANALYTICS-1)
+
+Status: 本番反映済み（2026-12-31）。
 
 - Vercel Web Analytics を使う（Cookie なし、無料プランは月 5 万回・直近 1 か月）。パッケージは足さず、公式スクリプトを `components/WebAnalytics.tsx` から読み込む。Vercel の外（ローカル）では読み込まない。
 - 送るのはページのパスだけ。クエリ（注目選手・カテゴリー・絞り込み）は落とし、選手ページは `/rider/[riderId]` にまとめ、どの選手を見たかを記録しない。自動計測を止め、パスが変わるたびに 1 回だけ送る。
